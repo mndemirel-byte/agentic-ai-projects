@@ -1,0 +1,86 @@
+<!-- Akış rehberine eklenen projeye özgü bölüm. <script> içeriği sayfanın ana script'inden sonra çalışır; $ yardımcısı kullanılabilir. Ekip verisi ekip.yaml dosyasından gelir ({{VERI}}). -->
+<section aria-labelledby="h-rules">
+  <h2 id="h-rules">Kendin dene: iş kuralları ve geri bildirim</h2>
+  <p class="sub">Triage sınıfındaki dört validator'ın ve format_errors ile FEEDBACK'in tarayıcıdaki karşılığı. Ekip verisi ekip.yaml dosyasından okunur. Bir karar kur: hangi kural tetikleniyor, modele hangi mesaj gidiyor?</p>
+  <div class="calc">
+    <div class="row"><label for="r-impact">impact</label><select id="r-impact"></select><output></output></div>
+    <div class="row"><label for="r-priority">priority</label><select id="r-priority"></select><output></output></div>
+    <div class="row"><label for="r-component">component</label><select id="r-component"></select><output></output></div>
+    <div class="row"><label for="r-effort">estimated_effort</label><select id="r-effort"></select><output></output></div>
+    <div class="row"><label for="r-breakdown">needs_breakdown</label><select id="r-breakdown"><option value="false">false</option><option value="true">true</option></select><output></output></div>
+    <div class="row"><label for="r-assignee">suggested_assignee</label><select id="r-assignee"></select><output></output></div>
+    <div class="row"><label for="r-duplicate">duplicate_of</label><select id="r-duplicate"></select><output></output></div>
+    <div class="row"><label for="r-rules">İş kuralları</label><select id="r-rules"><option value="on">açık</option><option value="off">kapalı (--no-rules)</option></select><output></output></div>
+    <pre id="r-out" aria-label="Doğrulama sonucu" aria-live="polite" style="white-space:pre-wrap;margin-bottom:0"></pre>
+  </div>
+</section>
+<script>
+const R_TEAM = {{VERI:ekip.yaml}};
+// Bileşenlerin ekrandaki adları: triage.py > COMPONENT_LABELS ile aynı (şemanın enum'u koddadır).
+const R_LABELS = {mobile_app: "mobil uygulama", web_panel: "web paneli", shipment_api: "gönderi API'si",
+                  notifications: "bildirim ve webhook", payments: "ödeme ve iade"};
+const R_ENUMS = {
+  "r-impact": ["data_loss", "security", "outage", "degraded", "cosmetic"],
+  "r-priority": ["P0", "P1", "P2", "P3"],
+  "r-component": Object.keys(R_LABELS),
+  "r-effort": ["XS", "S", "M", "L", "XL"],
+  "r-assignee": Object.keys(R_TEAM.kisiler).concat(["burcu"]),
+  "r-duplicate": ["null"].concat(Object.keys(R_TEAM.acik_isler), ["BUG-0981"]),
+};
+const R_START = {"r-impact": "degraded", "r-priority": "P1", "r-component": "shipment_api", "r-effort": "M",
+                 "r-assignee": "ayse", "r-duplicate": "null"};
+
+function rOwners(c) { return Object.keys(R_TEAM.kisiler).filter(h => R_TEAM.kisiler[h].bilesenler.includes(c)); }
+function rProblem(p) {
+  if (p.izin) return p.izin;
+  if (p.acik_is >= p.kapasite) return "kapasitesi dolu (" + p.acik_is + "/" + p.kapasite + " açık iş)";
+  return null;
+}
+function rCheck(d) {
+  const errs = [];
+  if (d.priority === "P0" && !["data_loss", "security", "outage"].includes(d.impact))
+    errs.push("priority: P0 yalnızca veri ya da para kaybı, güvenlik ya da kesinti etkisinde verilir; etki '" + d.impact +
+              "'. Etkiyi yeniden değerlendir ya da P1 veya daha düşük bir öncelik seç.");
+  if (d.estimated_effort === "XL" && !d.needs_breakdown)
+    errs.push("needs_breakdown: XL eforlu bir iş bölünmeden atanmaz; needs_breakdown true olmalı.");
+  const p = R_TEAM.kisiler[d.suggested_assignee], label = R_LABELS[d.component];
+  if (!p) errs.push("suggested_assignee: '" + d.suggested_assignee + "' ekip listesinde yok. Geçerli kullanıcı adları: " +
+                    Object.keys(R_TEAM.kisiler).join(", ") + ".");
+  else if (!p.bilesenler.includes(d.component))
+    errs.push("suggested_assignee: " + p.ad + " (" + d.suggested_assignee + ") " + label + " bileşeninin sahibi değil. Bu bileşenin sahipleri: " +
+              rOwners(d.component).join(", ") + ".");
+  else if (rProblem(p)) {
+    const ok = rOwners(d.component).filter(h => !rProblem(R_TEAM.kisiler[h]));
+    errs.push("suggested_assignee: " + p.ad + " (" + d.suggested_assignee + ") " + rProblem(p) + ". Bu bileşenin (" + label +
+              ") şu an atanabilir sahipleri: " + (ok.join(", ") || "yok") + ".");
+  }
+  if (d.duplicate_of !== null && !(d.duplicate_of in R_TEAM.acik_isler))
+    errs.push("duplicate_of: " + d.duplicate_of + " açık işler listesinde yok; kapanmış ya da hiç açılmamış bir işe kopya denmez. " +
+              "Listedeki bir kimliği ya da null kullan.");
+  return errs;
+}
+function rRun() {
+  const v = id => $(id).value;
+  const d = {impact: v("r-impact"), priority: v("r-priority"), component: v("r-component"), estimated_effort: v("r-effort"),
+             needs_breakdown: v("r-breakdown") === "true", suggested_assignee: v("r-assignee"),
+             duplicate_of: v("r-duplicate") === "null" ? null : v("r-duplicate")};
+  const errs = v("r-rules") === "on" ? rCheck(d) : [];
+  const json = JSON.stringify(d, null, 2);
+  if (!errs.length) {
+    $("r-out").textContent = "GEÇTİ" + (v("r-rules") === "off" ? " (yalnızca şema doğrulandı)" : "") + "\n\n" + json;
+    return;
+  }
+  $("r-out").textContent = "REDDEDİLDİ: " + errs.length + " hata\n\nModele giden geri bildirim (FEEDBACK):\n" +
+    "Yanıtın doğrulamadan geçemedi. Hatalar:\n" + errs.map(e => "- " + e).join("\n") +
+    "\n\nAynı görevi bu hataları düzelterek yeniden yap. Hatası olmayan alanları gerekmedikçe değiştirme.";
+}
+Object.entries(R_ENUMS).forEach(([id, values]) => {
+  $(id).innerHTML = values.map(x => '<option value="' + x + '">' + x +
+    (id === "r-duplicate" && x !== "null" && !(x in R_TEAM.acik_isler) ? " (kapalı)" : "") +
+    (id === "r-assignee" && !(x in R_TEAM.kisiler) ? " (ekipte yok)" : "") + "</option>").join("");
+  $(id).value = R_START[id];
+});
+["r-impact", "r-priority", "r-component", "r-effort", "r-breakdown", "r-assignee", "r-duplicate", "r-rules"]
+  .forEach(id => $(id).addEventListener("change", rRun));
+rRun();
+</script>

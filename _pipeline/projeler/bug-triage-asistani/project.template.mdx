@@ -1,0 +1,245 @@
+---
+title: "Bug triage asistanı"
+slug: "bug-triage-asistani"
+course: "agentic-ai-dev"
+phase: "prompt-engineering"
+type: "ikili"
+difficulty: "orta"
+estimated_hours: 5
+description: "Hata raporlarını Pydantic şemasına bağlı structured output ile önceliklendirip bileşen, efor ve sorumlu öneren iki adımlı bir pipeline kur; iş kuralı ihlallerini hata mesajıyla modele geri besleyerek yeniden dene ve retry oranını ölç."
+tags: ["structured-output", "schema-validation", "pydantic", "retry", "prompt-chaining", "validation-gate", "eval"]
+repo_url: "https://github.com/mndemirel-byte/agentic-ai-projects/tree/main/bug-triage-asistani"
+demo_kind: "terminal"
+prerequisites_lessons:
+  - "system-prompt-mimarisi"
+  - "structured-output-alma"
+  - "schema-validation-entegrasyonu"
+  - "prompt-chaining-ve-adim-arasi-validation"
+---
+
+## Ne yapacaksın?
+
+Bir ekibe gelen serbest metin hata raporlarını okuyup her biri için etki, öncelik, bileşen, efor ve sorumlu öneren bir komut satırı aracı yazacaksın. Araç iki adımlı bir zincir olacak: önce rapordaki olgular çıkarılacak, sonra yalnızca bu olgulara bakılarak karar verilecek. Her adımın çıktısı bir Pydantic şemasına bağlı gelecek, karar da ekip verisine karşı iş kurallarından geçecek. Kurala uymayan karar hata mesajıyla modele geri gönderilip yeniden istenecek; denemeler tükenirse daha güçlü bir model devreye girecek, o da geçemezse rapor bir insana devredilecek. Son adımda sekiz raporu toplu çalıştırıp yeniden deneme oranını, bunun maliyetini ve kararların beklenen kararlarla uyumunu ölçeceksin.
+
+<ProjectDemo />
+
+## Bu proje neden var?
+
+Aşama 2'nin ortasındaki üç ders bir LLM çıktısını güvenilir bir veri paketine çevirmenin katmanlarını kurdu. Ders 2.3 çıktının biçimini API seviyesinde bir sözleşmeye bağladı ve bu sözleşmenin içeriği garanti etmediğini söyledi. Ders 2.4 doğrulamayı biçim, şema ve iş kuralı diye üç katmana ayırdı; şemanın yakalayamadığı hatayı modele geri besleyen döngüyü ve döngü tükendiğinde ne olacağını anlattı. Ders 2.5 tek çağrıyı adımlara böldü, adımların arasına kapı koydu ve kapının kayıtlarını bir ölçüm kaynağına çevirdi. Bu derslerin örneklerinin çoğu bir bug triage zinciri üzerinden ilerledi; bu projede o zinciri gerçek raporlarla, gerçek bir ekip verisiyle ve gerçek API çağrılarıyla kuruyorsunuz.
+
+Aynı aşamadaki iki işten farkı belirgin. "Otomatik code reviewer" projesinde kapı, kurala uymayan bulguyu nedeniyle eler ve modele bir daha sormaz. Burada kapı ihlali modele geri gönderir ve modelin kendini düzeltmesini bekler; düzeltemezse planlı bir çıkış vardır. "Instructor + Pydantic ile Tip-Güvenli Çıktı" workshop'unda yeniden deneme bir kütüphanenin içinde otomatik olur. Burada döngüyü kendiniz yazıyorsunuz: hata mesajının biçimini, konuşma geçmişinin nasıl büyüdüğünü, deneme sınırını, yedek modeli, devir sözleşmesini ve her denemenin kaydını. Sonunda döngünün ne kadar çalıştığını ve size kaça mal olduğunu ölçüyorsunuz.
+
+Bu aracın parçalarıyla ileride yeniden karşılaşacaksınız. Aşama 3'te aynı şemayı bir tool tanımı olarak verecek, tool girdisindeki doğrulama hatasını modele aynı biçimde geri göndereceksiniz. Aşama 4'teki routing pattern bu projenin karar adımından sonra gelir: bileşene göre farklı uzman prompt'lara yönlendirmek "Akıllı destek router'ı" projesinin konusudur. Aşama 8'deki error handling ve degradation dersi de buradaki yedek model ve devir sözleşmesini production ölçeğine taşıyacak.
+
+## İsterler
+
+Projenin sonunda `calisma/triage.py` dosyanız aşağıdaki işleri yapıyor olmalı. Bu liste aynı zamanda projeyi bitirip bitirmediğinizi kontrol edeceğiniz ölçüttür.
+
+### `schema` komutu
+
+- **Sözleşmeyi gösterir:** Modele giden iki şemayı (olgular ve karar) alan, tür ve izin verilen değerlerle bir tablo olarak basar; API'nin uygulamadığı için alan açıklamasına taşınan kısıtlar `yerelde doğrulanır` notuyla görünür. `--json` şemaları API'ye gittiği hâliyle basar. Tabloların altında beş iş kuralı listelenir. Komut API'ye gitmez.
+
+### `triage` komutu
+
+- **Girdi:** Bir rapor dosyası ya da `-` ile standart girdi. Boş rapor ya da 20.000 karakterden uzun bir metin tek satırlık bir hata verir.
+- **İki adımlı zincir:** Adım A ham rapordan olguları çıkarır: başlık, belirti, kapsam, ortam, yeniden üretme adımları, para ya da veri riski, güvenlik riski, anılan kişiler, anılan iş kimlikleri ve aciliyet iddiası. Rapor İngilizce olsa da olgular Türkçe yazılır. Adım B ham raporu görmez; yalnızca doğrulanmış olgularla karar verir.
+- **Şemaya bağlı çıktı:** İki adımın şeması Pydantic modellerinden üretilir ve `output_config.format` ile gönderilir; yanıt aynı modelle yerelde yeniden doğrulanır. Karar dokuz alan taşır: `summary`, `analysis`, `impact`, `priority`, `component`, `estimated_effort`, `needs_breakdown`, `suggested_assignee`, `duplicate_of`. Etki, öncelik, bileşen ve efor enum ile sınırlıdır; `analysis` kararlardan önce gelir.
+- **İş kuralları:** Karar `ekip.yaml` dosyasına karşı beş kuraldan geçer: P0 yalnızca veri ya da para kaybı, güvenlik ya da kesinti etkisinde verilir; XL eforlu iş bölünmeli olarak işaretlenir; sorumlu ekipte olmalı ve bileşenin sahibi olmalı; izindeki ya da kapasitesi dolu kişiye atama yapılmaz; kopya kimliği yalnızca açık işler listesinden olabilir. Kurallar Pydantic validator'larıdır ve ekip verisini doğrulama bağlamından alır. Bileşen sahipleri ve açık işler prompt'a girer; izin ve kapasite girmez. `--no-rules` kuralları kapatır.
+- **Yeniden deneme:** Doğrulamadan geçemeyen yanıtın hataları `alan: mesaj` satırları olarak, modelin önceki yanıtıyla birlikte konuşmaya eklenir ve adım yeniden denenir. Deneme sayısı `--max-retries` ile belirlenir (varsayılan 2). Model reddederse ya da yanıt `max_tokens` sınırında kesilirse adım yeniden denenmez.
+- **Yedek model ve devir:** Birincil modelin denemeleri tükenirse `pricing.yaml`'daki yedek model aynı konuşmayla bir kez dener; `--no-fallback` bunu kapatır. Yedek de geçemezse zincir durur ve araç bir devir sözleşmesi basar: `status`, `failed_step`, `reason`, `violations`, `safe_message`, `retryable`. Bu durumda çıkış kodu 3'tür.
+- **Gate logu ve kayıt:** Her deneme adımı, numarası, modeli, durumu, varsa hataları, token sayıları ve o anki fiyatlarla maliyetiyle ekrana basılır. Olgular, karar ya da devir sözleşmesi ve bütün denemeler `sonuclar/<rapor adı>.json` dosyasına yazılır; `--out` ile değiştirilebilir.
+
+### `batch` komutu
+
+- **Toplu çalıştırma:** Bir klasördeki `.md` raporlarını ad sırasıyla zincirden geçirir. Her rapor için durum, öncelik, bileşen, sorumlu, kopya, iki adımın deneme sayısı (yedek modelin denemeleri ayrı) ve maliyet tek satırda görünür; devredilen raporlar `İNSAN` olarak işaretlenir. Kayıtlar JSON Lines dosyasına (`sonuclar/batch.jsonl`) yazılır.
+
+### `report` komutu
+
+- **Gate logundan metrik:** `batch` kayıtlarından adım başına çalışma sayısını, ilk denemede geçme oranını, ortalama deneme sayısını ve yedek model kullanımını; reddedilen denemelerde hata veren alanları; toplam çağrı sayısını, maliyeti ve yeniden denemelerin maliyet payını basar. API'ye gitmez.
+- **Etiket uyumu:** `--labels` verilirse kararlar beklenen kararlarla `impact`, `priority`, `component`, `suggested_assignee` ve `duplicate_of` alanlarında karşılaştırılır; alan başına uyum ve uyuşmayan kararlar listelenir. Etiket dosyası yüklenirken doğrulanır.
+
+### Davranış kuralları
+
+- **Veri koddan ayrıdır.** Model kimlikleri, fiyatlar, model rolleri ve modele özgü çağrı ayarları `pricing.yaml`; kişiler, bileşen sahipleri, izin ve kapasite durumu ve açık işler `ekip.yaml`; beklenen kararlar `etiketler.yaml` dosyasından okunur.
+- **Hatalar anlaşılırdır.** API anahtarı tanımlı değilse ücretli komutlar API'ye gitmeden durur. Dosya bulunamazsa, model anahtarı yanlışsa ya da bir YAML dosyası doğrulamadan geçmezse tek satırlık bir mesaj basılır; Python hata dökümü (traceback) gösterilmez. Çıkış kodları: 0 başarılı, 2 kullanıcı hatası, 3 insana devredildi.
+- **Sayılar Türkçe yazılır, Türkçe karakterler korunur.** Binlik ayırıcı nokta, ondalık ayırıcı virgüldür (`1.204` token, `$0,00031`, `%38`). Dosyalar ve standart girdi UTF-8 olarak okunur.
+
+## Roller
+
+Proje iki kişiliktir ve iki çalışma biçimini birleştirir.
+
+**Adım 1–6: pair programming.** Biriniz sürücü (klavyede), diğeriniz navigatör (rehberi okur, satırı sorgular, kontrol noktasını yürütür). Rol her adımda değişir; rehber her adımın başında kimin sürdüğünü söyler ve iki rol için ayrı kontrol noktası verir. Amaç kodu ikiye bölmek değil, her satırı iki kişinin okumasıdır: validator'ların alan sırasına bağımlılığı ya da geri bildirimin konuşmaya eklenmesi gibi ayrıntılar tek kişinin kolayca kaçıracağı türdendir.
+
+**Adım 7: kural sahibi ve pipeline sahibi.** Kural sahibi, kuralları zorlayacak yeni raporlar yazar, gerekirse ekip dosyasının bir kopyasını değiştirir (ör. bir bileşenin bütün sahiplerini izne çıkarır) ve her rapor için beklenen kararı etiketler. Pipeline sahibi raporları okumadan `batch` ve `report` komutlarını çalıştırır ve yalnızca gate loguna bakarak hangi kuralın neden tetiklendiğini tahmin eder. Sonra roller takas edilir. Bu, Aşama 8'deki red team / blue team tatbikatının küçük bir provasıdır.
+
+## Mimari
+
+Araç tek bir Python dosyasıdır ve on üç bölümden oluşur. Şemalar bölümü iki Pydantic modelini (`Facts` ve `Triage`) ve iş kurallarını yazan validator'ları tutar. Prompt'lar bölümü iki adımın system prompt'unu, user mesajı kalıplarını ve geri bildirim mesajını içerir. Veri yükleme ve ekip verisi bölümleri fiyat dosyasını, raporları, kayıtları, etiketleri ve ekip dosyasını okur ve doğrular; prompt'a giren ekip özetini de burası kurar. API çağrısı bölümü programın API ile konuşan tek yeridir. Doğrulama ve yeniden deneme bölümü kapının kendisidir: yanıtı modelle doğrular, hatayı geri besler, yedek modele geçer ve devir sözleşmesini kurar. Zincir bölümü iki adımı sırayla çalıştırır. Metrikler bölümü gate loglarından sayı çıkarır. Hesaplamalar, biçimlendirme ve kayıt bölümleri maliyeti, Türkçe sayı yazımını, terminal görünümlerini ve JSON dosyalarını yönetir. Komutlar bölümü dört akışı yönetir, giriş noktası da komut satırını okuyup işi doğru komuta yollar.
+
+Bir `triage` çağrısında veri şu yolu izler: komut satırı ayrıştırılır, fiyat ve ekip dosyaları yüklenir, rapor okunur. Adım A'da rapor olgu çıkarma prompt'uyla ve `Facts` şemasıyla gönderilir; yanıt şemaya karşı doğrulanır, geçemezse hata geri beslenip yeniden istenir. Doğrulanmış olgular JSON'a çevrilip Adım B'nin user mesajına konur; system prompt'a ekip özeti eklenir. Karar `Triage` şemasıyla istenir ve hem şemaya hem iş kurallarına karşı doğrulanır; ihlal varsa aynı döngü işler, döngü tükenirse yedek model dener. Sonunda karar ya da devir sözleşmesi, olgular ve bütün denemelerle birlikte bir kayda yazılır. `batch` aynı zinciri her rapor için çalıştırır, `report` yalnızca kayıtları okur.
+
+Bu ayrımın iki pratik faydası var. Kurallar, metrikler ve biçimlendirme API'ye bağlı olmadığı için gerçek bir çağrı yapmadan test edilebilir; örnek repodaki testler sahte bir istemciyle yeniden deneme, yedek model ve devir akışını tam istenen sırayla sınıyor. Ölçüm de bir kez yapılır: `batch` kayıtları yazıldıktan sonra `report` istendiği kadar, farklı etiket dosyalarıyla ücretsiz çalışır.
+
+## Ön koşullar
+
+**Tamamlanmış olması gereken dersler**
+
+- `system-prompt-mimarisi` (Ders 2.1): system prompt katmanları, negatif kapsam
+- `structured-output-alma` (Ders 2.3): yapılandırılmış çıktının yolları, constrained decoding, şema tasarımı, biçim ile içerik doğruluğu ayrımı
+- `schema-validation-entegrasyonu` (Ders 2.4): üç doğrulama katmanı, Pydantic ile doğrulama, `@field_validator`, parse → validate → retry döngüsü, fallback stratejileri
+- `prompt-chaining-ve-adim-arasi-validation` (Ders 2.5): step, gate, policy ve orchestrator; ara artifact; gate tipleri; failure response contract; gate logları
+
+Rehberin son adımı Ders 2.6 (golden inputs, baseline) ve Ders 2.7 (eval mindset) kavramlarına köprü kurar; o dersleri bitirmeden de yapılabilir. Aşama 1'deki API çağrısı ve maliyet hesabı (Ders 1.4) bilgisi varsayılır.
+
+**Gerekli araçlar**
+
+- Python 3.10 veya üzeri
+- Git ve bir GitHub hesabı
+- Bir Anthropic API anahtarı
+- Bir terminal ve bir kod editörü
+
+<Callout type="tip">
+Zincirin birincil modeli Haiku 5.5'tir; bir raporun triage'ı birkaç çağrı ve bir sentin çok altında kalır. Yedek model Sonnet 5.5 yalnızca denemeler tükenince devreye girer ve çağrı başına yaklaşık yirmi kat pahalıdır; gate logundaki maliyet satırında farkı göreceksiniz. Rehberin tamamı, sekiz raporluk toplu çalıştırma dahil, birkaç sent tutar. `schema` ve `report` çağrı yapmaz; repodaki `sonuclar/batch.jsonl` gerçek bir ölçümle gelir, `report` komutunu anahtar tanımlamadan o dosyayla deneyebilirsiniz.
+</Callout>
+
+## Örnek repo nasıl kullanılır?
+
+Proje, `agentic-ai-projects` reposunun `bug-triage-asistani` klasöründe duruyor. Klasörde başlangıç dosyaları, adım adım ara sürümler, tam çözüm, iki kod rehberi ve gerçek bir toplu çalıştırmanın kayıtları var. Hepsini aynı anda açmanız gerekmiyor; aşağıdaki tablo hangisine ne zaman başvuracağınızı gösteriyor.
+
+| Yol | Ne işe yarar | Ne zaman kullanılır |
+|-----|--------------|---------------------|
+| `calisma/` | Kendi `triage.py` dosyanızı yazacağınız boş klasör | Projenin başından sonuna |
+| `raporlar/` | Kurgusal kargo platformuna gelmiş sekiz hata raporu; farklı yazarlar, biçimler ve diller | 1. adımdan itibaren |
+| `ekip.yaml` | Kişiler, bileşen sahipleri, izin ve kapasite durumu, açık işler | 3. adımdan itibaren kodunuz okur |
+| `pricing.yaml` | İki modelin kimlik, fiyat ve çağrı ayarları; birincil ve yedek model rolleri | 1. adımdan itibaren kodunuz okur |
+| `etiketler.yaml` | Sekiz rapor için beklenen kararlar | 7. adımda |
+| `sonuclar/` | Triage kayıtlarının yazıldığı klasör; `batch.jsonl` gerçek bir ölçümle gelir | 6. adımdan itibaren |
+| `cozum/adim_1.py` … `adim_6.py` | Her adımın sonunda dosyanın ulaşması gereken hâl | Bir adımı bitirdiğinizde karşılaştırmak için |
+| `cozum/triage.py` | Tam çözüm; 7. adımın sonu | Projeyi bitirdiğinizde ya da tamamen takıldığınızda |
+| `kod-rehberi.html` | `triage`, `batch` ve `report` akışlarını fonksiyon fonksiyon anlatan, iş kurallarını tarayıcıda denemenizi sağlayan sayfa | Fonksiyonların hangi sırayla çağrıldığını görmek istediğinizde |
+| `kod-rehberi-yan-yana.html` | Tam çözüm solda, her parçanın açıklaması sağda | Belirli bir satırın neden öyle yazıldığını merak ettiğinizde |
+| `demo.html` | Bu sayfadaki demo kartının çevrimdışı açılabilen kopyası | Platform dışında demoyu izlemek istediğinizde |
+| `tests/` | Gerçek API çağrısı yapmayan testler | Çözümün mantığını incelemek istediğinizde |
+| `Step-by-Step-GUIDE.md` | Yedi adımlık rehber: kod, komutlar, beklenen çıktılar, iki rol için kontrol noktaları | Projenin başından sonuna |
+
+### Adım adım rehber
+
+Projenin yedi adımı, her adımın kodu, çalıştırma komutları, beklenen çıktıları ve yaygın hataları repodaki [Step-by-Step-GUIDE.md](https://github.com/mndemirel-byte/agentic-ai-projects/blob/main/bug-triage-asistani/Step-by-Step-GUIDE.md) dosyasında. Rehber, kodu sıfırdan `calisma/triage.py` dosyasında adım adım büyütmeniz için yazıldı; bu sayfadaki isterleri ve rolleri okuduktan sonra rehberi açın ve sırayla ilerleyin.
+
+### Önerilen çalışma biçimi
+
+1. **Başlamadan önce demoyu izleyin.** Bu sayfanın başındaki demo kartı bitmiş aracın altı sahnesini ve her komuttaki parametrelerin anlamını gösteriyor. Özellikle "Şema geçti, iş geçmedi" ve "Kural ihlali, geri besleme, ikinci deneme" sahnelerini art arda izleyin; projenin vardığı yer orası.
+2. **Raporları birlikte okuyun.** Kod yazmadan önce sekiz raporu ve `ekip.yaml` dosyasını okuyup her rapor için kendi kararınızı not edin. Modelin kararlarını değerlendirebilmek için önce sizin bir kararınız olmalı.
+3. **Her adımda önce okuyun, sonra yazın.** Rehberdeki her adımın "Ne yapacaksınız" ve "Neden" kısımlarını okumadan koda geçmeyin. Navigatör yazılan her satırı sorgulasın.
+4. **Kontrol noktasında durun.** Her adımın sonundaki komutu çalıştırın ve çıktınızı beklenen çıktıyla karşılaştırın. Kararlar, mesajlar ve token sayıları sizin çalıştırmanızda farklı olacak; yapı, alanlar ve kuralların davranışı aynı olmalı.
+5. **Takıldığınızda ara sürümle karşılaştırın.** Dosyanızı ilgili ara sürümle satır satır karşılaştırın. Farkı görmek, çözümü baştan okumaktan daha öğreticidir.
+
+Ara sürümle karşılaştırmak için:
+
+```bash
+diff calisma/triage.py cozum/adim_4.py
+```
+
+Ara sürüm dosyaları kendi başına da çalışır. Bir adımda dosyanız bozulduysa ve ilerlemek istiyorsanız, o adımın ara sürümünü çalışma klasörüne kopyalayıp oradan devam edebilirsiniz:
+
+```bash
+cp cozum/adim_4.py calisma/triage.py
+```
+
+<Callout type="trap">
+Bu projenin iki kolay kestirmesi var ve ikisi de projeyi boşa çıkarır. Birincisi tam çözümü baştan okuyup "anladık" demek; çözümü yalnızca karşılaştırma için açın. İkincisi retry'ı yok etmek için izin ve kapasite bilgisini prompt'a koymak ya da kuralları gevşetmek: retry oranı düşer ama kuralın neyi koruduğunu ve geri beslemenin nasıl çalıştığını hiç görmezsiniz. Bu bilginin prompt'ta olmaması bilinçli bir tasarım kararı; onu değiştirmek bir genişletme fikri ve bir ölçüm sorusudur, kestirme değil.
+</Callout>
+
+## Kurulum
+
+Önce repoyu GitHub'da kendi hesabınıza fork'layın, sonra kendi kopyanızı bilgisayarınıza indirin. Aşağıdaki komutlarda `KULLANICI_ADI` yerine kendi GitHub kullanıcı adınızı yazın. Repoyu önceki projeler için zaten indirdiyseniz `git pull` ile güncelleyin ve yalnızca klasör değiştirin.
+
+```bash
+git clone https://github.com/KULLANICI_ADI/agentic-ai-projects.git
+cd agentic-ai-projects/bug-triage-asistani
+```
+
+Bir sanal ortam oluşturun ve bağımlılıkları kurun:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Windows'ta sanal ortamı etkinleştirmek için ikinci satır yerine `.venv\Scripts\activate` komutunu kullanın. Structured outputs ve `transform_schema` için `anthropic` paketinin 1.11 ya da daha yeni bir sürümü gerekir; `requirements.txt` bunu ve Pydantic 2'yi zaten istiyor.
+
+API anahtarını ortam değişkeni olarak tanımlayın:
+
+```bash
+export ANTHROPIC_API_KEY="sk-ant-..."
+```
+
+Windows PowerShell'de bunun karşılığı `$env:ANTHROPIC_API_KEY="sk-ant-..."` komutudur. Kurulumun tamamlandığını şu komutla doğrulayın:
+
+```bash
+python -c "import anthropic, pydantic, yaml; print('Kurulum tamam')"
+```
+
+Ekranda `Kurulum tamam` yazısını görüyorsanız hazırsınız.
+
+<Callout type="warning">
+API anahtarını hiçbir zaman bir dosyaya yazıp repoya göndermeyin. Anahtar yalnızca ortam değişkeninde durmalı; repodaki `.gitignore` dosyası `.env` dosyalarını zaten dışarıda bırakıyor. Aracı kendi ekibinizin raporlarıyla denerken de dikkatli olun: hata raporları müşteri adları, e-posta adresleri ve takip numaraları taşır. Gerçek bir raporu API'ye göndermeden önce şirketinizin veri politikasını kontrol edin.
+</Callout>
+
+## Kontrol noktaları
+
+Projeyi teslim edilmiş saymadan önce aşağıdaki listeyi birlikte gözden geçirin. Her madde, İsterler ve Roller bölümlerindeki bir gereksinime karşılık gelir.
+
+- [ ] `schema` iki şemayı tablo olarak basıyor, `title` ve `summary` satırlarında `yerelde doğrulanır` notu var ve beş kuralı listeliyor; `schema --json` çıktısında `summary` açıklamasının sonunda `{maxLength: 120}` görünüyor; komut API anahtarı tanımlı değilken de çalışıyor.
+- [ ] Boş bir rapor dosyası ve 20.000 karakterden uzun bir metin tek satırlık hatayla reddediliyor; `cat raporlar/02_android_cokme.md | python calisma/triage.py triage -` çalışıyor.
+- [ ] `sonuclar/05_webhook_tekrar.json` kaydında olgular ve karar ayrı alanlarda; İngilizce rapordan (`08_tracking_timezone.md`) çıkan olgular Türkçe; Adım B'ye giden user mesajında ham raporun bir cümlesi bile yok (bunu `decide` fonksiyonuna geçici bir `print(user)` ekleyerek doğruladınız).
+- [ ] Kayıttaki kararın alanları `Triage` modelindeki sırayla geliyor (`analysis` kararlardan önce); `MAX_TOKENS` değerini 50'ye indirince araç kesik yanıtı çözmeye ve yeniden denemeye çalışmıyor (sonra geri aldınız).
+- [ ] `--no-rules` ile izindeki kişiye atama kabul ediliyor, kurallar açıkken reddediliyor; `ekip.yaml`'da o kişinin `izin` satırını silince atama kabul ediliyor; `team_summary` çıktısında izin ve kapasite bilgisi yok.
+- [ ] Reddedilen bir denemeden sonraki çağrının mesaj listesinde modelin önceki yanıtı ve hata satırları var; `--max-retries 0` ilk hatada yeniden denemeden yedek modele geçiyor.
+- [ ] `--max-retries 0 --no-fallback` ile kuralı ihlal eden rapor çıkış kodu 3 veriyor ve devir sözleşmesinin altı alanı görünüyor; yedekli çalıştırmada son deneme `sonnet-5-5` ile yapılıyor.
+- [ ] Gate logundaki bir denemenin maliyetini `pricing.yaml` fiyatlarıyla elle hesapladınız ve tuttu; kayıt dosyasındaki her denemede `adim`, `deneme`, `model`, `durum` alanları ve reddedilenlerde `hatalar` var.
+- [ ] `batch raporlar` sekiz satırlık bir tablo basıyor ve `sonuclar/batch.jsonl` dosyasında sekiz satır var; klasördeki `.txt` uzantılı bir dosya okunmuyor.
+- [ ] `report` adım tablosunu, hata veren alanları ve yeniden denemelerin maliyet payını basıyor; API anahtarı tanımlı değilken repodaki `sonuclar/batch.jsonl` dosyasıyla çalışıyor.
+- [ ] `report --labels etiketler.yaml` alan bazında uyumu ve uyuşmayan kararları gösteriyor; etiket dosyasına bilinmeyen bir alan yazınca tek satırlık hata veriyor.
+- [ ] Rol takasında iki tur tamamlandı: her turda en az bir yeni rapor ilk denemede reddedildi ve pipeline sahibinin tahminleri kural sahibinin notlarıyla karşılaştırıldı.
+- [ ] Kodda hiçbir fiyat, model kimliği, kişi adı ya da iş kimliği yazılı değil; API anahtarı tanımlı değilken `triage` traceback yerine tek satırlık mesajla, çıkış kodu 2 ile duruyor.
+- [ ] Sayılar Türkçe biçimde (`1.204` token, `$0,00031`, `%38`) yazılıyor ve raporlardaki Türkçe karakterler bozulmadan görünüyor.
+
+## Bu projede pratik yaptığın kavramlar
+
+**System prompt katmanları** (Ders 2.1 §3). Karar adımının prompt'unu persona, goal, bağlam (ekip özeti, öncelik politikası, efor ölçeği) ve kurallar olarak kurdunuz; olgu çıkarma adımına ayrı ve dar bir prompt verdiniz.
+
+**"JSON döndür" talimatının kırılganlığı** (Ders 2.3 §1.1). İlk adımda yapılandırılmış çıktıyı yalnızca prompt'la istediniz ve modelin yanıtının gerçekten çözülebilir olup olmadığını kendi aracınızda gördünüz.
+
+**Structured outputs ve constrained decoding** (Ders 2.3 §2). Şemayı `output_config.format` ile verdiniz; biçimi modele değil API'ye bıraktınız ve şemanın garanti edemediği durumları (`refusal`, `max_tokens`) ayrıca yakaladınız.
+
+**Biçim doğruluğu ile içerik doğruluğu** (Ders 2.3 §4.5). Biçim olarak kusursuz bir kararın izindeki birine iş atayabildiğini `--no-rules` ile gördünüz.
+
+**Üç doğrulama katmanı** (Ders 2.4 §1). Biçimi API'ye, şemayı Pydantic'e, iş kuralını ekip verisine bakan validator'lara verdiniz; API'nin uygulamadığı şema kısıtlarının yerel doğrulamaya düştüğünü `schema` çıktısında gösterdiniz.
+
+**Pydantic ile şema ve iş kuralı** (Ders 2.4 §3, §4.4). Şemayı ve doğrulamayı tek bir modelden ürettiniz; `@field_validator`, `info.data` ve doğrulama bağlamıyla dış veriye bakan kurallar yazdınız.
+
+**Parse → validate → retry döngüsü** (Ders 2.4 §5). Spesifik hata mesajlarını konuşma geçmişiyle birlikte geri beslediniz, deneme sayısını sınırladınız ve döngü tükendiğinde planlı bir çıkışa geçtiniz.
+
+**Fallback stratejileri** (Ders 2.4 §5.4, Ders 2.5 §4.1). Denemeler tükenince daha güçlü bir modele yönlendirdiniz; yedek model de geçemediğinde zinciri durdurdunuz.
+
+**Prompt chaining ve ara artifact** (Ders 2.5 §1, §2). Olgu çıkarma ile kararı ayrı adımlara böldünüz; adımlar arasında yalnızca doğrulanmış artifact taşıdınız ve her adıma kendi kapısını verdiniz.
+
+**Failure response contract** (Ders 2.5 §4.3). Zincir durduğunda kontrolsüz bir hata yerine okunabilir, yapılandırılmış bir devir sözleşmesi döndürdünüz ve onu bir çıkış koduna bağladınız.
+
+**Gate logları ve maliyet çarpanı** (Ders 2.5 §4, §4.2). Her denemeyi kaydettiniz; ilk denemede geçme oranını, hata veren alanları ve yeniden denemelerin maliyet payını bu kayıtlardan hesapladınız.
+
+**Golden inputs** (Ders 2.6). Sekiz raporluk sabit bir set ve beklenen kararlarla kurallardan bağımsız bir doğruluk ölçüsü kurdunuz.
+
+## Genişletme fikirleri
+
+Projeyi bitirdiyseniz ve daha ileri gitmek istiyorsanız, aşağıdaki özelliklerden birini ekleyebilirsiniz. Her biri sonraki aşamalardaki bir konuya köprü kurar.
+
+- **Durum verisini prompt'a koyup ölçün.** `team_summary` fonksiyonuna izin ve kapasite bilgisini ekleyen bir `--status-in-prompt` seçeneği yazın; `batch` ve `report` komutlarını iki biçimde çalıştırıp ilk denemede geçme oranını, toplam maliyeti ve etiket uyumunu karşılaştırın. Prompt büyüdükçe girdi maliyeti artar, retry azalır: hangisi kazanıyor? Bu, Ders 2.6'daki A/B karşılaştırmasının ve Aşama 5'teki context engineering dersinin ("neyi context'e koymalı, neyi dışarıda denetlemeli") küçük bir hâlidir.
+- **Aynı sözleşmeyi Zod ile yazın.** `Facts` ve `Triage` şemalarını TypeScript'te Zod ile tanımlayın, structured outputs'a `zodOutputFormat` ile verin, iş kurallarını `superRefine` ile ve aynı `ekip.yaml` dosyasıyla yazın. İki uygulamanın aynı yanıtı aynı gerekçeyle reddettiğini doğrulayın. Bu, Ders 2.4 §2'nin pratiği ve Aşama 6'daki TypeScript ile Python karşılaştırmasının ön çalışmasıdır.
+- **Karardan sonra yönlendirin.** Zincire üçüncü bir adım ekleyin: karardaki bileşene göre farklı bir uzman prompt'a (mobil, ödeme, API) giden ve düzeltme önerisi üreten bir adım. Her uzman adımın kendi şeması ve kapısı olsun. Bu, Ders 2.5'teki üç adımlı zincirin ve Aşama 4'teki routing pattern'inin birleşimidir.
+
+## Bitirdiğinde elinde ne olacak?
+
+Serbest metin hata raporlarını iki adımda yapılandırılmış triage kararlarına çeviren, kararları ekip verisine karşı denetleyen, kurala uymayan kararı modele geri besleyip düzelttiren, gerektiğinde daha güçlü bir modele geçen, düzeltilemeyen raporu yapılandırılmış bir sözleşmeyle insana devreden ve bütün bunların ne kadar sık olduğunu ve kaça mal olduğunu ölçen, çalışan bir CLI aracı. Bu araç portfolyonuza ekleyebileceğiniz bir proje olmanın yanında, programın geri kalanında yazacağınız her agent adımında tekrarlayacağınız deseni taşır: şemaya bağlı çıktı, kodla iş kuralı, geri beslemeli kapı, planlı çıkış ve ölçüm.

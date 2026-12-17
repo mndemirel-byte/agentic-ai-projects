@@ -1,0 +1,103 @@
+# Step-by-Step-GUIDE.md talimatlarının makine tarafından okunabilir karşılığı.
+# Simülasyon, adım 1 dosyasından başlayıp bu işlemleri sırayla uygular ve her adımın
+# sonunda dosyanın hedef ara sürümle (AST düzeyinde) aynı olduğunu doğrular. Rehberdeki bir
+# talimat değişirse burası da aynı şekilde güncellenmelidir.
+#
+# Kod ve parser satırları kaynaktan okunur (fn, fnler, sabit, sabitler, satirlar); elle yazılmış kod
+# yalnızca import satırlarıdır. Sınıflar fn ile okunur (üstündeki yorum satırlarıyla birlikte).
+# Ara sürümler tam çözümden ara_surum_uret.py ile türetilir; önce o çalıştırılır.
+
+baslangic: cozum/adim_1.py
+
+adimlar:
+  - ad: Adım 2
+    hedef: cozum/adim_2.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "import sys", icerik: {metin: "import textwrap"}}
+      - {islem: satir_sonrasi, capa: "from pathlib import Path", icerik: {metin: "from typing import Literal"}}
+      - {islem: satir_sonrasi, capa: "import yaml", icerik: {metin: "from anthropic import transform_schema\nfrom pydantic import BaseModel, Field"}}
+      - {islem: sabit_sonrasi, sabit: MAX_REPORT_CHARS, icerik: {sabitler: [cozum/adim_2.py, [IMPACT_LABELS, COMPONENT_LABELS]]}}
+      - {islem: sabit_sonrasi, sabit: COMPONENT_LABELS, icerik: {fn: [cozum/adim_2.py, Triage]}}
+      - {islem: fn_sonrasi, fn: Triage, icerik: {sabit: [cozum/adim_2.py, SCHEMAS]}}
+      - {islem: sabit_degistir, sabit: TRIAGE_SYSTEM, icerik: {sabit: [cozum/adim_2.py, TRIAGE_SYSTEM]}}
+      - {islem: fn_degistir, fn: call_model, icerik: {fn: [cozum/adim_2.py, call_model]}}
+      - {islem: fn_sonrasi, fn: call_model, icerik: {sabit: [cozum/adim_2.py, STOP_REASONS]}}
+      - {islem: sabit_sonrasi, sabit: STOP_REASONS, icerik: {fnler: [cozum/adim_2.py, [StepStopped, parse_reply]]}}
+      - {islem: fn_sonrasi, fn: fmt_usage, icerik: {fnler: [cozum/adim_2.py, [wrap_text, print_table, schema_rows, print_triage]]}}
+      - {islem: fn_oncesi, fn: cmd_triage, icerik: {fn: [cozum/adim_2.py, cmd_schema]}}
+      - {islem: fn_degistir, fn: cmd_triage, icerik: {fn: [cozum/adim_2.py, cmd_triage]}}
+      - {islem: satir_sonrasi, capa: "sub = parser.add_subparsers", bosluk_once: true, icerik: {satirlar: [cozum/adim_2.py, ['p_schema = sub.add_parser("schema"', 'p_schema.add_argument("--json"']]}}
+      - {islem: fn_degistir, fn: main, icerik: {fn: [cozum/adim_2.py, main]}}
+
+  - ad: Adım 3
+    hedef: cozum/adim_3.py
+    islemler:
+      - {islem: satir_degistir, capa: "from pydantic import", icerik: {satirlar: [cozum/adim_3.py, ["from pydantic import"]]}}
+      - {islem: satir_sonrasi, capa: "DEFAULT_PRICING_PATH = ", icerik: {satirlar: [cozum/adim_3.py, ["DEFAULT_TEAM_PATH = "]]}}
+      - {islem: sabit_sonrasi, sabit: MAX_REPORT_CHARS, icerik: {sabit: [cozum/adim_3.py, EXIT_NEEDS_HUMAN]}}
+      - {islem: sabit_sonrasi, sabit: COMPONENT_LABELS, icerik: {sabit: [cozum/adim_3.py, P0_IMPACTS]}}
+      - {islem: fn_degistir, fn: Triage, icerik: {fn: [cozum/adim_3.py, Triage]}}
+      - {islem: sabit_sonrasi, sabit: SCHEMAS, icerik: {sabit: [cozum/adim_3.py, RULES]}}
+      - {islem: sabit_degistir, sabit: TRIAGE_SYSTEM, icerik: {sabit: [cozum/adim_3.py, TRIAGE_SYSTEM]}}
+      - {islem: fn_sonrasi, fn: read_report, icerik: {fnler: [cozum/adim_3.py, [load_team, rules_team, owners, availability_problem, available_owners, team_summary]]}}
+      - {islem: fn_sonrasi, fn: parse_reply, icerik: {fn: [cozum/adim_3.py, format_errors]}}
+      - {islem: fn_degistir, fn: cmd_schema, icerik: {fn: [cozum/adim_3.py, cmd_schema]}}
+      - {islem: fn_degistir, fn: cmd_triage, icerik: {fn: [cozum/adim_3.py, cmd_triage]}}
+      - {islem: satir_sonrasi, capa: 'parser.add_argument("--model"', icerik: {satirlar: [cozum/adim_3.py, ['parser.add_argument("--no-rules"']]}}
+      - {islem: satir_sonrasi, capa: 'parser.add_argument("--pricing"', icerik: {satirlar: [cozum/adim_3.py, ['parser.add_argument("--team"']]}}
+      - {islem: fn_degistir, fn: main, icerik: {fn: [cozum/adim_3.py, main]}}
+
+  - ad: Adım 4
+    hedef: cozum/adim_4.py
+    islemler:
+      - {islem: sabit_sonrasi, sabit: MAX_REPORT_CHARS, icerik: {sabit: [cozum/adim_4.py, DEFAULT_MAX_RETRIES]}}
+      - {islem: sabit_sonrasi, sabit: REPORT_REQUEST, icerik: {sabit: [cozum/adim_4.py, FEEDBACK]}}
+      - {islem: fn_sonrasi, fn: format_errors, icerik: {fn: [cozum/adim_4.py, run_step]}}
+      - {islem: fn_oncesi, fn: _tr_number, icerik: {sabit: [cozum/adim_4.py, STATUS_LABELS]}}
+      - {islem: fn_sonrasi, fn: schema_rows, icerik: {fn: [cozum/adim_4.py, print_attempts]}}
+      - {islem: fn_sonrasi, fn: print_triage, icerik: {fn: [cozum/adim_4.py, print_total]}}
+      - {islem: fn_degistir, fn: cmd_triage, icerik: {fn: [cozum/adim_4.py, cmd_triage]}}
+      - {islem: satir_sonrasi, capa: 'parser.add_argument("--model"', icerik: {satirlar: [cozum/adim_4.py, ['parser.add_argument("--max-retries"']]}}
+
+  - ad: Adım 5
+    hedef: cozum/adim_5.py
+    islemler:
+      - {islem: fn_sonrasi, fn: select_model, icerik: {fn: [cozum/adim_5.py, step_models]}}
+      - {islem: fn_degistir, fn: run_step, icerik: {fn: [cozum/adim_5.py, run_step]}}
+      - {islem: fn_sonrasi, fn: run_step, icerik: {fn: [cozum/adim_5.py, failure]}}
+      - {islem: fn_sonrasi, fn: print_triage, icerik: {fn: [cozum/adim_5.py, print_failure]}}
+      - {islem: fn_degistir, fn: cmd_triage, icerik: {fn: [cozum/adim_5.py, cmd_triage]}}
+      - {islem: satir_sonrasi, capa: 'parser.add_argument("--no-rules"', icerik: {satirlar: [cozum/adim_5.py, ['parser.add_argument("--no-fallback"']]}}
+
+  - ad: Adım 6
+    hedef: cozum/adim_6.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "import textwrap", icerik: {metin: "from datetime import datetime"}}
+      - {islem: satir_sonrasi, capa: "DEFAULT_TEAM_PATH = ", icerik: {satirlar: [cozum/adim_6.py, ["DEFAULT_RESULTS_DIR = "]]}}
+      - {islem: fn_oncesi, fn: Triage, icerik: {fn: [cozum/adim_6.py, Facts]}}
+      - {islem: sabit_degistir, sabit: SCHEMAS, icerik: {sabit: [cozum/adim_6.py, SCHEMAS]}}
+      - {islem: sabit_oncesi, sabit: TRIAGE_SYSTEM, icerik: {sabit: [cozum/adim_6.py, EXTRACT_SYSTEM]}}
+      - {islem: sabit_sonrasi, sabit: REPORT_REQUEST, icerik: {sabit: [cozum/adim_6.py, FACTS_REQUEST]}}
+      - {islem: fn_sonrasi, fn: failure, icerik: {fnler: [cozum/adim_6.py, [extract_facts, decide, triage_report]]}}
+      - {islem: sabit_sonrasi, sabit: STATUS_LABELS, icerik: {sabit: [cozum/adim_6.py, STEP_TITLES]}}
+      - {islem: fn_sonrasi, fn: print_attempts, icerik: {fn: [cozum/adim_6.py, print_facts]}}
+      - {islem: fn_sonrasi, fn: print_total, icerik: {fnler: [cozum/adim_6.py, [print_record, new_record, result_path, save_record, shown]]}}
+      - {islem: fn_degistir, fn: cmd_triage, icerik: {fn: [cozum/adim_6.py, cmd_triage]}}
+      - {islem: satir_sonrasi, capa: "add_run_options(p_triage)", icerik: {satirlar: [cozum/adim_6.py, ['p_triage.add_argument("--out"']]}}
+
+  - ad: Adım 7
+    hedef: cozum/triage.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "import textwrap", icerik: {metin: "from collections import Counter"}}
+      - {islem: fn_sonrasi, fn: read_report, icerik: {fnler: [cozum/triage.py, [load_records, load_labels]]}}
+      - {islem: fn_sonrasi, fn: triage_report, icerik: {sabit: [cozum/triage.py, LABEL_FIELDS]}}
+      - {islem: sabit_sonrasi, sabit: LABEL_FIELDS, icerik: {fnler: [cozum/triage.py, [step_runs, summarize, label_agreement]]}}
+      - {islem: fn_sonrasi, fn: fmt_usd, icerik: {fn: [cozum/triage.py, fmt_pct]}}
+      - {islem: fn_sonrasi, fn: print_record, icerik: {fnler: [cozum/triage.py, [batch_row, print_summary, print_agreement]]}}
+      - {islem: fn_sonrasi, fn: save_record, icerik: {fn: [cozum/triage.py, save_records]}}
+      - {islem: fn_sonrasi, fn: cmd_triage, icerik: {fnler: [cozum/triage.py, [cmd_batch, cmd_report]]}}
+      - islem: fn_icinde_once
+        fn: build_parser
+        satir: "    return parser"
+        icerik: {satirlar: [cozum/triage.py, ["", 'p_batch = sub.add_parser("batch"', 'p_batch.add_argument("folder"', "add_run_options(p_batch)", 'p_batch.add_argument("--out"', "", 'p_report = sub.add_parser("report"', 'p_report.add_argument("results"', 'p_report.add_argument("--labels"']]}
+      - {islem: fn_degistir, fn: main, icerik: {fn: [cozum/triage.py, main]}}

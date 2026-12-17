@@ -1,0 +1,63 @@
+# Kuzey Lojistik kargo platformu ekibi (kurgusal şirket, kurgusal kişiler).
+#
+# Triage asistanı bu dosyayı iki yerde kullanır:
+#   - Adım B'nin system prompt'una bileşen sahipleri ve açık işler listesi girer.
+#   - İş kuralları atamayı ve kopya kimliğini bu dosyaya karşı denetler.
+# izin, kapasite ve acik_is her gün değişen operasyonel veridir: prompt'a girmez, yalnızca
+# kural katmanında denetlenir. Bir kişiyi izne çıkarmak ya da kapasitesini doldurmak için
+# yalnızca bu dosyayı değiştir; kod değişmez.
+#
+# Bileşen anahtarları koddaki şemayla aynıdır: mobile_app, web_panel, shipment_api,
+# notifications, payments.
+
+guncelleme: "2026-12-09"
+
+kisiler:
+  ayse:
+    ad: Ayşe Kaya
+    bilesenler: [shipment_api, notifications]
+    kapasite: 5
+    acik_is: 2
+    izin: "15 Aralık'a kadar yıllık izinde"
+  mert:
+    ad: Mert Yılmaz
+    bilesenler: [payments, shipment_api]
+    kapasite: 4
+    acik_is: 4
+  zeynep:
+    ad: Zeynep Arslan
+    bilesenler: [mobile_app]
+    kapasite: 5
+    acik_is: 3
+  emre:
+    ad: Emre Demir
+    bilesenler: [mobile_app, web_panel]
+    kapasite: 5
+    acik_is: 1
+  selin:
+    ad: Selin Öztürk
+    bilesenler: [web_panel, notifications]
+    kapasite: 4
+    acik_is: 2
+  can:
+    ad: Can Aydın
+    bilesenler: [shipment_api, payments]
+    kapasite: 5
+    acik_is: 3
+
+acik_isler:
+  BUG-1031:
+    baslik: Android uygulamasında takip ekranı yatay modda boş görünüyor
+    bilesen: mobile_app
+  BUG-1038:
+    baslik: Web panelinde gönderi listesi 500 kayıttan sonra sayfalanmıyor
+    bilesen: web_panel
+  BUG-1044:
+    baslik: Gönderi oluşturma uç noktası geçersiz posta kodunda 500 dönüyor
+    bilesen: shipment_api
+  BUG-1047:
+    baslik: Teslim webhook'u aynı durum değişikliğini birden fazla kez gönderiyor
+    bilesen: notifications
+  BUG-1052:
+    baslik: İade tutarı kuruş yuvarlamasında 0,01 TL eksik hesaplanıyor
+    bilesen: payments

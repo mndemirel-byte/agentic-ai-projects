@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>triage.py kod rehberi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F4F7;--paper:#FFFFFF;--ink:#18202C;--ink-2:#4A5568;--ink-3:#748094;
+  --line:#D9DEE6;--accent:#2648B8;--accent-bg:#E7EDFC;--why:#0E6E60;--why-bg:#E3F3F0;
+  --code-bg:#F7F8FA;--ok:#1F7A3A;--warn:#9A5B05;--bad:#B4361A;
+  --sans:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#11151C;--paper:#181D26;--ink:#E7EBF1;--ink-2:#AEB8C6;--ink-3:#808B9B;
+  --line:#2B3340;--accent:#93AEFF;--accent-bg:#1E2A4A;--why:#6FD3BF;--why-bg:#14302B;
+  --code-bg:#12161D;--ok:#6FD38D;--warn:#F0B95A;--bad:#FF8D6B;
+}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 24px 64px}
+header{max-width:720px;margin-bottom:32px}
+h1{font-size:32px;line-height:1.2;font-weight:600;letter-spacing:-0.01em;margin:0 0 12px}
+h1 code{font-family:var(--mono);font-weight:500;font-size:0.92em;color:var(--accent)}
+.lede{color:var(--ink-2);margin:0;font-size:17px}
+h2{font-size:20px;font-weight:600;margin:0 0 6px}
+.sub{color:var(--ink-2);margin:0 0 16px;font-size:15px}
+section{margin-top:48px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:3px;margin-bottom:20px}
+.seg button{border:0;background:transparent;padding:7px 16px;border-radius:6px;font-family:var(--mono);font-size:14px;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent);font-weight:500}
+.tour{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.rail{position:sticky;top:20px;margin:0;padding:0;list-style:none;border-left:2px solid var(--line)}
+.rail li{margin:0}
+.rail button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px 9px 18px;margin-left:-2px;border-left:2px solid transparent;color:var(--ink-3);font-size:14px;line-height:1.4}
+.rail button .n{font-family:var(--mono);font-size:12px;margin-right:8px}
+.rail button .fn{display:block;font-family:var(--mono);font-size:12px;color:var(--ink-3);margin-top:2px}
+.rail button.done{color:var(--ink-2)}
+.rail button[aria-current="step"]{border-left-color:var(--accent);color:var(--ink);font-weight:500;background:var(--paper)}
+.rail button[aria-current="step"] .fn{color:var(--accent)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:24px 28px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--ink-3)}
+.block-tag{color:var(--accent);background:var(--accent-bg);padding:3px 10px;border-radius:5px;font-weight:500}
+.panel h3{font-size:22px;font-weight:600;margin:14px 0 8px;line-height:1.3}
+.what{margin:0;max-width:68ch}
+pre{font-family:var(--mono);font-size:13.5px;line-height:1.65;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:18px 0;overflow-x:auto;white-space:pre}
+.why{margin:0;padding:12px 16px;background:var(--why-bg);border-left:3px solid var(--why);color:var(--ink);font-size:15px;max-width:68ch}
+.why strong{color:var(--why);font-weight:600}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:12px}
+.btn{border:1px solid var(--line);background:var(--paper);padding:8px 16px;border-radius:8px;font-size:14px}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.hint{font-size:13px;color:var(--ink-3)}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.blocks button{text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.blocks button:hover{border-color:var(--ink-3)}
+.blocks button.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.blocks .bn{font-weight:600;display:block}
+.blocks .bl{font-family:var(--mono);font-size:12px;color:var(--ink-3);display:block;margin:2px 0 6px}
+.blocks .bd{font-size:14px;color:var(--ink-2);display:block;line-height:1.5}
+.calc{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:22px 26px}
+.row{display:grid;grid-template-columns:130px minmax(0,1fr) 110px;align-items:center;gap:14px;margin:10px 0;font-size:15px}
+.row label{color:var(--ink-2)}
+.row output{font-family:var(--mono);text-align:right}
+select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.res{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.res span{display:block;font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.res b{display:block;font-size:24px;font-weight:600;margin-top:2px}
+footer{margin-top:48px;color:var(--ink-3);font-size:13px}
+@media (max-width:760px){
+  .tour{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;display:flex;overflow-x:auto;border-left:0;border-bottom:2px solid var(--line)}
+  .rail button{border-left:0;border-bottom:2px solid transparent;margin:0 0 -2px;padding:8px 12px;white-space:nowrap}
+  .rail button .fn{display:none}
+  .rail button[aria-current="step"]{border-bottom-color:var(--accent)}
+  .panel,.calc{padding:18px}
+  .row{grid-template-columns:1fr;gap:4px}
+  .row output{text-align:left}
+  .results{grid-template-columns:1fr}
+  h1{font-size:26px}
+}
+@media (prefers-reduced-motion:no-preference){.panel.swap{animation:fade .18s ease-out}@keyframes fade{from{opacity:.4}to{opacity:1}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><code>triage.py</code> kod rehberi</h1>
+  <p class="lede">Bir komutu terminale yazdığın andan kararın ekrana basılmasına kadar kodun hangi fonksiyonlardan, hangi sırayla geçtiğini adım adım izle. Üç akış var; triage tek bir raporu iki adımlı zincirden geçirir, batch aynı zinciri bir klasörün tamamına uygular, report kaydedilmiş sonuçlardan metrik çıkarır. Her adımda kodun ne yaptığını, ilgili kod parçasını ve neden öyle yazıldığını bulacaksın.</p>
+</header>
+
+<section style="margin-top:0" aria-labelledby="h-tour">
+  <h2 id="h-tour">Kod akışı</h2>
+  <p class="sub">Akışı seç, sonra adımları sırayla takip et. Klavyede sol ve sağ ok tuşlarıyla da ilerleyebilirsin.</p>
+  <div class="seg" role="group" aria-label="Akış seçimi" id="flows"></div>
+  <div class="tour">
+    <ol class="rail" id="rail" aria-label="Akış adımları"></ol>
+    <article class="panel" id="panel" aria-live="polite">
+      <div class="meta"><span class="block-tag" id="p-block"></span><span id="p-where"></span></div>
+      <h3 id="p-title"></h3>
+      <p class="what" id="p-what"></p>
+      <pre id="p-code"></pre>
+      <p class="why" id="p-why"></p>
+      <div class="nav">
+        <button type="button" class="btn" id="prev">Önceki adım</button>
+        <span class="hint" id="p-count"></span>
+        <button type="button" class="btn primary" id="next">Sonraki adım</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section aria-labelledby="h-blocks">
+  <h2 id="h-blocks">Dosyanın blokları</h2>
+  <p class="sub">triage.py yorum satırlarıyla bölümlere ayrılmıştır. Bir bloğa tıkla, seçili akışta o bloğun ilk kullanıldığı adıma git.</p>
+  <div class="blocks" id="blocks"></div>
+</section>
+
+<section aria-labelledby="h-rules">
+  <h2 id="h-rules">Kendin dene: iş kuralları ve geri bildirim</h2>
+  <p class="sub">Triage sınıfındaki dört validator'ın ve format_errors ile FEEDBACK'in tarayıcıdaki karşılığı. Ekip verisi ekip.yaml dosyasından okunur. Bir karar kur: hangi kural tetikleniyor, modele hangi mesaj gidiyor?</p>
+  <div class="calc">
+    <div class="row"><label for="r-impact">impact</label><select id="r-impact"></select><output></output></div>
+    <div class="row"><label for="r-priority">priority</label><select id="r-priority"></select><output></output></div>
+    <div class="row"><label for="r-component">component</label><select id="r-component"></select><output></output></div>
+    <div class="row"><label for="r-effort">estimated_effort</label><select id="r-effort"></select><output></output></div>
+    <div class="row"><label for="r-breakdown">needs_breakdown</label><select id="r-breakdown"><option value="false">false</option><option value="true">true</option></select><output></output></div>
+    <div class="row"><label for="r-assignee">suggested_assignee</label><select id="r-assignee"></select><output></output></div>
+    <div class="row"><label for="r-duplicate">duplicate_of</label><select id="r-duplicate"></select><output></output></div>
+    <div class="row"><label for="r-rules">İş kuralları</label><select id="r-rules"><option value="on">açık</option><option value="off">kapalı (--no-rules)</option></select><output></output></div>
+    <pre id="r-out" aria-label="Doğrulama sonucu" aria-live="polite" style="white-space:pre-wrap;margin-bottom:0"></pre>
+  </div>
+</section>
+
+<footer>Kod parçaları öğretici kısaltmalardır; tam hâlleri kod-rehberi-yan-yana.html sayfasında. Kararlar ve maliyetler her çalıştırmada değişir. Fiyatlar pricing.yaml, ekip ve açık işler ekip.yaml dosyasından okunur.</footer>
+</div>
+<script>
+const AKIS = {"bloklar": [{"id": "sema", "name": "Şemalar", "lines": "satır 64–155", "desc": "İki Pydantic modeli ve iş kurallarını yazan validator'lar."}, {"id": "prompt", "name": "Prompt'lar", "lines": "satır 158–210", "desc": "İki adımın system prompt'u, user mesajı kalıpları ve geri bildirim mesajı."}, {"id": "veri", "name": "Veri yükleme", "lines": "satır 213–290", "desc": "Fiyat dosyası, raporlar, kayıtlar ve etiketler; model seçimi."}, {"id": "ekip", "name": "Ekip verisi", "lines": "satır 293–349", "desc": "ekip.yaml, bileşen sahipleri, uygunluk ve prompt'a giren özet."}, {"id": "api", "name": "API çağrısı", "lines": "satır 352–376", "desc": "Şemalı isteği gönderen, API ile konuşan tek fonksiyon."}, {"id": "dogrulama", "name": "Doğrulama ve yeniden deneme", "lines": "satır 379–458", "desc": "Kapı; çözme, doğrulama, geri besleme, yedek model ve devir sözleşmesi."}, {"id": "zincir", "name": "Zincir", "lines": "satır 461–493", "desc": "Olgu çıkarma, karar ve ikisini sırayla çalıştıran orchestrator."}, {"id": "metrik", "name": "Metrikler", "lines": "satır 496–547", "desc": "Gate loglarından oranlar ve etiket uyumu."}, {"id": "hesap", "name": "Hesaplamalar", "lines": "satır 550–562", "desc": "Çağrı maliyeti ve deneme kaydı."}, {"id": "bicim", "name": "Biçimlendirme", "lines": "satır 565–747", "desc": "Türkçe sayılar, gate logu, kartlar ve tablolar."}, {"id": "kayit", "name": "Kayıt", "lines": "satır 750–779", "desc": "Sonuç dosyalarının yolu ve yazımı."}, {"id": "komut", "name": "Komutlar", "lines": "satır 782–841", "desc": "schema, triage, batch ve report akışları."}, {"id": "giris", "name": "Giriş noktası", "lines": "satır 844–914", "desc": "Ortak seçenekler, komut satırı ve yönlendirme."}], "ortak_adimlar": [{"b": "giris", "fn": "__main__", "where": "satır 913–914", "title": "Komutu yazarsın", "what": "Terminale komutu yazdığında Python dosyayı yukarıdan aşağıya okur; sınıfları ve fonksiyonları yalnızca tanımlar, hiçbirini çalıştırmaz. Dosyanın en altındaki iki satıra gelince asıl iş başlar: main() çağrılır.", "code": "$ python cozum/triage.py triage raporlar/01_iptal_hatasi.md\n\nif __name__ == \"__main__\":\n    sys.exit(main())", "why": "Dosya doğrudan çalıştırıldığında main() başlar; testler dosyayı import ettiğinde hiçbir şey kendiliğinden çalışmaz. sys.exit, main()'in döndürdüğü sayıyı terminale çıkış kodu olarak iletir: 0 başarılı, 2 kullanıcı hatası, 3 rapor bir insana devredildi. Bir betik ya da CI bu sayıya bakarak dallanabilir."}, {"b": "giris", "fn": "main()", "where": "satır 881–910", "title": "İşi doğru komuta yolla", "what": "build_parser() komut satırını parçalar. Çağrı yapmayan komutlar (schema, report) hemen çalıştırılır; ücretli komutlar (triage, batch) için önce fiyat ve ekip dosyaları yüklenir, API istemcisi kurulur.", "code": "args = build_parser().parse_args(argv)\noffline = {\"schema\": cmd_schema, \"report\": cmd_report}\nif args.command in offline:\n    return offline[args.command](args)        # anahtar gerekmez\n\npricing = load_pricing(Path(args.pricing))\nteam = load_team(Path(args.team))\nclient = anthropic.Anthropic()                 # anahtar yoksa önce uyarı\npaid = {\"triage\": cmd_triage, \"batch\": cmd_batch}\nreturn paid[args.command](args, client, pricing, team)", "why": "Ekip dosyası API'ye gitmeden önce doğrulanır; bozuk bir YAML ücretli bir çağrıdan sonra değil, önce fark edilir. Kullanıcı hataları (ValueError, eksik dosya, YAML hatası) tek satırlık bir mesaja ve çıkış kodu 2'ye çevrilir."}], "akislar": [{"ad": "triage", "adimlar": [{"b": "veri", "fn": "step_models()", "where": "satır 241–247", "title": "Modelleri seç", "what": "Birincil model --model ile ya da pricing.yaml > roller > birincil ile seçilir. --no-fallback verilmediyse ve yedek model birincilden farklıysa listeye yedek de eklenir.", "code": "primary = select_model(pricing, args.model)                 # haiku-5-5\nfallback = select_model(pricing, pricing[\"roller\"][\"yedek\"])  # sonnet-5-5\nreturn [primary] if args.no_fallback else [primary, fallback]", "why": "Zincirin iki adımı da aynı model listesiyle çalışır. Rollerin veri dosyasında durması, ekibin birincil modeli kod değiştirmeden yükseltmesine izin verir."}, {"b": "zincir", "fn": "triage_report()", "where": "satır 478–493", "title": "Zinciri başlat", "what": "Orchestrator önce Adım A'yı (extract_facts) çalıştırır. Olgular kapıdan geçemezse zincir orada durur; geçerse doğrulanmış olgu nesnesi Adım B'ye (decide) verilir. Her adımın denemeleri tek bir listede birleşir.", "code": "found = extract_facts(client, models, report, max_retries)\nif not found[\"ok\"]:\n    outcome[\"hata\"] = failure(\"extract\", found)\n    return outcome\ndecision = decide(client, models, team, found[\"value\"], max_retries, rules)", "why": "Ders 2.5 §2'nin orchestrator'ı budur: sırayı yönetir, kapının sonucunu okur, policy'ye göre devam eder ya da durur. Ham rapor yalnızca Adım A'ya gider."}, {"b": "zincir", "fn": "extract_facts()", "where": "satır 465–468", "title": "Adım A: olguları iste", "what": "Rapor <rapor> etiketleri arasına konur ve olgu çıkarma prompt'uyla run_step'e verilir. Şema Facts, bağlam yok: bu adımda iş kuralı denetlenmez.", "code": "user = REPORT_REQUEST.replace(\"{report}\", report)\nreturn run_step(client, \"extract\", models, EXTRACT_SYSTEM, user, Facts, None, max_retries)", "why": "Olgu çıkarmanın işi metni yapılandırmaktır, karar vermek değil. Ayrı bir prompt ve ayrı bir şema, hangi hatanın hangi işte olduğunu görünür kılar."}, {"b": "dogrulama", "fn": "run_step()", "where": "satır 416–446", "title": "Kapıdan geçir", "what": "Şema Pydantic modelinden üretilir, istek gönderilir, yanıt doğrulanır. Geçerse nesne döner; geçemezse hatalar modele geri beslenir ve aynı konuşmayla yeniden denenir. Her deneme gate loguna yazılır.", "code": "schema = transform_schema(schema_cls)\nmessages = [{\"role\": \"user\", \"content\": user}]\nfor model in models:                       # birincil 1 + max_retries kez, yedek 1 kez\n    result = call_model(client, model, system, messages, MAX_TOKENS, schema)\n    try:\n        value = parse_reply(result, schema_cls, context)\n    except ValidationError as e:\n        errors = format_errors(e)          # [\"suggested_assignee: ...\"]\n        messages = messages + [assistant(result[\"text\"]), user(FEEDBACK + errors)]\n        continue\n    return {\"ok\": True, \"value\": value, \"attempts\": attempts}", "why": "Ders 2.4 §5'in döngüsü: çağır, çöz, doğrula, geri besle. Konuşma geçmişi korunduğu için model önceki yanıtını ve neden reddedildiğini görür; yedek model de aynı geçmişle başlar."}, {"b": "api", "fn": "call_model()", "where": "satır 356–376", "title": "Şemalı isteği gönder", "what": "İstek modelin kimliğiyle, system prompt'la ve mesaj listesiyle kurulur. pricing.yaml'daki cagri_ayarlari eklenir; şema output_config.format olarak, effort gibi mevcut output_config ayarlarıyla birleştirilir.", "code": "settings = dict(model.get(\"cagri_ayarlari\") or {})\nsettings[\"output_config\"] = {**settings.get(\"output_config\", {}),\n                             \"format\": {\"type\": \"json_schema\", \"schema\": schema}}\nmessage = client.messages.create(model=..., system=system, messages=messages, **settings)", "why": "API ile konuşan tek yer burası. Modele özgü ayarlar veri dosyasından geldiği için bir model \"disabled\" yerine başka bir düşünme ayarı isterse yalnızca pricing.yaml değişir."}, {"b": "dogrulama", "fn": "parse_reply()", "where": "satır 396–404", "title": "Yanıtı modelle doğrula", "what": "Model reddettiyse ya da yanıt max_tokens sınırında kesildiyse StepStopped fırlatılır; döngü bunu yeniden denemez. Aksi hâlde yanıt Pydantic modeliyle çözülür ve doğrulanır; bağlam verilmişse iş kuralları da çalışır.", "code": "if result[\"stop_reason\"] in STOP_REASONS:      # refusal, max_tokens\n    raise StepStopped(result[\"stop_reason\"])\nreturn schema_cls.model_validate_json(result[\"text\"], context=context)", "why": "API şemayı uygular ama her kısıtı değil: max_length gibi kısıtlar açıklamaya taşınır ve burada yakalanır. İş kuralları ise hiçbir JSON Schema'yla yazılamaz; onlar da burada, aynı çağrıda çalışır."}, {"b": "zincir", "fn": "decide()", "where": "satır 471–475", "title": "Adım B: olgulardan karar iste", "what": "System prompt'a ekip özeti (bileşen sahipleri ve açık işler) eklenir; user mesajı yalnızca doğrulanmış olguların JSON'udur. Kurallar açıksa doğrulama bağlamına ekip verisi konur.", "code": "system = TRIAGE_SYSTEM.replace(\"{team}\", team_summary(team))\nuser = FACTS_REQUEST.replace(\"{facts}\", facts.model_dump_json(indent=2))\ncontext = {\"team\": team} if rules else None\nreturn run_step(client, \"decide\", models, system, user, Triage, context, max_retries)", "why": "Adımlar arasında konuşma geçmişi değil, doğrulanmış artifact taşınır (Ders 2.5 §2.1). İzin ve kapasite prompt'a girmez; bu bilgi kural katmanında denetlenir ve ihlal olursa hata mesajıyla modele ulaşır."}, {"b": "sema", "fn": "Triage", "where": "satır 83–142", "title": "İş kurallarını uygula", "what": "Alanlar sırayla doğrulanır; her validator kendinden önce doğrulanmış alanlara info.data ile, ekip verisine info.context ile bakar. Bütün ihlaller tek bir ValidationError içinde toplanır.", "code": "@field_validator(\"suggested_assignee\")\ndef assignee_must_be_available_owner(cls, value, info):\n    team, component = rules_team(info), info.data.get(\"component\")\n    person = team[\"people\"].get(value)\n    problem = availability_problem(person)       # \"15 Aralık'a kadar yıllık izinde\"\n    if problem:\n        raise ValueError(f\"... {problem}. ... atanabilir sahipleri: {available}.\")", "why": "Kurallar şemanın içinde durduğu için modelin gördüğü sözleşme ile kodun uyguladığı sözleşme tek bir yerdedir. Hata mesajı yalnızca neyin yanlış olduğunu değil, neyin doğru olabileceğini de söyler; bu mesaj modele gidecek."}, {"b": "dogrulama", "fn": "failure()", "where": "satır 449–458", "title": "Tükenirse devret", "what": "Birincil modelin denemeleri ve yedek modelin tek denemesi de reddedilirse adım başarısız olur. Zincir durur ve yapılandırılmış bir devir sözleşmesi kurulur.", "code": "{\"status\": \"needs_human\", \"failed_step\": \"decide\", \"reason\": \"validation_failed\",\n \"violations\": [\"suggested_assignee: ...\"], \"safe_message\": \"...\", \"retryable\": true}", "why": "Ders 2.5 §4.3'ün failure response contract'ı: hata beklenir, planlanır ve okunabilir biçimde raporlanır. retryable, zinciri daha sonra yeniden çalıştırmanın anlamlı olup olmadığını söyler."}, {"b": "komut", "fn": "cmd_triage()", "where": "satır 801–811", "title": "Bas, kaydet, çıkış kodunu ver", "what": "Kayıt kurulur, print_record ile basılır ve sonuclar/ altına JSON olarak yazılır. Karar varsa çıkış kodu 0, rapor devredildiyse 3'tür.", "code": "record = new_record(args.report, outcome, not args.no_rules)\nprint_record(record)\nsave_record(result_path(args.report), record)\nreturn 0 if record[\"durum\"] == \"tamam\" else EXIT_NEEDS_HUMAN", "why": "Kayıt, gate logunun kalıcı hâlidir: her denemenin adımı, modeli, durumu, hataları ve maliyeti. batch ve report bu kaydın aynı biçimini kullanır."}]}, {"ad": "batch", "adimlar": [{"b": "komut", "fn": "cmd_batch()", "where": "satır 814–833", "title": "Klasörü zincirden geçir", "what": "Klasördeki .md dosyaları ad sırasıyla okunur ve her biri triage_report ile aynı zincirden geçer. Devredilen bir rapor döngüyü durdurmaz; kaydı yazılır, sıradakine geçilir.", "code": "for path in sorted(Path(args.folder).glob(\"*.md\")):\n    outcome = triage_report(client, models, team, read_report(str(path)), ...)\n    records.append(new_record(shown(path.resolve()), outcome, not args.no_rules))", "why": "Tek raporda devir bir sonuçtur, toplu çalıştırmada bir veridir. batch bu yüzden 0 ile biter; devirler tabloda ve kayıtlarda görünür."}, {"b": "bicim", "fn": "batch_row()", "where": "satır 701–712", "title": "Raporu tek satıra indir", "what": "Her kayıttan durum, öncelik, bileşen, sorumlu, kopya ve maliyet alınır. İki adımın deneme sayısı birincil ve yedek model için ayrı yazılır: 3+1, üç birincil denemeden sonra yedeğin bir kez denediğini gösterir.", "code": "primary = sum(1 for a in attempts if a[\"model\"] == attempts[0][\"model\"])\nfallback = len(attempts) - primary\ntries.append(f\"{primary}+{fallback}\" if fallback else str(primary))", "why": "Tabloya bakan biri hangi raporun kuralları zorladığını ve hangisinin pahalı yedeğe düştüğünü tek bakışta görür."}, {"b": "kayit", "fn": "save_records()", "where": "satır 771–774", "title": "JSON Lines olarak yaz", "what": "Her rapor kaydı bir satıra JSON olarak yazılır. Dosya tek bir büyük JSON dizisi değildir; satır satır okunur ve büyütülür.", "code": "path.write_text(\"\".join(json.dumps(r, ensure_ascii=False) + \"\\n\" for r in records))", "why": "JSON Lines, log ve eval verisinin yaygın biçimidir: bir satırı bozuk olan dosyanın geri kalanı yine okunur, başka araçlar (jq, pandas) doğrudan açar."}]}, {"ad": "report", "adimlar": [{"b": "veri", "fn": "load_records()", "where": "satır 264–276", "title": "Kayıtları oku", "what": "JSON Lines dosyası satır satır okunur; her satırın batch'in yazdığı bir kayıt olduğu (denemeler alanı) denetlenir.", "code": "for no, line in enumerate(Path(path).read_text(encoding=\"utf-8\").splitlines(), start=1):\n    record = json.loads(line)\n    if \"denemeler\" not in record:\n        raise ValueError(f\"{path}: {no}. satır batch komutunun yazdığı bir kayıt değil.\")", "why": "report API'ye hiç gitmez. Ölçüm bir kez yapılır, metrik istendiği kadar ve farklı etiket dosyalarıyla ücretsiz çıkarılır."}, {"b": "metrik", "fn": "summarize()", "where": "satır 510–527", "title": "Gate logundan oranlar", "what": "Her adım için kaç raporda çalıştığı, kaçında ilk denemenin geçtiği, toplam deneme ve yedek model kullanımı sayılır. Reddedilen denemelerdeki hata satırlarının alan adları Counter ile toplanır; maliyetin ne kadarının yeniden denemelere gittiği hesaplanır.", "code": "\"ilk_denemede\": sum(1 for run in runs if run[0][\"durum\"] == \"gecti\")\nviolations = Counter(line.split(\":\")[0] for a in attempts if a[\"durum\"] == \"reddedildi\" for line in a[\"hatalar\"])\nretry = sum(a[\"maliyet\"] for a in attempts if a[\"deneme\"] > 1)", "why": "Ders 2.4 §5.3: başarısızlık oranı yüksekse sorun retry sayısında değil, prompt'ta ya da şemadadır. Hangi alanın en çok hata aldığı, nereye bakacağınızı söyler."}, {"b": "metrik", "fn": "label_agreement()", "where": "satır 530–547", "title": "Etiketlerle karşılaştır", "what": "Her kaydın kararı rapor adıyla etiket dosyasındaki kabul edilen değerlerle karşılaştırılır. Devredilmiş bir raporun kararı yoktur; bu bir uyuşmazlık sayılır.", "code": "for field, accepted in labels[name].items():\n    value = decision.get(field) if record[\"karar\"] else \"karar yok\"\n    if value in accepted: scores[field][0] += 1", "why": "Retry oranı kuralların ne kadar zorlandığını ölçer, etiket uyumu kararların ne kadar doğru olduğunu. Bütün kurallardan geçen bir karar yine de yanlış öncelikte olabilir; ikisi ayrı sorulardır."}]}]};
+let flow = AKIS.akislar[0].ad, idx = 0;
+const $ = id => document.getElementById(id);
+const steps = () => AKIS.ortak_adimlar.concat(AKIS.akislar.find(a => a.ad === flow).adimlar);
+const BLOCKS = AKIS.bloklar;
+const blockName = id => BLOCKS.find(b => b.id === id).name;
+
+function render(animate) {
+  const s = steps(), st = s[idx];
+  $("p-block").textContent = blockName(st.b);
+  $("p-where").textContent = st.where;
+  $("p-title").textContent = st.title;
+  $("p-what").textContent = st.what;
+  $("p-code").textContent = st.code;
+  $("p-why").innerHTML = "";
+  const strong = document.createElement("strong");
+  strong.textContent = "Neden böyle? ";
+  $("p-why").append(strong, document.createTextNode(st.why));
+  $("p-count").textContent = (idx + 1) + " / " + s.length;
+  $("next").textContent = idx === s.length - 1 ? "Başa dön" : "Sonraki adım";
+
+  const rail = $("rail");
+  rail.innerHTML = "";
+  s.forEach((x, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    if (i < idx) b.className = "done";
+    if (i === idx) b.setAttribute("aria-current", "step");
+    const n = document.createElement("span"); n.className = "n"; n.textContent = String(i + 1).padStart(2, "0");
+    const fn = document.createElement("span"); fn.className = "fn"; fn.textContent = x.fn;
+    b.append(n, document.createTextNode(x.title), fn);
+    b.addEventListener("click", () => { idx = i; render(true); });
+    li.append(b); rail.append(li);
+    if (i === idx && animate && window.matchMedia("(max-width:760px)").matches) {
+      b.scrollIntoView({block: "nearest", inline: "center"});
+    }
+  });
+
+  document.querySelectorAll("#blocks button").forEach(c => c.classList.toggle("on", c.dataset.id === st.b));
+
+  if (animate) {
+    const p = $("panel");
+    p.classList.remove("swap"); void p.offsetWidth; p.classList.add("swap");
+  }
+}
+
+function move(n) { const L = steps().length; idx = (idx + n + L) % L; render(true); }
+
+function setFlow(f) {
+  flow = f; idx = 0;
+  document.querySelectorAll("#flows button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.flow === f)));
+  render(true);
+}
+
+$("prev").addEventListener("click", () => move(-1));
+$("next").addEventListener("click", () => move(1));
+AKIS.akislar.forEach((a, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.dataset.flow = a.ad; b.textContent = a.ad;
+  b.setAttribute("aria-pressed", String(i === 0));
+  b.addEventListener("click", () => setFlow(a.ad));
+  $("flows").append(b);
+});
+if (AKIS.akislar.length < 2) $("flows").hidden = true;
+document.addEventListener("keydown", e => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "select") return;
+  if (e.key === "ArrowRight") move(1);
+  if (e.key === "ArrowLeft") move(-1);
+});
+
+BLOCKS.forEach(b => {
+  const c = document.createElement("button");
+  c.type = "button"; c.dataset.id = b.id;
+  c.innerHTML = '<span class="bn"></span><span class="bl"></span><span class="bd"></span>';
+  c.querySelector(".bn").textContent = b.name;
+  c.querySelector(".bl").textContent = b.lines;
+  c.querySelector(".bd").textContent = b.desc;
+  c.addEventListener("click", () => {
+    const i = steps().findIndex(s => s.b === b.id);
+    if (i >= 0) { idx = i; render(true); $("panel").scrollIntoView({block: "nearest"}); }
+  });
+  $("blocks").append(c);
+});
+const R_TEAM = {"guncelleme": "2026-12-09", "kisiler": {"ayse": {"ad": "Ayşe Kaya", "bilesenler": ["shipment_api", "notifications"], "kapasite": 5, "acik_is": 2, "izin": "15 Aralık'a kadar yıllık izinde"}, "mert": {"ad": "Mert Yılmaz", "bilesenler": ["payments", "shipment_api"], "kapasite": 4, "acik_is": 4}, "zeynep": {"ad": "Zeynep Arslan", "bilesenler": ["mobile_app"], "kapasite": 5, "acik_is": 3}, "emre": {"ad": "Emre Demir", "bilesenler": ["mobile_app", "web_panel"], "kapasite": 5, "acik_is": 1}, "selin": {"ad": "Selin Öztürk", "bilesenler": ["web_panel", "notifications"], "kapasite": 4, "acik_is": 2}, "can": {"ad": "Can Aydın", "bilesenler": ["shipment_api", "payments"], "kapasite": 5, "acik_is": 3}}, "acik_isler": {"BUG-1031": {"baslik": "Android uygulamasında takip ekranı yatay modda boş görünüyor", "bilesen": "mobile_app"}, "BUG-1038": {"baslik": "Web panelinde gönderi listesi 500 kayıttan sonra sayfalanmıyor", "bilesen": "web_panel"}, "BUG-1044": {"baslik": "Gönderi oluşturma uç noktası geçersiz posta kodunda 500 dönüyor", "bilesen": "shipment_api"}, "BUG-1047": {"baslik": "Teslim webhook'u aynı durum değişikliğini birden fazla kez gönderiyor", "bilesen": "notifications"}, "BUG-1052": {"baslik": "İade tutarı kuruş yuvarlamasında 0,01 TL eksik hesaplanıyor", "bilesen": "payments"}}};
+// Bileşenlerin ekrandaki adları: triage.py > COMPONENT_LABELS ile aynı (şemanın enum'u koddadır).
+const R_LABELS = {mobile_app: "mobil uygulama", web_panel: "web paneli", shipment_api: "gönderi API'si",
+                  notifications: "bildirim ve webhook", payments: "ödeme ve iade"};
+const R_ENUMS = {
+  "r-impact": ["data_loss", "security", "outage", "degraded", "cosmetic"],
+  "r-priority": ["P0", "P1", "P2", "P3"],
+  "r-component": Object.keys(R_LABELS),
+  "r-effort": ["XS", "S", "M", "L", "XL"],
+  "r-assignee": Object.keys(R_TEAM.kisiler).concat(["burcu"]),
+  "r-duplicate": ["null"].concat(Object.keys(R_TEAM.acik_isler), ["BUG-0981"]),
+};
+const R_START = {"r-impact": "degraded", "r-priority": "P1", "r-component": "shipment_api", "r-effort": "M",
+                 "r-assignee": "ayse", "r-duplicate": "null"};
+
+function rOwners(c) { return Object.keys(R_TEAM.kisiler).filter(h => R_TEAM.kisiler[h].bilesenler.includes(c)); }
+function rProblem(p) {
+  if (p.izin) return p.izin;
+  if (p.acik_is >= p.kapasite) return "kapasitesi dolu (" + p.acik_is + "/" + p.kapasite + " açık iş)";
+  return null;
+}
+function rCheck(d) {
+  const errs = [];
+  if (d.priority === "P0" && !["data_loss", "security", "outage"].includes(d.impact))
+    errs.push("priority: P0 yalnızca veri ya da para kaybı, güvenlik ya da kesinti etkisinde verilir; etki '" + d.impact +
+              "'. Etkiyi yeniden değerlendir ya da P1 veya daha düşük bir öncelik seç.");
+  if (d.estimated_effort === "XL" && !d.needs_breakdown)
+    errs.push("needs_breakdown: XL eforlu bir iş bölünmeden atanmaz; needs_breakdown true olmalı.");
+  const p = R_TEAM.kisiler[d.suggested_assignee], label = R_LABELS[d.component];
+  if (!p) errs.push("suggested_assignee: '" + d.suggested_assignee + "' ekip listesinde yok. Geçerli kullanıcı adları: " +
+                    Object.keys(R_TEAM.kisiler).join(", ") + ".");
+  else if (!p.bilesenler.includes(d.component))
+    errs.push("suggested_assignee: " + p.ad + " (" + d.suggested_assignee + ") " + label + " bileşeninin sahibi değil. Bu bileşenin sahipleri: " +
+              rOwners(d.component).join(", ") + ".");
+  else if (rProblem(p)) {
+    const ok = rOwners(d.component).filter(h => !rProblem(R_TEAM.kisiler[h]));
+    errs.push("suggested_assignee: " + p.ad + " (" + d.suggested_assignee + ") " + rProblem(p) + ". Bu bileşenin (" + label +
+              ") şu an atanabilir sahipleri: " + (ok.join(", ") || "yok") + ".");
+  }
+  if (d.duplicate_of !== null && !(d.duplicate_of in R_TEAM.acik_isler))
+    errs.push("duplicate_of: " + d.duplicate_of + " açık işler listesinde yok; kapanmış ya da hiç açılmamış bir işe kopya denmez. " +
+              "Listedeki bir kimliği ya da null kullan.");
+  return errs;
+}
+function rRun() {
+  const v = id => $(id).value;
+  const d = {impact: v("r-impact"), priority: v("r-priority"), component: v("r-component"), estimated_effort: v("r-effort"),
+             needs_breakdown: v("r-breakdown") === "true", suggested_assignee: v("r-assignee"),
+             duplicate_of: v("r-duplicate") === "null" ? null : v("r-duplicate")};
+  const errs = v("r-rules") === "on" ? rCheck(d) : [];
+  const json = JSON.stringify(d, null, 2);
+  if (!errs.length) {
+    $("r-out").textContent = "GEÇTİ" + (v("r-rules") === "off" ? " (yalnızca şema doğrulandı)" : "") + "\n\n" + json;
+    return;
+  }
+  $("r-out").textContent = "REDDEDİLDİ: " + errs.length + " hata\n\nModele giden geri bildirim (FEEDBACK):\n" +
+    "Yanıtın doğrulamadan geçemedi. Hatalar:\n" + errs.map(e => "- " + e).join("\n") +
+    "\n\nAynı görevi bu hataları düzelterek yeniden yap. Hatası olmayan alanları gerekmedikçe değiştirme.";
+}
+Object.entries(R_ENUMS).forEach(([id, values]) => {
+  $(id).innerHTML = values.map(x => '<option value="' + x + '">' + x +
+    (id === "r-duplicate" && x !== "null" && !(x in R_TEAM.acik_isler) ? " (kapalı)" : "") +
+    (id === "r-assignee" && !(x in R_TEAM.kisiler) ? " (ekipte yok)" : "") + "</option>").join("");
+  $(id).value = R_START[id];
+});
+["r-impact", "r-priority", "r-component", "r-effort", "r-breakdown", "r-assignee", "r-duplicate", "r-rules"]
+  .forEach(id => $(id).addEventListener("change", rRun));
+rRun();
+
+render(false);
+</script>
+</body>
+</html>

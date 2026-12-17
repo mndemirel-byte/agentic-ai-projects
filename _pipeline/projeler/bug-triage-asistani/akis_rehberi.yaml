@@ -1,0 +1,353 @@
+# Akış kod rehberi (kod-rehberi.html) girdisi.
+# konum: {fn: ad} fonksiyonun ya da sınıfın satır aralığını, {capa: metin, uzunluk: n} çapadan başlayan n satırı gösterir.
+# kod alanı öğretici kısaltılmış koddur; birebir kaynak değildir.
+
+baslik: triage.py kod rehberi
+giris: Bir komutu terminale yazdığın andan kararın ekrana basılmasına kadar kodun hangi fonksiyonlardan, hangi sırayla
+  geçtiğini adım adım izle. Üç akış var; triage tek bir raporu iki adımlı zincirden geçirir, batch aynı zinciri bir
+  klasörün tamamına uygular, report kaydedilmiş sonuçlardan metrik çıkarır. Her adımda kodun ne yaptığını, ilgili kod
+  parçasını ve neden öyle yazıldığını bulacaksın.
+bloklar:
+- anahtar: sema
+  bolum: Şemalar
+  aciklama: İki Pydantic modeli ve iş kurallarını yazan validator'lar.
+- anahtar: prompt
+  bolum: Prompt'lar
+  aciklama: İki adımın system prompt'u, user mesajı kalıpları ve geri bildirim mesajı.
+- anahtar: veri
+  bolum: Veri yükleme
+  aciklama: Fiyat dosyası, raporlar, kayıtlar ve etiketler; model seçimi.
+- anahtar: ekip
+  bolum: Ekip verisi
+  aciklama: ekip.yaml, bileşen sahipleri, uygunluk ve prompt'a giren özet.
+- anahtar: api
+  bolum: API çağrısı
+  aciklama: Şemalı isteği gönderen, API ile konuşan tek fonksiyon.
+- anahtar: dogrulama
+  bolum: Doğrulama ve yeniden deneme
+  aciklama: Kapı; çözme, doğrulama, geri besleme, yedek model ve devir sözleşmesi.
+- anahtar: zincir
+  bolum: Zincir
+  aciklama: Olgu çıkarma, karar ve ikisini sırayla çalıştıran orchestrator.
+- anahtar: metrik
+  bolum: Metrikler
+  aciklama: Gate loglarından oranlar ve etiket uyumu.
+- anahtar: hesap
+  bolum: Hesaplamalar
+  aciklama: Çağrı maliyeti ve deneme kaydı.
+- anahtar: bicim
+  bolum: Biçimlendirme
+  aciklama: Türkçe sayılar, gate logu, kartlar ve tablolar.
+- anahtar: kayit
+  bolum: Kayıt
+  aciklama: Sonuç dosyalarının yolu ve yazımı.
+- anahtar: komut
+  bolum: Komutlar
+  aciklama: schema, triage, batch ve report akışları.
+- anahtar: giris
+  bolum: Giriş noktası
+  aciklama: Ortak seçenekler, komut satırı ve yönlendirme.
+ortak_adimlar:
+- blok: giris
+  etiket: __main__
+  konum:
+    capa: if __name__
+    uzunluk: 2
+  baslik: Komutu yazarsın
+  ne: >-
+    Terminale komutu yazdığında Python dosyayı yukarıdan aşağıya okur; sınıfları ve fonksiyonları yalnızca tanımlar,
+    hiçbirini çalıştırmaz. Dosyanın en altındaki iki satıra gelince asıl iş başlar: main() çağrılır.
+  kod: |-
+    $ python cozum/triage.py triage raporlar/01_iptal_hatasi.md
+
+    if __name__ == "__main__":
+        sys.exit(main())
+  neden: >-
+    Dosya doğrudan çalıştırıldığında main() başlar; testler dosyayı import ettiğinde hiçbir şey kendiliğinden çalışmaz.
+    sys.exit, main()'in döndürdüğü sayıyı terminale çıkış kodu olarak iletir: 0 başarılı, 2 kullanıcı hatası, 3 rapor
+    bir insana devredildi. Bir betik ya da CI bu sayıya bakarak dallanabilir.
+- blok: giris
+  etiket: main()
+  konum:
+    fn: main
+  baslik: İşi doğru komuta yolla
+  ne: >-
+    build_parser() komut satırını parçalar. Çağrı yapmayan komutlar (schema, report) hemen çalıştırılır; ücretli
+    komutlar (triage, batch) için önce fiyat ve ekip dosyaları yüklenir, API istemcisi kurulur.
+  kod: |-
+    args = build_parser().parse_args(argv)
+    offline = {"schema": cmd_schema, "report": cmd_report}
+    if args.command in offline:
+        return offline[args.command](args)        # anahtar gerekmez
+
+    pricing = load_pricing(Path(args.pricing))
+    team = load_team(Path(args.team))
+    client = anthropic.Anthropic()                 # anahtar yoksa önce uyarı
+    paid = {"triage": cmd_triage, "batch": cmd_batch}
+    return paid[args.command](args, client, pricing, team)
+  neden: >-
+    Ekip dosyası API'ye gitmeden önce doğrulanır; bozuk bir YAML ücretli bir çağrıdan sonra değil, önce fark edilir.
+    Kullanıcı hataları (ValueError, eksik dosya, YAML hatası) tek satırlık bir mesaja ve çıkış kodu 2'ye çevrilir.
+akislar:
+- ad: triage
+  adimlar:
+  - blok: veri
+    etiket: step_models()
+    konum:
+      fn: step_models
+    baslik: Modelleri seç
+    ne: >-
+      Birincil model --model ile ya da pricing.yaml > roller > birincil ile seçilir. --no-fallback verilmediyse ve yedek
+      model birincilden farklıysa listeye yedek de eklenir.
+    kod: |-
+      primary = select_model(pricing, args.model)                 # haiku-5-5
+      fallback = select_model(pricing, pricing["roller"]["yedek"])  # sonnet-5-5
+      return [primary] if args.no_fallback else [primary, fallback]
+    neden: >-
+      Zincirin iki adımı da aynı model listesiyle çalışır. Rollerin veri dosyasında durması, ekibin birincil modeli
+      kod değiştirmeden yükseltmesine izin verir.
+  - blok: zincir
+    etiket: triage_report()
+    konum:
+      fn: triage_report
+    baslik: Zinciri başlat
+    ne: >-
+      Orchestrator önce Adım A'yı (extract_facts) çalıştırır. Olgular kapıdan geçemezse zincir orada durur; geçerse
+      doğrulanmış olgu nesnesi Adım B'ye (decide) verilir. Her adımın denemeleri tek bir listede birleşir.
+    kod: |-
+      found = extract_facts(client, models, report, max_retries)
+      if not found["ok"]:
+          outcome["hata"] = failure("extract", found)
+          return outcome
+      decision = decide(client, models, team, found["value"], max_retries, rules)
+    neden: >-
+      Ders 2.5 §2'nin orchestrator'ı budur: sırayı yönetir, kapının sonucunu okur, policy'ye göre devam eder ya da
+      durur. Ham rapor yalnızca Adım A'ya gider.
+  - blok: zincir
+    etiket: extract_facts()
+    konum:
+      fn: extract_facts
+    baslik: "Adım A: olguları iste"
+    ne: >-
+      Rapor <rapor> etiketleri arasına konur ve olgu çıkarma prompt'uyla run_step'e verilir. Şema Facts, bağlam yok:
+      bu adımda iş kuralı denetlenmez.
+    kod: |-
+      user = REPORT_REQUEST.replace("{report}", report)
+      return run_step(client, "extract", models, EXTRACT_SYSTEM, user, Facts, None, max_retries)
+    neden: >-
+      Olgu çıkarmanın işi metni yapılandırmaktır, karar vermek değil. Ayrı bir prompt ve ayrı bir şema, hangi hatanın
+      hangi işte olduğunu görünür kılar.
+  - blok: dogrulama
+    etiket: run_step()
+    konum:
+      fn: run_step
+    baslik: Kapıdan geçir
+    ne: >-
+      Şema Pydantic modelinden üretilir, istek gönderilir, yanıt doğrulanır. Geçerse nesne döner; geçemezse hatalar
+      modele geri beslenir ve aynı konuşmayla yeniden denenir. Her deneme gate loguna yazılır.
+    kod: |-
+      schema = transform_schema(schema_cls)
+      messages = [{"role": "user", "content": user}]
+      for model in models:                       # birincil 1 + max_retries kez, yedek 1 kez
+          result = call_model(client, model, system, messages, MAX_TOKENS, schema)
+          try:
+              value = parse_reply(result, schema_cls, context)
+          except ValidationError as e:
+              errors = format_errors(e)          # ["suggested_assignee: ..."]
+              messages = messages + [assistant(result["text"]), user(FEEDBACK + errors)]
+              continue
+          return {"ok": True, "value": value, "attempts": attempts}
+    neden: >-
+      Ders 2.4 §5'in döngüsü: çağır, çöz, doğrula, geri besle. Konuşma geçmişi korunduğu için model önceki yanıtını
+      ve neden reddedildiğini görür; yedek model de aynı geçmişle başlar.
+  - blok: api
+    etiket: call_model()
+    konum:
+      fn: call_model
+    baslik: Şemalı isteği gönder
+    ne: >-
+      İstek modelin kimliğiyle, system prompt'la ve mesaj listesiyle kurulur. pricing.yaml'daki cagri_ayarlari eklenir;
+      şema output_config.format olarak, effort gibi mevcut output_config ayarlarıyla birleştirilir.
+    kod: |-
+      settings = dict(model.get("cagri_ayarlari") or {})
+      settings["output_config"] = {**settings.get("output_config", {}),
+                                   "format": {"type": "json_schema", "schema": schema}}
+      message = client.messages.create(model=..., system=system, messages=messages, **settings)
+    neden: >-
+      API ile konuşan tek yer burası. Modele özgü ayarlar veri dosyasından geldiği için bir model "disabled" yerine
+      başka bir düşünme ayarı isterse yalnızca pricing.yaml değişir.
+  - blok: dogrulama
+    etiket: parse_reply()
+    konum:
+      fn: parse_reply
+    baslik: Yanıtı modelle doğrula
+    ne: >-
+      Model reddettiyse ya da yanıt max_tokens sınırında kesildiyse StepStopped fırlatılır; döngü bunu yeniden denemez.
+      Aksi hâlde yanıt Pydantic modeliyle çözülür ve doğrulanır; bağlam verilmişse iş kuralları da çalışır.
+    kod: |-
+      if result["stop_reason"] in STOP_REASONS:      # refusal, max_tokens
+          raise StepStopped(result["stop_reason"])
+      return schema_cls.model_validate_json(result["text"], context=context)
+    neden: >-
+      API şemayı uygular ama her kısıtı değil: max_length gibi kısıtlar açıklamaya taşınır ve burada yakalanır. İş
+      kuralları ise hiçbir JSON Schema'yla yazılamaz; onlar da burada, aynı çağrıda çalışır.
+  - blok: zincir
+    etiket: decide()
+    konum:
+      fn: decide
+    baslik: "Adım B: olgulardan karar iste"
+    ne: >-
+      System prompt'a ekip özeti (bileşen sahipleri ve açık işler) eklenir; user mesajı yalnızca doğrulanmış olguların
+      JSON'udur. Kurallar açıksa doğrulama bağlamına ekip verisi konur.
+    kod: |-
+      system = TRIAGE_SYSTEM.replace("{team}", team_summary(team))
+      user = FACTS_REQUEST.replace("{facts}", facts.model_dump_json(indent=2))
+      context = {"team": team} if rules else None
+      return run_step(client, "decide", models, system, user, Triage, context, max_retries)
+    neden: >-
+      Adımlar arasında konuşma geçmişi değil, doğrulanmış artifact taşınır (Ders 2.5 §2.1). İzin ve kapasite prompt'a
+      girmez; bu bilgi kural katmanında denetlenir ve ihlal olursa hata mesajıyla modele ulaşır.
+  - blok: sema
+    etiket: Triage
+    konum:
+      fn: Triage
+    baslik: İş kurallarını uygula
+    ne: >-
+      Alanlar sırayla doğrulanır; her validator kendinden önce doğrulanmış alanlara info.data ile, ekip verisine
+      info.context ile bakar. Bütün ihlaller tek bir ValidationError içinde toplanır.
+    kod: |-
+      @field_validator("suggested_assignee")
+      def assignee_must_be_available_owner(cls, value, info):
+          team, component = rules_team(info), info.data.get("component")
+          person = team["people"].get(value)
+          problem = availability_problem(person)       # "15 Aralık'a kadar yıllık izinde"
+          if problem:
+              raise ValueError(f"... {problem}. ... atanabilir sahipleri: {available}.")
+    neden: >-
+      Kurallar şemanın içinde durduğu için modelin gördüğü sözleşme ile kodun uyguladığı sözleşme tek bir yerdedir.
+      Hata mesajı yalnızca neyin yanlış olduğunu değil, neyin doğru olabileceğini de söyler; bu mesaj modele gidecek.
+  - blok: dogrulama
+    etiket: failure()
+    konum:
+      fn: failure
+    baslik: Tükenirse devret
+    ne: >-
+      Birincil modelin denemeleri ve yedek modelin tek denemesi de reddedilirse adım başarısız olur. Zincir durur ve
+      yapılandırılmış bir devir sözleşmesi kurulur.
+    kod: |-
+      {"status": "needs_human", "failed_step": "decide", "reason": "validation_failed",
+       "violations": ["suggested_assignee: ..."], "safe_message": "...", "retryable": true}
+    neden: >-
+      Ders 2.5 §4.3'ün failure response contract'ı: hata beklenir, planlanır ve okunabilir biçimde raporlanır. retryable,
+      zinciri daha sonra yeniden çalıştırmanın anlamlı olup olmadığını söyler.
+  - blok: komut
+    etiket: cmd_triage()
+    konum:
+      fn: cmd_triage
+    baslik: Bas, kaydet, çıkış kodunu ver
+    ne: >-
+      Kayıt kurulur, print_record ile basılır ve sonuclar/ altına JSON olarak yazılır. Karar varsa çıkış kodu 0, rapor
+      devredildiyse 3'tür.
+    kod: |-
+      record = new_record(args.report, outcome, not args.no_rules)
+      print_record(record)
+      save_record(result_path(args.report), record)
+      return 0 if record["durum"] == "tamam" else EXIT_NEEDS_HUMAN
+    neden: >-
+      Kayıt, gate logunun kalıcı hâlidir: her denemenin adımı, modeli, durumu, hataları ve maliyeti. batch ve report
+      bu kaydın aynı biçimini kullanır.
+- ad: batch
+  adimlar:
+  - blok: komut
+    etiket: cmd_batch()
+    konum:
+      fn: cmd_batch
+    baslik: Klasörü zincirden geçir
+    ne: >-
+      Klasördeki .md dosyaları ad sırasıyla okunur ve her biri triage_report ile aynı zincirden geçer. Devredilen bir
+      rapor döngüyü durdurmaz; kaydı yazılır, sıradakine geçilir.
+    kod: |-
+      for path in sorted(Path(args.folder).glob("*.md")):
+          outcome = triage_report(client, models, team, read_report(str(path)), ...)
+          records.append(new_record(shown(path.resolve()), outcome, not args.no_rules))
+    neden: >-
+      Tek raporda devir bir sonuçtur, toplu çalıştırmada bir veridir. batch bu yüzden 0 ile biter; devirler tabloda ve
+      kayıtlarda görünür.
+  - blok: bicim
+    etiket: batch_row()
+    konum:
+      fn: batch_row
+    baslik: Raporu tek satıra indir
+    ne: >-
+      Her kayıttan durum, öncelik, bileşen, sorumlu, kopya ve maliyet alınır. İki adımın deneme sayısı birincil ve
+      yedek model için ayrı yazılır: 3+1, üç birincil denemeden sonra yedeğin bir kez denediğini gösterir.
+    kod: |-
+      primary = sum(1 for a in attempts if a["model"] == attempts[0]["model"])
+      fallback = len(attempts) - primary
+      tries.append(f"{primary}+{fallback}" if fallback else str(primary))
+    neden: >-
+      Tabloya bakan biri hangi raporun kuralları zorladığını ve hangisinin pahalı yedeğe düştüğünü tek bakışta görür.
+  - blok: kayit
+    etiket: save_records()
+    konum:
+      fn: save_records
+    baslik: JSON Lines olarak yaz
+    ne: >-
+      Her rapor kaydı bir satıra JSON olarak yazılır. Dosya tek bir büyük JSON dizisi değildir; satır satır okunur ve
+      büyütülür.
+    kod: |-
+      path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records))
+    neden: >-
+      JSON Lines, log ve eval verisinin yaygın biçimidir: bir satırı bozuk olan dosyanın geri kalanı yine okunur,
+      başka araçlar (jq, pandas) doğrudan açar.
+- ad: report
+  adimlar:
+  - blok: veri
+    etiket: load_records()
+    konum:
+      fn: load_records
+    baslik: Kayıtları oku
+    ne: >-
+      JSON Lines dosyası satır satır okunur; her satırın batch'in yazdığı bir kayıt olduğu (denemeler alanı) denetlenir.
+    kod: |-
+      for no, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), start=1):
+          record = json.loads(line)
+          if "denemeler" not in record:
+              raise ValueError(f"{path}: {no}. satır batch komutunun yazdığı bir kayıt değil.")
+    neden: >-
+      report API'ye hiç gitmez. Ölçüm bir kez yapılır, metrik istendiği kadar ve farklı etiket dosyalarıyla ücretsiz
+      çıkarılır.
+  - blok: metrik
+    etiket: summarize()
+    konum:
+      fn: summarize
+    baslik: Gate logundan oranlar
+    ne: >-
+      Her adım için kaç raporda çalıştığı, kaçında ilk denemenin geçtiği, toplam deneme ve yedek model kullanımı
+      sayılır. Reddedilen denemelerdeki hata satırlarının alan adları Counter ile toplanır; maliyetin ne kadarının
+      yeniden denemelere gittiği hesaplanır.
+    kod: |-
+      "ilk_denemede": sum(1 for run in runs if run[0]["durum"] == "gecti")
+      violations = Counter(line.split(":")[0] for a in attempts if a["durum"] == "reddedildi" for line in a["hatalar"])
+      retry = sum(a["maliyet"] for a in attempts if a["deneme"] > 1)
+    neden: >-
+      Ders 2.4 §5.3: başarısızlık oranı yüksekse sorun retry sayısında değil, prompt'ta ya da şemadadır. Hangi alanın
+      en çok hata aldığı, nereye bakacağınızı söyler.
+  - blok: metrik
+    etiket: label_agreement()
+    konum:
+      fn: label_agreement
+    baslik: Etiketlerle karşılaştır
+    ne: >-
+      Her kaydın kararı rapor adıyla etiket dosyasındaki kabul edilen değerlerle karşılaştırılır. Devredilmiş bir
+      raporun kararı yoktur; bu bir uyuşmazlık sayılır.
+    kod: |-
+      for field, accepted in labels[name].items():
+          value = decision.get(field) if record["karar"] else "karar yok"
+          if value in accepted: scores[field][0] += 1
+    neden: >-
+      Retry oranı kuralların ne kadar zorlandığını ölçer, etiket uyumu kararların ne kadar doğru olduğunu. Bütün
+      kurallardan geçen bir karar yine de yanlış öncelikte olabilir; ikisi ayrı sorulardır.
+ekstra: akis_ekstra.html
+dipnot: Kod parçaları öğretici kısaltmalardır; tam hâlleri kod-rehberi-yan-yana.html sayfasında. Kararlar ve maliyetler
+  her çalıştırmada değişir. Fiyatlar pricing.yaml, ekip ve açık işler ekip.yaml dosyasından okunur.

@@ -1,0 +1,52 @@
+# Claude API model fiyatları, roller ve çağrı ayarları
+# Kaynak: https://platform.claude.com/docs/en/about-claude/pricing
+#         https://platform.claude.com/docs/en/models/overview
+#         https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+# Fiyatlar 1 milyon token (MTok) başına, USD, standart API (batch ve cache hariç).
+# API fiyatları değişebilir: üretimde kullanmadan önce kaynak sayfayı kontrol et
+# ve "updated" alanını güncelle.
+#
+# roller: zincirin iki adımını önce "birincil" model dener; doğrulamadan geçemeyen yanıt
+# hata mesajıyla geri beslenip yeniden denenir. Denemeler tükenirse "yedek" model aynı
+# konuşmayla bir kez dener. --model birincil modeli, --no-fallback yedeği kapatır.
+#
+# cagri_ayarlari: modele özgü ek istek parametreleri; araç bunları olduğu gibi isteğe ekler.
+# Düşünme (thinking) her modelde en düşük ayara çekilmiştir: düşünme token'ları metinde
+# görünmez ama çıktı olarak faturalanır ve max_tokens bütçesinden harcanır. Modeller aynı
+# parametreyi kabul etmez (Aralık 2026: Sonnet 5.5 "disabled" yerine "between_tools",
+# Haiku 5.5 "disabled"); API değişirse yalnızca bu alan güncellenir, kod değişmez.
+# Araç, structured outputs şemasını output_config.format olarak bu ayarlarla birleştirir;
+# output_config altındaki diğer ayarlar (ör. effort) korunur.
+#
+# Haiku 5.5 fiyatı kademelidir: 100K token'ın üstündeki prompt'larda girdi 0,50 ve çıktı
+# 2,50 USD/MTok'tur. Bu projede bir triage prompt'u birkaç bin token olduğu için alt kademe
+# yazılmıştır.
+
+updated: "2026-12-09"
+currency: "USD"
+
+roller:
+  birincil: "haiku-5-5"
+  yedek: "sonnet-5-5"
+
+models:
+  - key: "haiku-5-5"
+    name: "Claude Haiku 5.5"
+    id: "claude-haiku-5-5"
+    input_per_mtok: 0.10
+    output_per_mtok: 0.50
+    context_window: 1000000
+    max_output: 128000
+    cagri_ayarlari:
+      thinking: {type: disabled}
+      output_config: {effort: medium}
+
+  - key: "sonnet-5-5"
+    name: "Claude Sonnet 5.5"
+    id: "claude-sonnet-5-5"
+    input_per_mtok: 2.00
+    output_per_mtok: 10.00
+    context_window: 1000000
+    max_output: 128000
+    cagri_ayarlari:
+      thinking: {type: between_tools}

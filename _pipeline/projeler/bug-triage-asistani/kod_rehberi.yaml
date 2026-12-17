@@ -1,0 +1,333 @@
+# Yan yana kod rehberi girdisi. Açıklamalar HTML içerebilir (<code>, <b>).
+# Çapa: parçanın başladığı satırın baştaki boşluklar atılmış hâliyle başladığı metin. fark: -1 parçayı bir satır üstten başlatır.
+
+dipnot: Kodu ilk kez okuyorsanız en alttaki "Komutlar ve giriş noktası" bölümünden başlayıp yukarı doğru, çağrılan fonksiyonları
+  takip ederek ilerlemeyi de deneyebilirsiniz. Model, fiyat ve rol değerleri pricing.yaml, kişiler ve açık işler ekip.yaml,
+  beklenen kararlar etiketler.yaml dosyasından okunur.
+bolumler:
+- anahtar: hazirlik
+  ad: Hazırlık
+  aciklama: Dosyanın tanıtımı, kullanılacak kütüphaneler, dosya yolları ve sabit değerler.
+- anahtar: sema
+  ad: Şemalar ve prompt'lar
+  aciklama: Modele söylenen ve modelden beklenen her şey; iki Pydantic modeli, iş kuralları ve prompt'lar.
+- anahtar: veri
+  ad: Veri yükleme ve ekip verisi
+  aciklama: Dosyaları okuyan, doğrulayan ve prompt'a giren ekip özetini kuran fonksiyonlar.
+- anahtar: kapi
+  ad: API çağrısı, doğrulama ve yeniden deneme
+  aciklama: API ile konuşan tek fonksiyon ve onun etrafındaki kapı; çözme, doğrulama, geri besleme, yedek model, devir.
+- anahtar: zincir
+  ad: Zincir ve metrikler
+  aciklama: İki adımı sırayla çalıştıran orchestrator ve gate loglarından sayı çıkaran fonksiyonlar.
+- anahtar: bicim
+  ad: Hesaplamalar, biçimlendirme ve kayıt
+  aciklama: Maliyet, Türkçe sayılar, gate logu, kartlar, tablolar ve JSON dosyaları.
+- anahtar: komut
+  ad: Komutlar ve giriş noktası
+  aciklama: 'Program buradan başlar: komut satırını okur, dört komutun akışını yönetir.'
+parcalar:
+- capa: '"""Bug triage asistanı.'
+  bolum: hazirlik
+  baslik: 'Docstring: dosyanın kullanım kılavuzu'
+  aciklama: >-
+    Üç tırnak (<code>"""</code>) arasındaki metin bir <b>docstring</b>'dir. Python bunu çalıştırmaz; dosyanın ne işe
+    yaradığını anlatır. Altı örnek komutu buradan kopyalayıp terminalde deneyebilirsin.
+- capa: import argparse
+  bolum: hazirlik
+  baslik: 'import: kullanılacak araçlar'
+  aciklama: >-
+    İlk grup Python ile gelen standart kütüphanedir: komut satırı (<code>argparse</code>), JSON, matematik, ortam
+    değişkenleri, metin kaydırma, sayaç (<code>Counter</code>), tarih ve dosya yolları. <code>Literal</code>, bir alanın
+    yalnızca belirli değerleri alabileceğini söyleyen tür ipucudur. İkinci grup sonradan kurulan paketlerdir:
+    <code>anthropic</code> (Claude API), <code>yaml</code> ve <code>pydantic</code> (şema ve doğrulama).
+    <code>transform_schema</code>, Pydantic'in ürettiği şemayı API'nin kabul ettiği biçime çevirir.
+- capa: PROJECT_DIR =
+  bolum: hazirlik
+  baslik: Varsayılan dosya yolları
+  aciklama: >-
+    <code>Path(__file__)</code> bu dosyanın yolunu verir; iki kez <code>.parent</code> ile proje klasörüne çıkılır.
+    Yollar buna göre kurulduğu için komutu hangi klasörden çalıştırırsan çalıştır dosyalar bulunur.
+- capa: REQUIRED_MODEL_FIELDS
+  bolum: hazirlik
+  baslik: Sınırlar ve çıkış kodu
+  aciklama: >-
+    Büyük harfle yazılan adlar <b>sabit</b>tir. Çağrı başına çıktı sınırı, rapor uzunluğu sınırı, varsayılan yeniden
+    deneme sayısı ve rapor insana devredildiğinde dönen çıkış kodu (3) burada. 3'ün 2'den (kullanıcı hatası) ayrı olması,
+    bir betiğin "araç bozuldu" ile "rapor bir insana gitmeli" durumlarını ayırabilmesi içindir.
+- capa: '# Şemadaki enum değerleri'
+  bolum: hazirlik
+  baslik: Enum değerleri ve Türkçe etiketleri
+  aciklama: >-
+    Şemadaki değerler İngilizcedir (<code>degraded</code>, <code>shipment_api</code>); ekranda Türkçe karşılıkları
+    görünür. <code>P0_IMPACTS</code>, P0 önceliğinin verilebileceği etkileri tutar; aynı kural prompt'ta yazılı ve
+    şemada denetlenir.
+- capa: '# Şemalar'
+  fark: -1
+  bolum: sema
+  baslik: 'Facts: Adım A''nın çıktısı'
+  aciklama: >-
+    <code>class Facts(BaseModel)</code> bir Pydantic <b>modeli</b>dir: her satır bir alan, iki noktadan sonraki tür
+    (<code>str</code>, <code>bool</code>, <code>list[str]</code>) alanın tipidir. <code>Field(description=...)</code>
+    açıklaması şemaya girer ve modele o alanın talimatı olarak gider. <code>max_length=80</code> API'de uygulanmaz,
+    açıklamaya taşınır ve yerelde denetlenir. Bu nesne Adım B'nin tek girdisidir.
+- capa: '# Triage kararının şeması'
+  bolum: sema
+  baslik: 'Triage: kararın alanları'
+  aciklama: >-
+    Dokuz alan, düşünme sırasıyla: önce özet ve gerekçe (<code>analysis</code>), sonra kararlar. <code>Literal[...]</code>
+    alanın alabileceği değerleri sınırlar; şemada <b>enum</b> olur ve model başka bir değer üretemez.
+    <code>str | None</code>, değerin metin ya da <code>null</code> olabileceğini söyler.
+- capa: '@field_validator("priority")'
+  bolum: sema
+  baslik: 'Validator: P0 ve XL kuralları'
+  aciklama: >-
+    <code>@field_validator</code> bir <b>dekoratör</b>dür: altındaki fonksiyonu o alanın doğrulayıcısı yapar. Fonksiyon
+    alanın değerini ve <code>info</code> nesnesini alır. <code>info.data</code> kendinden önce doğrulanmış alanları
+    taşır; öncelik kuralı bu yüzden etkiye bakabilir. <code>rules_team(info)</code> bağlamda ekip yoksa
+    <code>None</code> döner ve kural atlanır. Kural ihlal edilirse <code>ValueError</code> fırlatılır; Pydantic onu
+    toplar.
+- capa: '@field_validator("suggested_assignee")'
+  bolum: sema
+  baslik: 'Validator: sorumlu'
+  aciklama: >-
+    Üç denetim sırayla: kişi ekipte mi, bileşenin sahibi mi, şu an atanabilir mi (izin, kapasite)? Her hata mesajı
+    neyin yanlış olduğunu ve neyin doğru olabileceğini söyler (<i>atanabilir sahipleri: can</i>). Bu mesaj yeniden
+    denemede modele gidecek; ne kadar somutsa model o kadar kolay düzeltir.
+- capa: '@field_validator("duplicate_of")'
+  bolum: sema
+  baslik: 'Validator: kopya kimliği'
+  aciklama: >-
+    Model rapordaki bir iş kimliğini olduğu gibi kopyalayabilir; o iş kapanmış olabilir. Kural, kimliğin açık işler
+    listesinde olmasını ister ya da <code>null</code> kabul eder.
+- capa: '# schema komutunun gösterdiği şemalar'
+  bolum: sema
+  baslik: Şema listesi ve okunur kurallar
+  aciklama: >-
+    <code>SCHEMAS</code>, <code>schema</code> komutunun hangi modelleri hangi başlıkla göstereceğini söyler.
+    <code>RULES</code> yalnızca insan için bir listedir; kuralların kendisi yukarıdaki validator'lardır.
+- capa: "# Prompt'lar"
+  fark: -1
+  bolum: sema
+  baslik: Adım A'nın system prompt'u
+  aciklama: >-
+    Olgu çıkarıcıya dar bir görev verilir: yalnızca raporda yazanı yapılandır, karar verme, uydurma. Satır sonundaki
+    <code>\</code>, Python'da uzun bir metni bir sonraki satırda sürdürür; metne satır sonu eklemez.
+- capa: "# Karar adımının system prompt'u"
+  bolum: sema
+  baslik: Karar adımının system prompt'u
+  aciklama: >-
+    Persona, görev, ekip, öncelik politikası, efor ölçeği ve kurallar. <code>{team}</code> bir <b>yer tutucu</b>dur;
+    çalışırken ekip özetiyle değiştirilir. İzin ve kapasite bilgisi burada yok: o bilgi kural katmanında denetlenir.
+- capa: '# Ham raporu taşıyan user mesajı'
+  bolum: sema
+  baslik: User mesajları ve geri bildirim
+  aciklama: >-
+    Ham rapor <code>&lt;rapor&gt;</code>, olgular <code>&lt;olgular&gt;</code> etiketleri arasında gider; model veriyi
+    talimattan ayırır. <code>FEEDBACK</code>, doğrulamadan geçemeyen yanıtın ardından modele giden düzeltme isteğidir.
+- capa: '# Veri yükleme'
+  fark: -1
+  bolum: veri
+  baslik: 'load_pricing: fiyat dosyasını doğrula'
+  aciklama: >-
+    <code>with open(...) as f</code> dosyayı açar ve blok bitince kapatır. Her modelde zorunlu alanlar, ayrıca
+    <code>roller</code> altındaki birincil ve yedek modelin tanımlı olduğu denetlenir. Hata erken ve anlaşılır biçimde
+    verilir.
+- capa: def select_model
+  bolum: veri
+  baslik: 'select_model ve step_models: modelleri seç'
+  aciklama: >-
+    <code>key or ...</code>, anahtar verilmediyse sağdaki değeri kullanır. <code>step_models</code> zincirin model
+    listesini kurar: birincil ve, kapatılmadıysa ve farklıysa, yedek.
+- capa: def read_report
+  bolum: veri
+  baslik: 'read_report: raporu oku'
+  aciklama: >-
+    <code>-</code> verilirse rapor standart girdiden bayt olarak okunup UTF-8 çözülür; Windows terminalinin kodlaması
+    Türkçe karakterleri bozmaz. Boş ya da aşırı uzun metin API'ye gitmeden reddedilir.
+- capa: def load_records
+  bolum: veri
+  baslik: 'load_records ve load_labels: ölçüm girdileri'
+  aciklama: >-
+    <code>enumerate(..., start=1)</code> satırları 1'den numaralar; hata mesajı hangi satırın bozuk olduğunu söyler.
+    Etiket dosyasında yalnızca karşılaştırılabilen alanlar ve değer listeleri kabul edilir.
+- capa: '# Ekip verisi'
+  fark: -1
+  bolum: veri
+  baslik: 'load_team: ekip dosyasını doğrula'
+  aciklama: >-
+    Her kişide zorunlu alanlar ve tanımlı bileşenler denetlenir. Dönen sözlük validator'ların ve prompt özetinin
+    kullandığı biçimdir: <code>people</code> ve <code>open_issues</code>.
+- capa: def rules_team
+  bolum: veri
+  baslik: 'rules_team, owners, availability_problem'
+  aciklama: >-
+    <code>info.context</code>, doğrulama çağrısına dışarıdan verilen sözlüktür; yoksa <code>None</code> gelir ve
+    <code>or {}</code> onu boş sözlüğe çevirir. <code>owners</code> bir <b>liste üreteci</b> (list comprehension) ile
+    bileşenin sahiplerini toplar. <code>availability_problem</code> izin ya da dolu kapasiteyi bir cümle olarak döndürür.
+- capa: def team_summary
+  bolum: veri
+  baslik: 'team_summary: prompt''a giren ekip'
+  aciklama: >-
+    Her bileşen için sahipler ve açık işler listesi. Modelin gördüğü ekip tam olarak budur; izin ve kapasite bilinçli
+    olarak dışarıda bırakılır.
+- capa: '# API çağrısı'
+  fark: -1
+  bolum: kapi
+  baslik: 'call_model: şemalı istek'
+  aciklama: >-
+    <code>**settings</code> sözlüğü isteğe anahtar-değer çiftleri olarak açar. Şema <code>output_config.format</code>
+    olarak eklenir; <code>{**a, "format": ...}</code> mevcut <code>output_config</code> ayarlarını (ör.
+    <code>effort</code>) korur. Yanıtın <code>text</code> blokları birleştirilir; token sayıları ve durma nedeni de
+    döner.
+- capa: '# Doğrulama ve yeniden deneme'
+  fark: -1
+  bolum: kapi
+  baslik: Yeniden denenmeyecek durumlar
+  aciklama: >-
+    Model reddederse ya da yanıt <code>max_tokens</code> sınırında kesilirse aynı istek aynı sonucu verir.
+    <code>StepStopped</code> bu durumu ayrı bir hata türü yapar; <code>ValueError</code>'dan türediği için yakalanmazsa
+    tek satırlık bir hata olarak basılır.
+- capa: def parse_reply
+  bolum: kapi
+  baslik: 'parse_reply ve format_errors: doğrula ve okunur yaz'
+  aciklama: >-
+    <code>model_validate_json</code> JSON'u çözer, türleri ve kısıtları denetler, bağlam verilmişse iş kurallarını
+    çalıştırır. Hatalar <code>ValidationError</code> olarak gelir; <code>format_errors</code> her birini
+    <code>alan: mesaj</code> satırına çevirir. Gate loguna ve modele giden metin budur.
+- capa: def run_step
+  bolum: kapi
+  baslik: 'run_step: kapı ve yeniden deneme'
+  aciklama: >-
+    İç döngü birincil modelle <code>1 + max_retries</code>, yedekle bir kez döner. Reddedilen yanıt assistant mesajı,
+    düzeltme isteği user mesajı olarak konuşmaya eklenir; <code>continue</code> döngünün bir sonraki turuna geçer.
+    <code>messages = messages + [...]</code> eski listeyi değiştirmez, yenisini kurar. Her deneme <code>attempts</code>
+    listesine yazılır.
+- capa: def failure
+  bolum: kapi
+  baslik: 'failure: devir sözleşmesi'
+  aciklama: >-
+    Zincir durduğunda dönen yapılandırılmış nesne: hangi adım, neden, hangi ihlaller, kullanıcıya gösterilebilecek
+    mesaj ve yeniden çalıştırmanın anlamlı olup olmadığı.
+- capa: '# Zincir'
+  fark: -1
+  bolum: zincir
+  baslik: 'extract_facts ve decide: iki adım'
+  aciklama: >-
+    Her adım kendi prompt'u, user mesajı ve şemasıyla <code>run_step</code>'e gider. Adım A'da bağlam yok; Adım B'de
+    kurallar açıksa bağlama ekip konur. <code>model_dump_json</code>, doğrulanmış olgu nesnesini JSON metnine çevirir.
+- capa: def triage_report
+  bolum: zincir
+  baslik: 'triage_report: orchestrator'
+  aciklama: >-
+    Adım A geçemezse Adım B hiç çalışmaz. Dönen sözlük bir kaydın gövdesidir: durum, olgular, karar, varsa devir
+    sözleşmesi ve iki adımın bütün denemeleri.
+- capa: '# Metrikler'
+  fark: -1
+  bolum: zincir
+  baslik: 'step_runs ve summarize: gate logundan oranlar'
+  aciklama: >-
+    <code>sum(1 for ... if ...)</code> koşulu sağlayanları sayar. <code>Counter</code> bir sayaçtır: hata satırlarının
+    alan adlarını (<code>suggested_assignee</code>, <code>priority</code>) sayar. Yeniden denemelerin payı, ikinci ve
+    sonraki denemelerin maliyetinin toplama oranıdır.
+- capa: def label_agreement
+  bolum: zincir
+  baslik: 'label_agreement: etiketlerle uyum'
+  aciklama: >-
+    Kayıtlar rapor dosyası adıyla etiketlere bağlanır. Karar kabul edilen değerlerden biriyse uyum sayılır;
+    devredilmiş raporun kararı <i>karar yok</i> olarak uyuşmazlığa yazılır.
+- capa: '# Hesaplamalar'
+  fark: -1
+  bolum: bicim
+  baslik: 'estimate_cost ve usage: maliyet'
+  aciklama: >-
+    Fiyatlar 1 milyon token başına olduğu için çarpım 1.000.000'a bölünür. <code>usage</code> bir çağrının kayıt
+    satırını kurar; maliyet o anki fiyatlarla hesaplanıp kayda yazılır, fiyat dosyası sonradan değişse de kayıt değişmez.
+- capa: '# Biçimlendirme'
+  fark: -1
+  bolum: bicim
+  baslik: Etiketler ve Türkçe sayı yazımı
+  aciklama: >-
+    <code>f"{n:,}"</code> İngilizce biçimle binlik ayırıcı koyar; <code>_tr_number</code> virgül ile noktanın yerini
+    değiştirir. <code>fmt_usd</code> küçük tutarları ilk anlamlı basamağa kadar gösterir: <code>$0,00031</code>.
+- capa: def fmt_usage
+  bolum: bicim
+  baslik: Kullanım satırı, metin kaydırma ve tablo
+  aciklama: >-
+    <code>fmt_usage</code> bir denemenin model, token ve maliyet satırıdır. <code>print_table</code> her sütunun en
+    geniş hücresini bulur ve hücreleri <code>ljust</code> ile o genişliğe tamamlar.
+- capa: def schema_rows
+  bolum: bicim
+  baslik: 'schema_rows: şemayı tabloya çevir'
+  aciklama: >-
+    API'ye giden şemanın her alanı için tür ve değerler. <code>transform_schema</code>'nın açıklamanın sonuna eklediği
+    <code>{maxLength: 80}</code> ifadesi bulunur ve <i>yerelde doğrulanır</i> notuyla gösterilir.
+- capa: def print_attempts
+  bolum: bicim
+  baslik: Gate logu, olgular ve karar kartı
+  aciklama: >-
+    <code>:&lt;10</code> metni 10 karakterlik alana sola yaslar; durumlar alt alta hizalanır. Reddedilen denemenin
+    hata satırları denemenin altında girintili basılır.
+- capa: def print_failure
+  bolum: bicim
+  baslik: Devir, toplam ve kaydın tamamı
+  aciklama: >-
+    Devir sözleşmesi JSON olarak basılır: makinenin okuyacağı nesne ile insanın gördüğü aynıdır.
+    <code>print_record</code> bir kaydı adım adım basar; <code>triage</code> komutu ekrana yalnızca bunu yazar.
+- capa: def batch_row
+  bolum: bicim
+  baslik: batch ve report tabloları
+  aciklama: >-
+    <code>batch_row</code> bir kaydı tek tablo satırına indirir; deneme sayısı birincil ve yedek model için ayrı yazılır
+    (<code>3+1</code>). <code>print_summary</code> ve <code>print_agreement</code> metrikleri basar.
+- capa: '# Kayıt'
+  fark: -1
+  bolum: bicim
+  baslik: Kayıt ve dosya yolları
+  aciklama: >-
+    <code>**outcome</code> zincirin sonucunu kaydın içine açar. <code>ensure_ascii=False</code> Türkçe karakterleri
+    <code>ü</code> gibi kaçışlarla değil olduğu gibi yazar. JSON Lines dosyasında her satır bir kayıttır.
+    <code>shown</code>, yolu proje klasörüne göre ve her işletim sisteminde <code>/</code> ile yazar.
+- capa: '# Komutlar'
+  fark: -1
+  bolum: komut
+  baslik: 'cmd_schema: sözleşmeyi göster'
+  aciklama: >-
+    Her şema için <code>transform_schema</code> çağrılır; çıktı ya tablo ya da <code>--json</code> ile ham şemadır.
+    Altında iş kuralları listelenir. API'ye gitmez.
+- capa: def cmd_triage
+  bolum: komut
+  baslik: 'cmd_triage: tek rapor'
+  aciklama: >-
+    Zinciri çalıştırır, kaydı kurar, basar ve yazar. Dönüş değeri çıkış kodudur: karar varsa 0, rapor devredildiyse 3.
+- capa: def cmd_batch
+  bolum: komut
+  baslik: 'cmd_batch ve cmd_report: toplu çalıştırma ve ölçüm'
+  aciklama: >-
+    <code>glob("*.md")</code> klasördeki Markdown dosyalarını bulur, <code>sorted</code> ad sırasına koyar.
+    <code>cmd_report</code> kayıtları okur, metrikleri ve istenirse etiket uyumunu basar.
+- capa: '# Giriş noktası'
+  fark: -1
+  bolum: komut
+  baslik: 'add_run_options: ortak seçenekler'
+  aciklama: >-
+    <code>triage</code> ve <code>batch</code> aynı dört seçeneği alır; tek bir fonksiyonda tanımlanmaları iki komutun
+    farklılaşmasını önler. <code>action="store_true"</code> değer almayan bir açma-kapama seçeneğidir.
+- capa: def build_parser
+  bolum: komut
+  baslik: 'build_parser: komut satırı'
+  aciklama: >-
+    Genel seçenekler (<code>--pricing</code>, <code>--team</code>) alt komuttan önce yazılır. Her
+    <code>add_parser</code> bir alt komut tanımlar; <code>help</code> metinleri <code>--help</code> çıktısında görünür.
+- capa: def main
+  bolum: komut
+  baslik: 'main: yönlendir ve hataları yakala'
+  aciklama: >-
+    <code>client=None</code> parametresi testlerin sahte bir istemci vermesine izin verir. <code>try/except</code>
+    beklenen hataları tek satırlık mesaja ve çıkış kodu 2'ye çevirir; Python'un hata dökümü (traceback) görünmez.
+- capa: if __name__
+  bolum: komut
+  baslik: Programın başladığı yer
+  aciklama: >-
+    Dosya doğrudan çalıştırıldığında <code>main()</code> çağrılır ve döndürdüğü sayı çıkış kodu olur. Dosya testlerde
+    import edildiğinde bu blok çalışmaz.

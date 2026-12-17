@@ -1,0 +1,191 @@
+# Proje hazırlama pipeline'ı: bug-triage-asistani
+# Bu dosya pipeline'ın projeye özgü tek ayar dosyasıdır. Ayrıntı: _pipeline/README.md
+
+slug: bug-triage-asistani
+baslik: Bug triage asistanı
+yazim_modu: manuel          # manuel: öğrenci kodu kendisi yazar
+demo_kind: terminal
+
+# Tam çözüm ve ara sürümler (proje klasörüne göre). Ara sürümler ara_surum_uret.py ile türetilir.
+cozum: cozum/triage.py
+ara_surumler:
+  - cozum/adim_1.py
+  - cozum/adim_2.py
+  - cozum/adim_3.py
+  - cozum/adim_4.py
+  - cozum/adim_5.py
+  - cozum/adim_6.py
+
+# Ölçüm: gerçek API ile çalıştırılan komutlar. Rehber ölçümleri ara sürümleri, demo ölçümleri tam
+# çözümü çalıştırır. Sıra önemlidir: rehber-7b, rehber-7a'nın yazdığı sonuclar/batch.jsonl dosyasını
+# okur; repoda kalan batch.jsonl bu ölçümün çıktısıdır. Rapor bir insana devredildiğinde araç bilerek
+# 3 döndürür: beklenen_kod bunu belirtir.
+# Ücretli çağrılar: 9 Aralık ölçümünde 46 Haiku 5.5 ve 1 Sonnet 5.5 çağrısı, toplam yaklaşık $0,035.
+# rehber-5a da 3 ile biter: o ölçümde yedek model ilk hatayı düzeltip ikinci kurala takıldı.
+olcum:
+  hazirlik: []
+  calistirmalar:
+    - {ad: rehber-1,  komut: "python cozum/adim_1.py triage raporlar/01_iptal_hatasi.md"}
+    - {ad: rehber-2a, komut: "python cozum/adim_2.py schema"}
+    - {ad: rehber-2b, komut: "python cozum/adim_2.py triage raporlar/01_iptal_hatasi.md"}
+    - {ad: rehber-3a, komut: "python cozum/adim_3.py triage raporlar/01_iptal_hatasi.md", beklenen_kod: 3}
+    - {ad: rehber-3b, komut: "python cozum/adim_3.py triage raporlar/01_iptal_hatasi.md --no-rules"}
+    - {ad: rehber-4,  komut: "python cozum/adim_4.py triage raporlar/01_iptal_hatasi.md"}
+    - {ad: rehber-5a, komut: "python cozum/adim_5.py triage raporlar/01_iptal_hatasi.md --max-retries 0", beklenen_kod: 3}
+    - {ad: rehber-5b, komut: "python cozum/adim_5.py triage raporlar/01_iptal_hatasi.md --max-retries 0 --no-fallback", beklenen_kod: 3}
+    - {ad: rehber-6,  komut: "python cozum/adim_6.py triage raporlar/05_webhook_tekrar.md --out sonuclar/adim_6.json"}
+    - {ad: rehber-7a, komut: "python cozum/triage.py batch raporlar"}
+    - {ad: rehber-7b, komut: "python cozum/triage.py report sonuclar/batch.jsonl --labels etiketler.yaml"}
+    - {ad: demo-schema,   komut: "python cozum/triage.py schema"}
+    - {ad: demo-kuralsiz, komut: "python cozum/triage.py triage raporlar/01_iptal_hatasi.md --no-rules --out sonuclar/01_kuralsiz.json"}
+    - {ad: demo-triage,   komut: "python cozum/triage.py triage raporlar/01_iptal_hatasi.md"}
+    - {ad: demo-insan,    komut: "python cozum/triage.py triage raporlar/01_iptal_hatasi.md --max-retries 0 --no-fallback --out sonuclar/01_insan.json", beklenen_kod: 3}
+  # Rehberde komutlar öğrencinin dosyasıyla ve varsayılan sonuç dosyalarıyla gösterilir
+  gosterim:
+    cozum/adim_1.py: calisma/triage.py
+    cozum/adim_2.py: calisma/triage.py
+    cozum/adim_3.py: calisma/triage.py
+    cozum/adim_4.py: calisma/triage.py
+    cozum/adim_5.py: calisma/triage.py
+    cozum/adim_6.py: calisma/triage.py
+    cozum/triage.py: calisma/triage.py
+    " --out sonuclar/adim_6.json": ""
+    sonuclar/adim_6.json: sonuclar/05_webhook_tekrar.json
+  # Önizleme ölçümü (API anahtarı olmadan): bu dosyadaki SahteIstemci kullanılır
+  sahte_istemci: sahte_istemci.py
+
+# Üretilecek içerik: platform → _pipeline/cikti/{slug}/, repo → proje klasörü
+icerik:
+  - {sablon: project.template.mdx, hedef: project.mdx, yer: platform}
+  - {sablon: guide.template.md, hedef: Step-by-Step-GUIDE.md, yer: repo}
+
+demo:
+  baslik: "Bug triage asistanı"
+  parser_fonksiyonu: build_parser
+  dosya_alanlari: [pricing, team, report, out, folder, results, labels]
+  varsayilan_etiketleri:
+    pricing: pricing.yaml
+    team: ekip.yaml
+    model: "pricing.yaml > roller > birincil"
+  sahneler:
+    - olcum: demo-schema
+      baslik: "Sözleşme: şemalar ve kurallar"
+      aciklama: "İki Pydantic modelinden üretilen ve API'ye output_config.format ile giden şemalar, altında da şemanın ifade edemediği beş iş kuralı. Komut API'ye gitmez."
+    - olcum: demo-kuralsiz
+      baslik: "Şema geçti, iş geçmedi"
+      aciklama: "İş kuralları kapalıyken (--no-rules) karar izindeki ayse'ye atanıyor; ekip verisine bakan olmadığı için bunu kimse fark etmiyor. Şemanın yerel kısıtı ise kapanmadı: ilk denemedeki özet 120 karakteri aştığı için reddedildi."
+    - olcum: demo-triage
+      baslik: "Kural ihlali, geri besleme, ikinci deneme"
+      aciklama: "Aynı rapor kurallar açıkken: ilk karar izindeki kişiyi öneriyor, hata mesajı atanabilir sahibi söylüyor ve ikinci denemede karar can'a gidiyor. Her deneme token ve maliyetiyle gate loguna yazılıyor."
+    - olcum: demo-insan
+      baslik: "Denemeler tükenince: insana devir"
+      aciklama: "Yeniden deneme ve yedek model kapalı. İlk yanıt iki kurala birden takıldı: özet çok uzun, sorumlu ad soyadla yazılmış. Zincir duruyor; araç devir sözleşmesini basıp 3 ile çıkıyor."
+    - olcum: rehber-7a
+      baslik: "Sekiz rapor, tek komut"
+      aciklama: "Sekiz raporun hepsi karara ulaştı ve yedek modele gerek kalmadı, ama karar adımında yalnızca ikisi ilk denemede geçti. Tablo her raporun kararını ve adım başına deneme sayısını gösteriyor."
+    - olcum: rehber-7b
+      baslik: "Gate logundan metrik"
+      aciklama: "Hataların çoğu sorumlu alanında: ad soyad yazılmış, kişi izinde ya da kapasitesi dolu. Yeniden denemeler maliyetin %46'sı. Etiketlerle iki raporda ayrışma var: kurallardan geçen karar yine de yanlış olabilir."
+  parametreler:
+    genel --pricing:
+      aciklama: >-
+        Model kimliklerinin, fiyatların, model rollerinin (birincil ve yedek) ve modele özgü çağrı ayarlarının
+        okunacağı YAML dosyası. Verilmezse proje klasöründeki pricing.yaml kullanılır. Alt komuttan önce yazılır.
+      ornek: python cozum/triage.py --pricing fiyatlar_2027.yaml triage raporlar/01_iptal_hatasi.md
+    genel --team:
+      aciklama: >-
+        Ekip dosyası: kişiler, sahip oldukları bileşenler, izin ve kapasite durumları, açık işler listesi. Bileşen
+        sahipleri ve açık işler karar prompt'una girer; izin ve kapasite yalnızca iş kurallarında denetlenir. Kendi
+        senaryonu denemek için bir kopyasını düzenleyip ver. Alt komuttan önce yazılır.
+      ornek: python cozum/triage.py --team ekip_bayram.yaml batch raporlar
+    schema schema:
+      aciklama: >-
+        Modele giden iki şemayı (olgular ve karar) alan, tür ve değerleriyle, altında da iş kurallarını basar. API'ye
+        gitmez, ücret yazmaz. "yerelde doğrulanır" notu, API'nin uygulamadığı için açıklamaya taşınan kısıtları gösterir.
+      ornek: python cozum/triage.py schema
+    schema --json:
+      aciklama: >-
+        Değer almayan bir açma-kapama seçeneğidir. Verilirse tablo yerine şemalar API'ye gittiği hâliyle, JSON olarak
+        basılır: Pydantic'in ürettiği şemanın transform_schema ile API'ye uyarlanmış biçimi.
+      ornek: --json
+    triage triage:
+      aciklama: >-
+        Tek bir raporu iki adımlı zincirden geçirir: olgu çıkarma ve karar. Her adımın yanıtı şemaya ve (karar
+        adımında) iş kurallarına karşı doğrulanır; geçemeyen yanıt hata mesajıyla geri beslenip yeniden denenir. Sonuç
+        ekrana basılır ve JSON dosyasına kaydedilir. Rapor bir insana devredilirse çıkış kodu 3'tür.
+      ornek: python cozum/triage.py triage raporlar/01_iptal_hatasi.md
+    triage report:
+      aciklama: >-
+        Hata raporu dosyası (düz metin ya da Markdown, UTF-8). Yerine - yazarsan rapor standart girdiden okunur. Boş
+        rapor ya da 20.000 karakterden uzun bir metin tek satırlık hatayla reddedilir.
+      ornek: "pbpaste | python cozum/triage.py triage -"
+    triage --model:
+      aciklama: >-
+        Zincirin birincil modeli, pricing.yaml içindeki anahtarla: haiku-5-5 ya da sonnet-5-5. Verilmezse
+        pricing.yaml > roller > birincil kullanılır. Birincil model yedek modelle aynıysa yedeğe geçiş olmaz.
+      ornek: --model sonnet-5-5
+    triage --max-retries:
+      aciklama: >-
+        Doğrulamadan geçemeyen yanıt için yeniden deneme sayısı; bir adımın birincil modelle toplam denemesi bunun bir
+        fazlasıdır. 0 verilirse ilk hatada doğrudan yedek modele (o da kapalıysa insana) geçilir. Ders 2.4'ün önerisi
+        2–3'ü geçmemektir.
+      ornek: --max-retries 0
+    triage --no-rules:
+      aciklama: >-
+        Değer almayan bir açma-kapama seçeneğidir. Verilirse iş kuralları kapanır ve yalnızca şema doğrulanır. Şemanın
+        tek başına neyi kaçırdığını görmek için aynı raporu bir kez bununla, bir kez onsuz çalıştır.
+      ornek: --no-rules
+    triage --no-fallback:
+      aciklama: >-
+        Değer almayan bir açma-kapama seçeneğidir. Verilirse birincil modelin denemeleri tükendiğinde yedek modele
+        geçilmez; adım doğrudan insana devredilir.
+      ornek: --no-fallback
+    triage --out:
+      aciklama: >-
+        Sonucun yazılacağı JSON dosyası. Verilmezse sonuclar/ klasöründe rapor dosyasıyla aynı adlı bir dosya
+        oluşturulur (standart girdi için sonuclar/stdin.json) ve varsa üzerine yazılır.
+      ornek: --out sonuclar/iptal_sonnet.json
+    batch batch:
+      aciklama: >-
+        Bir klasördeki tüm .md raporlarını ad sırasıyla zincirden geçirir, her rapor için bir tablo satırı basar ve
+        kayıtları JSON Lines dosyasına yazar. Devredilen raporlar tabloda İNSAN olarak görünür; komut yine 0 ile biter.
+      ornek: python cozum/triage.py batch raporlar
+    batch folder:
+      aciklama: Raporların bulunduğu klasör. Yalnızca .md uzantılı dosyalar okunur.
+      ornek: raporlar
+    batch --model:
+      aciklama: >-
+        Tüm raporlar için birincil model anahtarı. Verilmezse pricing.yaml > roller > birincil kullanılır.
+      ornek: --model sonnet-5-5
+    batch --max-retries:
+      aciklama: >-
+        Her adım için yeniden deneme sayısı. En kötü durumda bir raporun çağrı sayısı 2 × (1 + bu sayı + 1)'dir:
+        iki adım, birincil modelin denemeleri ve yedek modelin bir denemesi.
+      ornek: --max-retries 1
+    batch --no-rules:
+      aciklama: >-
+        Değer almayan bir açma-kapama seçeneğidir. Verilirse tüm raporlarda iş kuralları kapanır; etiket uyumunu
+        kurallı ve kuralsız çalıştırmada karşılaştırmak için kullanılır.
+      ornek: --no-rules
+    batch --no-fallback:
+      aciklama: Değer almayan bir açma-kapama seçeneğidir. Verilirse yedek model hiçbir raporda devreye girmez.
+      ornek: --no-fallback
+    batch --out:
+      aciklama: >-
+        Kayıtların yazılacağı JSON Lines dosyası; her satır bir raporun kaydıdır. Verilmezse sonuclar/batch.jsonl
+        kullanılır ve varsa üzerine yazılır.
+      ornek: --out sonuclar/kuralsiz.jsonl
+    report report:
+      aciklama: >-
+        batch komutunun yazdığı kayıtlardan metrik çıkarır: adım başına ilk denemede geçme oranı ve ortalama deneme,
+        yedek model kullanımı, reddedilen denemelerde hata veren alanlar, toplam maliyet ve yeniden denemelerin payı.
+        API'ye gitmez.
+      ornek: python cozum/triage.py report sonuclar/batch.jsonl
+    report results:
+      aciklama: batch komutunun yazdığı JSON Lines dosyası.
+      ornek: sonuclar/batch.jsonl
+    report --labels:
+      aciklama: >-
+        Beklenen kararların YAML dosyası: rapor adı → alan → kabul edilen değerler. Verilirse impact, priority,
+        component, suggested_assignee ve duplicate_of için alan bazında uyum ve uyuşmayan kararların listesi basılır.
+      ornek: --labels etiketler.yaml

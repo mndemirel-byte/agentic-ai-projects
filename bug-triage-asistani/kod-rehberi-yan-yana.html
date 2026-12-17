@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>triage.py satır satır</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F5F7;--ink:#17202B;--ink-2:#465263;--ink-3:#6E7A8A;--line:rgba(23,32,43,.10);
+  --sans:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --k:#7A2A9E;--s:#9A4A0A;--c:#5B6878;--m:#0A6A87;--nf:#1D47C9;--nb:#0D6E64;
+  --r0-a:#EEF1F5;--r0-b:#E0E5EC;--r0-x:#5D6B80;
+  --r1-a:#E6F4F0;--r1-b:#D2EBE3;--r1-x:#13806C;
+  --r2-a:#E9EEFB;--r2-b:#D7E1F8;--r2-x:#2E55C9;
+  --r3-a:#FCF3E3;--r3-b:#F3E2C2;--r3-x:#A86A0C;
+  --r4-a:#F2EDFB;--r4-b:#E3D9F5;--r4-x:#6D45B8;
+  --r5-a:#EBF5E5;--r5-b:#D8EBCD;--r5-x:#3E7F23;
+  --r6-a:#FCECEF;--r6-b:#F3D9E0;--r6-x:#B23A5A;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0F1318;--ink:#E6EAF0;--ink-2:#B1BBC8;--ink-3:#8692A2;--line:rgba(255,255,255,.08);
+  --k:#D7A8F2;--s:#F0B98A;--c:#97A4B5;--m:#86D5EC;--nf:#A3BCFF;--nb:#79D9C9;
+  --r0-a:#191E26;--r0-b:#252C37;--r0-x:#9AA8BC;
+  --r1-a:#10251F;--r1-b:#1A3A32;--r1-x:#5FD0B8;
+  --r2-a:#131C31;--r2-b:#1F2D4F;--r2-x:#8FAEFF;
+  --r3-a:#261E10;--r3-b:#3A2E18;--r3-x:#F0B95A;
+  --r4-a:#1D182E;--r4-b:#2E2547;--r4-x:#B9A0F2;
+  --r5-a:#15230F;--r5-b:#22381A;--r5-x:#8FD46E;
+  --r6-a:#28131A;--r6-b:#3E1F29;--r6-x:#F28CA6;
+}}
+.t-0{--a:var(--r0-a);--b:var(--r0-b);--x:var(--r0-x)}
+.t-1{--a:var(--r1-a);--b:var(--r1-b);--x:var(--r1-x)}
+.t-2{--a:var(--r2-a);--b:var(--r2-b);--x:var(--r2-x)}
+.t-3{--a:var(--r3-a);--b:var(--r3-b);--x:var(--r3-x)}
+.t-4{--a:var(--r4-a);--b:var(--r4-b);--x:var(--r4-x)}
+.t-5{--a:var(--r5-a);--b:var(--r5-b);--x:var(--r5-x)}
+.t-6{--a:var(--r6-a);--b:var(--r6-b);--x:var(--r6-x)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:52px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1320px;margin:0 auto;padding:40px 24px 64px}
+header{max-width:760px;margin-bottom:28px}
+h1{font-size:32px;line-height:1.2;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
+h1 code{font-family:var(--mono);font-weight:500;font-size:.92em}
+.lede{margin:0;color:var(--ink-2);font-size:17px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0}
+.chip{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);background:var(--a);border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-size:14px}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--x)}
+.chip:hover{border-color:var(--x)}
+.chip:focus-visible{outline:2px solid var(--x);outline-offset:2px}
+.cols{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);font-size:13px;color:var(--ink-3);padding:0 0 8px;position:sticky;top:0;background:var(--bg);z-index:2}
+.cols div{padding:10px 18px 4px}
+.sheet{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sec-head{background:var(--b);border-top:3px solid var(--x);padding:18px 22px 14px}
+.sec-head h2{margin:0;font-size:19px;font-weight:600;color:var(--x)}
+.sec-head p{margin:2px 0 0;color:var(--ink-2);font-size:15px;max-width:80ch}
+.seg{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);border-top:1px solid var(--line)}
+.seg.a{background:var(--a)}
+.seg.b{background:var(--b)}
+.code{min-width:0;overflow-x:auto;border-right:1px solid var(--line)}
+pre{margin:0;padding:14px 18px 14px 0;font-family:var(--mono);font-size:13px;line-height:1.7;color:var(--ink)}
+code{font-family:var(--mono)}
+.ln{display:inline-block;width:3.6em;padding-right:1.2em;text-align:right;color:var(--ink-3);opacity:.7;user-select:none}
+.note{padding:14px 22px 16px;border-left:4px solid var(--x)}
+.rng{font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.note h3{margin:2px 0 6px;font-size:16px;font-weight:600;line-height:1.35}
+.note p{margin:0;color:var(--ink);font-size:15px;line-height:1.65;max-width:62ch}
+.note code{font-size:.88em;background:rgba(127,127,127,.14);padding:1px 5px;border-radius:4px}
+.note b{font-weight:600}
+.k{color:var(--k)}.s{color:var(--s)}.sd{color:var(--c);font-style:italic}.c{color:var(--c);font-style:italic}.m{color:var(--m)}.nf{color:var(--nf);font-weight:500}.nb{color:var(--nb)}
+footer{margin-top:28px;color:var(--ink-3);font-size:13px;max-width:80ch}
+@media (max-width:860px){
+  .cols{display:none}
+  .seg{grid-template-columns:minmax(0,1fr)}
+  .code{border-right:0}
+  .note{border-left:0;border-top:3px solid var(--x)}
+  h1{font-size:26px}
+  .wrap{padding:28px 14px 48px}
+}
+@media print{.cols{position:static}.legend{display:none}.seg{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><code>triage.py</code> satır satır</h1>
+  <p class="lede">Solda referans çözümün tamamı, sağda her kod parçasının karşısında ne yaptığı ve neden öyle yazıldığı var. Aynı renk aynı bloğa aittir; blok içindeki komşu parçalar iki tonla ayrılır. Dosya 914 satırdan oluşur ve yukarıdan aşağıya okunabilir.</p>
+  <nav class="legend" aria-label="Kod blokları"><a class="chip t-0" href="#b-hazirlik">Hazırlık</a><a class="chip t-1" href="#b-sema">Şemalar ve prompt&#x27;lar</a><a class="chip t-2" href="#b-veri">Veri yükleme ve ekip verisi</a><a class="chip t-3" href="#b-kapi">API çağrısı, doğrulama ve yeniden deneme</a><a class="chip t-4" href="#b-zincir">Zincir ve metrikler</a><a class="chip t-5" href="#b-bicim">Hesaplamalar, biçimlendirme ve kayıt</a><a class="chip t-6" href="#b-komut">Komutlar ve giriş noktası</a></nav>
+</header>
+<div class="cols" aria-hidden="true"><div>Kod</div><div>Açıklama</div></div>
+<main class="sheet">
+<div class="sec-head t-0" id="b-hazirlik"><h2>Hazırlık</h2><p>Dosyanın tanıtımı, kullanılacak kütüphaneler, dosya yolları ve sabit değerler.</p></div>
+<div class="seg t-0 a"><div class="code"><pre><code><span class="ln">1</span><span class="sd">"""Bug triage asistanı.</span>
+<span class="ln">2</span>
+<span class="ln">3</span><span class="sd">Serbest metin hata raporlarını iki adımlı bir zincirle önceliklendirir. Adım A rapordaki olguları çıkarır,</span>
+<span class="ln">4</span><span class="sd">Adım B bu olgulara bakarak etki, öncelik, bileşen, efor ve sorumlu önerir. İki adımın çıktısı da Pydantic</span>
+<span class="ln">5</span><span class="sd">modellerinden üretilen JSON şemasına bağlı gelir (structured outputs) ve yerelde yeniden doğrulanır; Adım B</span>
+<span class="ln">6</span><span class="sd">ayrıca ekip verisine (ekip.yaml) karşı iş kurallarından geçer. Doğrulamadan geçemeyen yanıtın hataları modele</span>
+<span class="ln">7</span><span class="sd">geri beslenir ve adım yeniden denenir; denemeler tükenirse yedek model devreye girer, o da geçemezse rapor bir</span>
+<span class="ln">8</span><span class="sd">insana devredilir.</span>
+<span class="ln">9</span>
+<span class="ln">10</span><span class="sd">Kullanım:</span>
+<span class="ln">11</span><span class="sd">    python cozum/triage.py schema</span>
+<span class="ln">12</span><span class="sd">    python cozum/triage.py triage raporlar/01_iptal_hatasi.md</span>
+<span class="ln">13</span><span class="sd">    python cozum/triage.py triage raporlar/01_iptal_hatasi.md --no-rules</span>
+<span class="ln">14</span><span class="sd">    python cozum/triage.py triage raporlar/01_iptal_hatasi.md --max-retries 0 --no-fallback</span>
+<span class="ln">15</span><span class="sd">    python cozum/triage.py batch raporlar</span>
+<span class="ln">16</span><span class="sd">    python cozum/triage.py report sonuclar/batch.jsonl --labels etiketler.yaml</span>
+<span class="ln">17</span><span class="sd">"""</span></code></pre></div><div class="note"><div class="rng">satır 1–17</div><h3>Docstring: dosyanın kullanım kılavuzu</h3><p>Üç tırnak (<code>"""</code>) arasındaki metin bir <b>docstring</b>'dir. Python bunu çalıştırmaz; dosyanın ne işe yaradığını anlatır. Altı örnek komutu buradan kopyalayıp terminalde deneyebilirsin.</p></div></div>
+<div class="seg t-0 b"><div class="code"><pre><code><span class="ln">19</span><span class="k">import</span> argparse
+<span class="ln">20</span><span class="k">import</span> json
+<span class="ln">21</span><span class="k">import</span> math
+<span class="ln">22</span><span class="k">import</span> os
+<span class="ln">23</span><span class="k">import</span> sys
+<span class="ln">24</span><span class="k">import</span> textwrap
+<span class="ln">25</span><span class="k">from</span> collections <span class="k">import</span> Counter
+<span class="ln">26</span><span class="k">from</span> datetime <span class="k">import</span> datetime
+<span class="ln">27</span><span class="k">from</span> pathlib <span class="k">import</span> Path
+<span class="ln">28</span><span class="k">from</span> typing <span class="k">import</span> Literal
+<span class="ln">29</span>
+<span class="ln">30</span><span class="k">import</span> anthropic
+<span class="ln">31</span><span class="k">import</span> yaml
+<span class="ln">32</span><span class="k">from</span> anthropic <span class="k">import</span> transform_schema
+<span class="ln">33</span><span class="k">from</span> pydantic <span class="k">import</span> BaseModel, Field, ValidationError, ValidationInfo, field_validator</code></pre></div><div class="note"><div class="rng">satır 19–33</div><h3>import: kullanılacak araçlar</h3><p>İlk grup Python ile gelen standart kütüphanedir: komut satırı (<code>argparse</code>), JSON, matematik, ortam değişkenleri, metin kaydırma, sayaç (<code>Counter</code>), tarih ve dosya yolları. <code>Literal</code>, bir alanın yalnızca belirli değerleri alabileceğini söyleyen tür ipucudur. İkinci grup sonradan kurulan paketlerdir: <code>anthropic</code> (Claude API), <code>yaml</code> ve <code>pydantic</code> (şema ve doğrulama). <code>transform_schema</code>, Pydantic'in ürettiği şemayı API'nin kabul ettiği biçime çevirir.</p></div></div>
+<div class="seg t-0 a"><div class="code"><pre><code><span class="ln">35</span>PROJECT_DIR = Path(__file__).resolve().parent.parent
+<span class="ln">36</span>DEFAULT_PRICING_PATH = PROJECT_DIR / <span class="s">"</span><span class="s">pricing.yaml</span><span class="s">"</span>
+<span class="ln">37</span>DEFAULT_TEAM_PATH = PROJECT_DIR / <span class="s">"</span><span class="s">ekip.yaml</span><span class="s">"</span>
+<span class="ln">38</span>DEFAULT_RESULTS_DIR = PROJECT_DIR / <span class="s">"</span><span class="s">sonuclar</span><span class="s">"</span></code></pre></div><div class="note"><div class="rng">satır 35–38</div><h3>Varsayılan dosya yolları</h3><p><code>Path(__file__)</code> bu dosyanın yolunu verir; iki kez <code>.parent</code> ile proje klasörüne çıkılır. Yollar buna göre kurulduğu için komutu hangi klasörden çalıştırırsan çalıştır dosyalar bulunur.</p></div></div>
+<div class="seg t-0 b"><div class="code"><pre><code><span class="ln">40</span>REQUIRED_MODEL_FIELDS = (<span class="s">"</span><span class="s">key</span><span class="s">"</span>, <span class="s">"</span><span class="s">name</span><span class="s">"</span>, <span class="s">"</span><span class="s">id</span><span class="s">"</span>, <span class="s">"</span><span class="s">input_per_mtok</span><span class="s">"</span>, <span class="s">"</span><span class="s">output_per_mtok</span><span class="s">"</span>)
+<span class="ln">41</span>
+<span class="ln">42</span><span class="c"># Tek çağrının çıktı sınırı. Sınırda kesilen JSON şemaya uymaz; aynı sınırla yeniden denemek işe yaramaz.</span>
+<span class="ln">43</span>MAX_TOKENS = <span class="m">2000</span>
+<span class="ln">44</span>
+<span class="ln">45</span><span class="c"># Bir raporun en fazla uzunluğu (karakter). Daha uzun bir metin büyük olasılıkla rapor değil, log dökümüdür.</span>
+<span class="ln">46</span>MAX_REPORT_CHARS = <span class="m">20000</span>
+<span class="ln">47</span>
+<span class="ln">48</span><span class="c"># Varsayılan yeniden deneme sayısı (Ders 2.4 §5.3: 2–3'ü geçme). Bir adımın toplam denemesi 1 + bu sayıdır.</span>
+<span class="ln">49</span>DEFAULT_MAX_RETRIES = <span class="m">2</span>
+<span class="ln">50</span>
+<span class="ln">51</span><span class="c"># Rapor bir insana devredildiğinde komutun çıkış kodu. Kullanıcı hataları 2 ile biter.</span>
+<span class="ln">52</span>EXIT_NEEDS_HUMAN = <span class="m">3</span></code></pre></div><div class="note"><div class="rng">satır 40–52</div><h3>Sınırlar ve çıkış kodu</h3><p>Büyük harfle yazılan adlar <b>sabit</b>tir. Çağrı başına çıktı sınırı, rapor uzunluğu sınırı, varsayılan yeniden deneme sayısı ve rapor insana devredildiğinde dönen çıkış kodu (3) burada. 3'ün 2'den (kullanıcı hatası) ayrı olması, bir betiğin "araç bozuldu" ile "rapor bir insana gitmeli" durumlarını ayırabilmesi içindir.</p></div></div>
+<div class="seg t-0 a"><div class="code"><pre><code><span class="ln">54</span><span class="c"># Şemadaki enum değerleri (İngilizce) ve ekrandaki Türkçe etiketleri.</span>
+<span class="ln">55</span>IMPACT_LABELS = {<span class="s">"</span><span class="s">data_loss</span><span class="s">"</span>: <span class="s">"</span><span class="s">veri ya da para kaybı</span><span class="s">"</span>, <span class="s">"</span><span class="s">security</span><span class="s">"</span>: <span class="s">"</span><span class="s">güvenlik</span><span class="s">"</span>, <span class="s">"</span><span class="s">outage</span><span class="s">"</span>: <span class="s">"</span><span class="s">kesinti</span><span class="s">"</span>,
+<span class="ln">56</span>                 <span class="s">"</span><span class="s">degraded</span><span class="s">"</span>: <span class="s">"</span><span class="s">kısmi bozulma</span><span class="s">"</span>, <span class="s">"</span><span class="s">cosmetic</span><span class="s">"</span>: <span class="s">"</span><span class="s">görsel</span><span class="s">"</span>}
+<span class="ln">57</span>COMPONENT_LABELS = {<span class="s">"</span><span class="s">mobile_app</span><span class="s">"</span>: <span class="s">"</span><span class="s">mobil uygulama</span><span class="s">"</span>, <span class="s">"</span><span class="s">web_panel</span><span class="s">"</span>: <span class="s">"</span><span class="s">web paneli</span><span class="s">"</span>, <span class="s">"</span><span class="s">shipment_api</span><span class="s">"</span>: <span class="s">"</span><span class="s">gönderi API</span><span class="s">'</span><span class="s">si</span><span class="s">"</span>,
+<span class="ln">58</span>                    <span class="s">"</span><span class="s">notifications</span><span class="s">"</span>: <span class="s">"</span><span class="s">bildirim ve webhook</span><span class="s">"</span>, <span class="s">"</span><span class="s">payments</span><span class="s">"</span>: <span class="s">"</span><span class="s">ödeme ve iade</span><span class="s">"</span>}
+<span class="ln">59</span>
+<span class="ln">60</span><span class="c"># P0 yalnızca bu etkilerde verilebilir. Kural karar prompt'unda yazılı ve Triage şemasında denetlenir.</span>
+<span class="ln">61</span>P0_IMPACTS = (<span class="s">"</span><span class="s">data_loss</span><span class="s">"</span>, <span class="s">"</span><span class="s">security</span><span class="s">"</span>, <span class="s">"</span><span class="s">outage</span><span class="s">"</span>)</code></pre></div><div class="note"><div class="rng">satır 54–61</div><h3>Enum değerleri ve Türkçe etiketleri</h3><p>Şemadaki değerler İngilizcedir (<code>degraded</code>, <code>shipment_api</code>); ekranda Türkçe karşılıkları görünür. <code>P0_IMPACTS</code>, P0 önceliğinin verilebileceği etkileri tutar; aynı kural prompt'ta yazılı ve şemada denetlenir.</p></div></div>
+<div class="sec-head t-1" id="b-sema"><h2>Şemalar ve prompt&#x27;lar</h2><p>Modele söylenen ve modelden beklenen her şey; iki Pydantic modeli, iş kuralları ve prompt'lar.</p></div>
+<div class="seg t-1 a"><div class="code"><pre><code><span class="ln">64</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">65</span><span class="c"># Şemalar</span>
+<span class="ln">66</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">67</span>
+<span class="ln">68</span><span class="c"># Adım A'nın çıktısı: rapordaki olgular. Bu nesne Adım B'nin tek girdisidir (ara artifact, Ders 2.5 §2.1);</span>
+<span class="ln">69</span><span class="c"># ham rapor Adım B'ye taşınmaz. Olgularda iş kuralı yoktur; kapı yalnızca şemadır.</span>
+<span class="ln">70</span><span class="k">class</span> Facts(BaseModel):
+<span class="ln">71</span>    title: <span class="nb">str</span> = Field(max_length=<span class="m">80</span>, description=<span class="s">"</span><span class="s">Sorunu anlatan kısa başlık.</span><span class="s">"</span>)
+<span class="ln">72</span>    symptom: <span class="nb">str</span> = Field(description=<span class="s">"</span><span class="s">Kullanıcının gördüğü belirti, raporda yazdığı kadarıyla.</span><span class="s">"</span>)
+<span class="ln">73</span>    scope: <span class="nb">str</span> = Field(description=<span class="s">"</span><span class="s">Kimler ve ne kadar etkileniyor; raporda yoksa </span><span class="s">'</span><span class="s">belirtilmemiş</span><span class="s">'</span><span class="s">.</span><span class="s">"</span>)
+<span class="ln">74</span>    environment: <span class="nb">str</span> = Field(description=<span class="s">"</span><span class="s">Platform, sürüm, tarayıcı ya da uç nokta; raporda yoksa </span><span class="s">'</span><span class="s">belirtilmemiş</span><span class="s">'</span><span class="s">.</span><span class="s">"</span>)
+<span class="ln">75</span>    steps: <span class="nb">list</span>[<span class="nb">str</span>] = Field(description=<span class="s">"</span><span class="s">Hatayı yeniden üretme adımları; raporda yoksa boş liste.</span><span class="s">"</span>)
+<span class="ln">76</span>    money_or_data_at_risk: <span class="nb">bool</span> = Field(description=<span class="s">"</span><span class="s">Raporda para kaybı, yanlış tahsilat ya da veri kaybı anlatılıyor mu?</span><span class="s">"</span>)
+<span class="ln">77</span>    security_concern: <span class="nb">bool</span> = Field(description=<span class="s">"</span><span class="s">Raporda yetkisiz erişim ya da veri sızıntısı anlatılıyor mu?</span><span class="s">"</span>)
+<span class="ln">78</span>    mentioned_people: <span class="nb">list</span>[<span class="nb">str</span>] = Field(description=<span class="s">"</span><span class="s">Raporda adı geçen çalışanlar, yazıldığı gibi.</span><span class="s">"</span>)
+<span class="ln">79</span>    mentioned_issues: <span class="nb">list</span>[<span class="nb">str</span>] = Field(description=<span class="s">"</span><span class="s">Raporda geçen iş kimlikleri (BUG-1234 gibi), yazıldığı gibi.</span><span class="s">"</span>)
+<span class="ln">80</span>    urgency_claim: <span class="nb">str</span> = Field(description=<span class="s">"</span><span class="s">Raporu yazanın aciliyet iddiası, kısa alıntı; yoksa </span><span class="s">'</span><span class="s">yok</span><span class="s">'</span><span class="s">.</span><span class="s">"</span>)</code></pre></div><div class="note"><div class="rng">satır 64–80</div><h3>Facts: Adım A&#x27;nın çıktısı</h3><p><code>class Facts(BaseModel)</code> bir Pydantic <b>modeli</b>dir: her satır bir alan, iki noktadan sonraki tür (<code>str</code>, <code>bool</code>, <code>list[str]</code>) alanın tipidir. <code>Field(description=...)</code> açıklaması şemaya girer ve modele o alanın talimatı olarak gider. <code>max_length=80</code> API'de uygulanmaz, açıklamaya taşınır ve yerelde denetlenir. Bu nesne Adım B'nin tek girdisidir.</p></div></div>
+<div class="seg t-1 b"><div class="code"><pre><code><span class="ln">83</span><span class="c"># Triage kararının şeması. Alan sırası düşünme sırasıdır: analysis kararlardan önce gelir (Ders 2.2 §3.3) ve her</span>
+<span class="ln">84</span><span class="c"># kural kendinden önce doğrulanan alana bakar (impact → priority, component → suggested_assignee). İş kuralları</span>
+<span class="ln">85</span><span class="c"># ekip verisini doğrulama bağlamından (context) alır; bağlam verilmezse yalnızca şema doğrulanır (Ders 2.4 §4.4).</span>
+<span class="ln">86</span><span class="k">class</span> Triage(BaseModel):
+<span class="ln">87</span>    summary: <span class="nb">str</span> = Field(max_length=<span class="m">120</span>, description=<span class="s">"</span><span class="s">Sorunun tek cümlelik özeti.</span><span class="s">"</span>)
+<span class="ln">88</span>    analysis: <span class="nb">str</span> = Field(description=<span class="s">"</span><span class="s">Kararlardan önce kısa gerekçe: etki, kapsam, bileşen ve sorumlu seçimi.</span><span class="s">"</span>)
+<span class="ln">89</span>    impact: Literal[<span class="s">"</span><span class="s">data_loss</span><span class="s">"</span>, <span class="s">"</span><span class="s">security</span><span class="s">"</span>, <span class="s">"</span><span class="s">outage</span><span class="s">"</span>, <span class="s">"</span><span class="s">degraded</span><span class="s">"</span>, <span class="s">"</span><span class="s">cosmetic</span><span class="s">"</span>] = Field(
+<span class="ln">90</span>        description=<span class="s">"</span><span class="s">Sorunun etkisi.</span><span class="s">"</span>)
+<span class="ln">91</span>    priority: Literal[<span class="s">"</span><span class="s">P0</span><span class="s">"</span>, <span class="s">"</span><span class="s">P1</span><span class="s">"</span>, <span class="s">"</span><span class="s">P2</span><span class="s">"</span>, <span class="s">"</span><span class="s">P3</span><span class="s">"</span>] = Field(description=<span class="s">"</span><span class="s">Öncelik; politika system prompt</span><span class="s">'</span><span class="s">ta.</span><span class="s">"</span>)
+<span class="ln">92</span>    component: Literal[<span class="s">"</span><span class="s">mobile_app</span><span class="s">"</span>, <span class="s">"</span><span class="s">web_panel</span><span class="s">"</span>, <span class="s">"</span><span class="s">shipment_api</span><span class="s">"</span>, <span class="s">"</span><span class="s">notifications</span><span class="s">"</span>, <span class="s">"</span><span class="s">payments</span><span class="s">"</span>] = Field(
+<span class="ln">93</span>        description=<span class="s">"</span><span class="s">Sorunun ait olduğu bileşen.</span><span class="s">"</span>)
+<span class="ln">94</span>    estimated_effort: Literal[<span class="s">"</span><span class="s">XS</span><span class="s">"</span>, <span class="s">"</span><span class="s">S</span><span class="s">"</span>, <span class="s">"</span><span class="s">M</span><span class="s">"</span>, <span class="s">"</span><span class="s">L</span><span class="s">"</span>, <span class="s">"</span><span class="s">XL</span><span class="s">"</span>] = Field(description=<span class="s">"</span><span class="s">Tahmini düzeltme eforu.</span><span class="s">"</span>)
+<span class="ln">95</span>    needs_breakdown: <span class="nb">bool</span> = Field(description=<span class="s">"</span><span class="s">İş atanmadan önce daha küçük işlere bölünmeli mi?</span><span class="s">"</span>)
+<span class="ln">96</span>    suggested_assignee: <span class="nb">str</span> = Field(description=<span class="s">"</span><span class="s">Önerilen sorumlunun ekip listesindeki kullanıcı adı.</span><span class="s">"</span>)
+<span class="ln">97</span>    duplicate_of: <span class="nb">str</span> | <span class="k">None</span> = Field(description=<span class="s">"</span><span class="s">Aynı sorunu anlatan açık işin kimliği; yoksa null.</span><span class="s">"</span>)</code></pre></div><div class="note"><div class="rng">satır 83–97</div><h3>Triage: kararın alanları</h3><p>Dokuz alan, düşünme sırasıyla: önce özet ve gerekçe (<code>analysis</code>), sonra kararlar. <code>Literal[...]</code> alanın alabileceği değerleri sınırlar; şemada <b>enum</b> olur ve model başka bir değer üretemez. <code>str | None</code>, değerin metin ya da <code>null</code> olabileceğini söyler.</p></div></div>
+<div class="seg t-1 a"><div class="code"><pre><code><span class="ln">99</span>    @field_validator(<span class="s">"</span><span class="s">priority</span><span class="s">"</span>)
+<span class="ln">100</span>    @classmethod
+<span class="ln">101</span>    <span class="k">def</span> <span class="nf">p0_needs_severe_impact</span>(<span class="nb">cls</span>, value: <span class="nb">str</span>, info: ValidationInfo) -&gt; <span class="nb">str</span>:
+<span class="ln">102</span>        impact = info.data.get(<span class="s">"</span><span class="s">impact</span><span class="s">"</span>)
+<span class="ln">103</span>        <span class="k">if</span> rules_team(info) <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> value == <span class="s">"</span><span class="s">P0</span><span class="s">"</span> <span class="k">and</span> impact <span class="k">not</span> <span class="k">in</span> P0_IMPACTS:
+<span class="ln">104</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">P0 yalnızca veri ya da para kaybı, güvenlik ya da kesinti etkisinde verilir; etki </span><span class="s">"</span>
+<span class="ln">105</span>                             <span class="s">f</span><span class="s">"</span><span class="s">'</span><span class="s">{</span>impact<span class="s">}</span><span class="s">'</span><span class="s">. Etkiyi yeniden değerlendir ya da P1 veya daha düşük bir öncelik seç.</span><span class="s">"</span>)
+<span class="ln">106</span>        <span class="k">return</span> value
+<span class="ln">107</span>
+<span class="ln">108</span>    @field_validator(<span class="s">"</span><span class="s">needs_breakdown</span><span class="s">"</span>)
+<span class="ln">109</span>    @classmethod
+<span class="ln">110</span>    <span class="k">def</span> <span class="nf">xl_needs_breakdown</span>(<span class="nb">cls</span>, value: <span class="nb">bool</span>, info: ValidationInfo) -&gt; <span class="nb">bool</span>:
+<span class="ln">111</span>        <span class="k">if</span> rules_team(info) <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> info.data.get(<span class="s">"</span><span class="s">estimated_effort</span><span class="s">"</span>) == <span class="s">"</span><span class="s">XL</span><span class="s">"</span> <span class="k">and</span> <span class="k">not</span> value:
+<span class="ln">112</span>            <span class="k">raise</span> ValueError(<span class="s">"</span><span class="s">XL eforlu bir iş bölünmeden atanmaz; needs_breakdown true olmalı.</span><span class="s">"</span>)
+<span class="ln">113</span>        <span class="k">return</span> value</code></pre></div><div class="note"><div class="rng">satır 99–113</div><h3>Validator: P0 ve XL kuralları</h3><p><code>@field_validator</code> bir <b>dekoratör</b>dür: altındaki fonksiyonu o alanın doğrulayıcısı yapar. Fonksiyon alanın değerini ve <code>info</code> nesnesini alır. <code>info.data</code> kendinden önce doğrulanmış alanları taşır; öncelik kuralı bu yüzden etkiye bakabilir. <code>rules_team(info)</code> bağlamda ekip yoksa <code>None</code> döner ve kural atlanır. Kural ihlal edilirse <code>ValueError</code> fırlatılır; Pydantic onu toplar.</p></div></div>
+<div class="seg t-1 b"><div class="code"><pre><code><span class="ln">115</span>    @field_validator(<span class="s">"</span><span class="s">suggested_assignee</span><span class="s">"</span>)
+<span class="ln">116</span>    @classmethod
+<span class="ln">117</span>    <span class="k">def</span> <span class="nf">assignee_must_be_available_owner</span>(<span class="nb">cls</span>, value: <span class="nb">str</span>, info: ValidationInfo) -&gt; <span class="nb">str</span>:
+<span class="ln">118</span>        team, component = rules_team(info), info.data.get(<span class="s">"</span><span class="s">component</span><span class="s">"</span>)
+<span class="ln">119</span>        <span class="k">if</span> team <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> component <span class="k">is</span> <span class="k">None</span>:
+<span class="ln">120</span>            <span class="k">return</span> value
+<span class="ln">121</span>        person = team[<span class="s">"</span><span class="s">people</span><span class="s">"</span>].get(value)
+<span class="ln">122</span>        <span class="k">if</span> person <span class="k">is</span> <span class="k">None</span>:
+<span class="ln">123</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">'</span><span class="s">{</span>value<span class="s">}</span><span class="s">'</span><span class="s"> ekip listesinde yok. Geçerli kullanıcı adları: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(team[<span class="s">'</span><span class="s">people</span><span class="s">'</span>])<span class="s">}</span><span class="s">.</span><span class="s">"</span>)
+<span class="ln">124</span>        label = COMPONENT_LABELS[component]
+<span class="ln">125</span>        <span class="k">if</span> component <span class="k">not</span> <span class="k">in</span> person[<span class="s">"</span><span class="s">bilesenler</span><span class="s">"</span>]:
+<span class="ln">126</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>person[<span class="s">'</span><span class="s">ad</span><span class="s">'</span>]<span class="s">}</span><span class="s"> (</span><span class="s">{</span>value<span class="s">}</span><span class="s">) </span><span class="s">{</span>label<span class="s">}</span><span class="s"> bileşeninin sahibi değil. </span><span class="s">"</span>
+<span class="ln">127</span>                             <span class="s">f</span><span class="s">"</span><span class="s">Bu bileşenin sahipleri: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(owners(team, component))<span class="s">}</span><span class="s">.</span><span class="s">"</span>)
+<span class="ln">128</span>        problem = availability_problem(person)
+<span class="ln">129</span>        <span class="k">if</span> problem:
+<span class="ln">130</span>            available = <span class="s">"</span><span class="s">, </span><span class="s">"</span>.join(available_owners(team, component)) <span class="k">or</span> <span class="s">"</span><span class="s">yok</span><span class="s">"</span>
+<span class="ln">131</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>person[<span class="s">'</span><span class="s">ad</span><span class="s">'</span>]<span class="s">}</span><span class="s"> (</span><span class="s">{</span>value<span class="s">}</span><span class="s">) </span><span class="s">{</span>problem<span class="s">}</span><span class="s">. Bu bileşenin (</span><span class="s">{</span>label<span class="s">}</span><span class="s">) şu an atanabilir </span><span class="s">"</span>
+<span class="ln">132</span>                             <span class="s">f</span><span class="s">"</span><span class="s">sahipleri: </span><span class="s">{</span>available<span class="s">}</span><span class="s">.</span><span class="s">"</span>)
+<span class="ln">133</span>        <span class="k">return</span> value</code></pre></div><div class="note"><div class="rng">satır 115–133</div><h3>Validator: sorumlu</h3><p>Üç denetim sırayla: kişi ekipte mi, bileşenin sahibi mi, şu an atanabilir mi (izin, kapasite)? Her hata mesajı neyin yanlış olduğunu ve neyin doğru olabileceğini söyler (<i>atanabilir sahipleri: can</i>). Bu mesaj yeniden denemede modele gidecek; ne kadar somutsa model o kadar kolay düzeltir.</p></div></div>
+<div class="seg t-1 a"><div class="code"><pre><code><span class="ln">135</span>    @field_validator(<span class="s">"</span><span class="s">duplicate_of</span><span class="s">"</span>)
+<span class="ln">136</span>    @classmethod
+<span class="ln">137</span>    <span class="k">def</span> <span class="nf">duplicate_must_be_open</span>(<span class="nb">cls</span>, value: <span class="nb">str</span> | <span class="k">None</span>, info: ValidationInfo) -&gt; <span class="nb">str</span> | <span class="k">None</span>:
+<span class="ln">138</span>        team = rules_team(info)
+<span class="ln">139</span>        <span class="k">if</span> team <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> value <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> value <span class="k">not</span> <span class="k">in</span> team[<span class="s">"</span><span class="s">open_issues</span><span class="s">"</span>]:
+<span class="ln">140</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>value<span class="s">}</span><span class="s"> açık işler listesinde yok; kapanmış ya da hiç açılmamış bir işe kopya denmez. </span><span class="s">"</span>
+<span class="ln">141</span>                             <span class="s">f</span><span class="s">"</span><span class="s">Listedeki bir kimliği ya da null kullan.</span><span class="s">"</span>)
+<span class="ln">142</span>        <span class="k">return</span> value</code></pre></div><div class="note"><div class="rng">satır 135–142</div><h3>Validator: kopya kimliği</h3><p>Model rapordaki bir iş kimliğini olduğu gibi kopyalayabilir; o iş kapanmış olabilir. Kural, kimliğin açık işler listesinde olmasını ister ya da <code>null</code> kabul eder.</p></div></div>
+<div class="seg t-1 b"><div class="code"><pre><code><span class="ln">145</span><span class="c"># schema komutunun gösterdiği şemalar, zincirdeki sırasıyla.</span>
+<span class="ln">146</span>SCHEMAS = [(<span class="s">"</span><span class="s">Adım A — olgular</span><span class="s">"</span>, Facts), (<span class="s">"</span><span class="s">Adım B — karar</span><span class="s">"</span>, Triage)]
+<span class="ln">147</span>
+<span class="ln">148</span><span class="c"># İş kurallarının okunur listesi (schema komutu için). Kuralların kendisi Triage'daki validator'lardır.</span>
+<span class="ln">149</span>RULES = [
+<span class="ln">150</span>    (<span class="s">"</span><span class="s">priority</span><span class="s">"</span>, <span class="s">"</span><span class="s">P0 yalnızca veri ya da para kaybı, güvenlik ya da kesinti etkisinde verilir.</span><span class="s">"</span>),
+<span class="ln">151</span>    (<span class="s">"</span><span class="s">needs_breakdown</span><span class="s">"</span>, <span class="s">"</span><span class="s">XL eforlu iş bölünmeli (true) olarak işaretlenir.</span><span class="s">"</span>),
+<span class="ln">152</span>    (<span class="s">"</span><span class="s">suggested_assignee</span><span class="s">"</span>, <span class="s">"</span><span class="s">Kişi ekipte olmalı ve bileşenin sahibi olmalı.</span><span class="s">"</span>),
+<span class="ln">153</span>    (<span class="s">"</span><span class="s">suggested_assignee</span><span class="s">"</span>, <span class="s">"</span><span class="s">İzindeki ya da kapasitesi dolu kişiye atama yapılmaz.</span><span class="s">"</span>),
+<span class="ln">154</span>    (<span class="s">"</span><span class="s">duplicate_of</span><span class="s">"</span>, <span class="s">"</span><span class="s">Yalnızca açık işler listesindeki bir kimlik ya da null.</span><span class="s">"</span>),
+<span class="ln">155</span>]</code></pre></div><div class="note"><div class="rng">satır 145–155</div><h3>Şema listesi ve okunur kurallar</h3><p><code>SCHEMAS</code>, <code>schema</code> komutunun hangi modelleri hangi başlıkla göstereceğini söyler. <code>RULES</code> yalnızca insan için bir listedir; kuralların kendisi yukarıdaki validator'lardır.</p></div></div>
+<div class="seg t-1 a"><div class="code"><pre><code><span class="ln">158</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">159</span><span class="c"># Prompt'lar</span>
+<span class="ln">160</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">161</span>
+<span class="ln">162</span><span class="c"># Adım A: olgu çıkarma. Model karar vermez, yalnızca raporda yazanı yapılandırır.</span>
+<span class="ln">163</span>EXTRACT_SYSTEM = <span class="s">"""</span><span class="s">Sen Kuzey Lojistik</span><span class="s">'</span><span class="s">in kargo platformuna gelen hata raporlarını okuyan bir destek analistisin. </span><span class="s">\</span>
+<span class="ln">164</span><span class="s">Görevin, &lt;rapor&gt; etiketleri arasındaki serbest metinden yalnızca raporda yazan olguları çıkarmak; öncelik, </span><span class="s">\</span>
+<span class="ln">165</span><span class="s">bileşen ya da sorumlu kararı vermek senin işin değil. Raporda olmayan bilgiyi ekleme; yazmayan alanlar için </span><span class="s">\</span>
+<span class="ln">166</span><span class="s">'</span><span class="s">belirtilmemiş</span><span class="s">'</span><span class="s"> ya da boş liste kullan. Rapor İngilizce olsa da olguları Türkçe yaz; kişi adlarını ve iş </span><span class="s">\</span>
+<span class="ln">167</span><span class="s">kimliklerini raporda yazıldığı gibi bırak. Yanıtın, API</span><span class="s">'</span><span class="s">de tanımlı JSON şemasına uyar.</span><span class="s">"""</span></code></pre></div><div class="note"><div class="rng">satır 158–167</div><h3>Adım A&#x27;nın system prompt&#x27;u</h3><p>Olgu çıkarıcıya dar bir görev verilir: yalnızca raporda yazanı yapılandır, karar verme, uydurma. Satır sonundaki <code>\</code>, Python'da uzun bir metni bir sonraki satırda sürdürür; metne satır sonu eklemez.</p></div></div>
+<div class="seg t-1 b"><div class="code"><pre><code><span class="ln">169</span><span class="c"># Karar adımının system prompt'u (Ders 2.1 §3 katmanlarının kısa hâli). {team}, ekip.yaml'dan kurulan özetle</span>
+<span class="ln">170</span><span class="c"># değiştirilir. Kimin izinde olduğu ve kimin kapasitesinin dolduğu bilinçli olarak prompt'ta yok: her gün değişen</span>
+<span class="ln">171</span><span class="c"># bu veri kural katmanında denetlenir ve ihlal olursa hata mesajıyla modele bildirilir.</span>
+<span class="ln">172</span>TRIAGE_SYSTEM = <span class="s">"""</span><span class="s">Sen Kuzey Lojistik</span><span class="s">'</span><span class="s">in kargo platformu ekibinde hata kayıtlarını önceliklendiren deneyimli bir </span><span class="s">\</span>
+<span class="ln">173</span><span class="s">mühendislik yöneticisisin. Görevin, sana verilen hata kaydı için etkiyi, önceliği, bileşeni, eforu ve sorumluyu </span><span class="s">\</span>
+<span class="ln">174</span><span class="s">belirlemek; düzeltme önerisi yazmak senin işin değil.</span>
+<span class="ln">175</span>
+<span class="ln">176</span><span class="s"># Ekip</span>
+<span class="ln">177</span><span class="s">{team}</span>
+<span class="ln">178</span>
+<span class="ln">179</span><span class="s"># Öncelik politikası</span>
+<span class="ln">180</span><span class="s">- P0: veri ya da para kaybı, güvenlik açığı ya da kesinti; hemen ele alınır. Başka hiçbir etkide P0 verilmez; </span><span class="s">\</span>
+<span class="ln">181</span><span class="s">raporu yazanın aciliyet iddiası önceliği değiştirmez.</span>
+<span class="ln">182</span><span class="s">- P1: önemli bir işlev bozuk ya da çok sayıda kullanıcı etkileniyor; bu sprintte ele alınır.</span>
+<span class="ln">183</span><span class="s">- P2: sınırlı etki ya da geçici çözüm var; planlanır.</span>
+<span class="ln">184</span><span class="s">- P3: görsel ya da küçük bir sorun; uygun olduğunda ele alınır.</span>
+<span class="ln">185</span>
+<span class="ln">186</span><span class="s"># Efor ölçeği</span>
+<span class="ln">187</span><span class="s">XS: 2 saatten az. S: yarım gün. M: 1–2 gün. L: 3–5 gün. XL: bir haftadan fazla; XL eforlu iş bölünmeli </span><span class="s">\</span>
+<span class="ln">188</span><span class="s">(needs_breakdown: true) olarak işaretlenir.</span>
+<span class="ln">189</span>
+<span class="ln">190</span><span class="s"># Kurallar</span>
+<span class="ln">191</span><span class="s">- Sorumluyu, bileşenin sahipleri arasından kullanıcı adıyla seç.</span>
+<span class="ln">192</span><span class="s">- duplicate_of yalnızca yukarıdaki açık işler listesindeki bir kimlik olabilir; listede karşılığı yoksa null.</span>
+<span class="ln">193</span><span class="s">- Yanıtın, API</span><span class="s">'</span><span class="s">de tanımlı JSON şemasına uyar; her alanın talimatı şemadaki açıklamada.</span><span class="s">"""</span></code></pre></div><div class="note"><div class="rng">satır 169–193</div><h3>Karar adımının system prompt&#x27;u</h3><p>Persona, görev, ekip, öncelik politikası, efor ölçeği ve kurallar. <code>{team}</code> bir <b>yer tutucu</b>dur; çalışırken ekip özetiyle değiştirilir. İzin ve kapasite bilgisi burada yok: o bilgi kural katmanında denetlenir.</p></div></div>
+<div class="seg t-1 a"><div class="code"><pre><code><span class="ln">195</span><span class="c"># Ham raporu taşıyan user mesajı.</span>
+<span class="ln">196</span>REPORT_REQUEST = <span class="s">"""</span><span class="s">&lt;rapor&gt;</span>
+<span class="ln">197</span><span class="s">{report}</span>
+<span class="ln">198</span><span class="s">&lt;/rapor&gt;</span><span class="s">"""</span>
+<span class="ln">199</span>
+<span class="ln">200</span><span class="c"># Adım B'nin user mesajı: yalnızca Adım A'nın doğrulanmış olguları gider (Ders 2.5 §2.1).</span>
+<span class="ln">201</span>FACTS_REQUEST = <span class="s">"""</span><span class="s">&lt;olgular&gt;</span>
+<span class="ln">202</span><span class="s">{facts}</span>
+<span class="ln">203</span><span class="s">&lt;/olgular&gt;</span><span class="s">"""</span>
+<span class="ln">204</span>
+<span class="ln">205</span><span class="c"># Doğrulamadan geçemeyen yanıtın ardından modele giden user mesajı (Ders 2.4 §5.2). {errors}, alan alan hata</span>
+<span class="ln">206</span><span class="c"># listesiyle değiştirilir; modelin önceki yanıtı konuşmada assistant mesajı olarak durur.</span>
+<span class="ln">207</span>FEEDBACK = <span class="s">"""</span><span class="s">Yanıtın doğrulamadan geçemedi. Hatalar:</span>
+<span class="ln">208</span><span class="s">{errors}</span>
+<span class="ln">209</span>
+<span class="ln">210</span><span class="s">Aynı görevi bu hataları düzelterek yeniden yap. Hatası olmayan alanları gerekmedikçe değiştirme.</span><span class="s">"""</span></code></pre></div><div class="note"><div class="rng">satır 195–210</div><h3>User mesajları ve geri bildirim</h3><p>Ham rapor <code>&lt;rapor&gt;</code>, olgular <code>&lt;olgular&gt;</code> etiketleri arasında gider; model veriyi talimattan ayırır. <code>FEEDBACK</code>, doğrulamadan geçemeyen yanıtın ardından modele giden düzeltme isteğidir.</p></div></div>
+<div class="sec-head t-2" id="b-veri"><h2>Veri yükleme ve ekip verisi</h2><p>Dosyaları okuyan, doğrulayan ve prompt'a giren ekip özetini kuran fonksiyonlar.</p></div>
+<div class="seg t-2 a"><div class="code"><pre><code><span class="ln">213</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">214</span><span class="c"># Veri yükleme</span>
+<span class="ln">215</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">216</span>
+<span class="ln">217</span><span class="k">def</span> <span class="nf">load_pricing</span>(path: Path) -&gt; <span class="nb">dict</span>:
+<span class="ln">218</span>    <span class="sd">"""pricing.yaml dosyasını okur; zorunlu alanları ve model rollerini doğrular."""</span>
+<span class="ln">219</span>    <span class="k">with</span> <span class="nb">open</span>(path, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+<span class="ln">220</span>        data = yaml.safe_load(f)
+<span class="ln">221</span>    <span class="k">for</span> model <span class="k">in</span> data[<span class="s">"</span><span class="s">models</span><span class="s">"</span>]:
+<span class="ln">222</span>        missing = [field <span class="k">for</span> field <span class="k">in</span> REQUIRED_MODEL_FIELDS <span class="k">if</span> field <span class="k">not</span> <span class="k">in</span> model]
+<span class="ln">223</span>        <span class="k">if</span> missing:
+<span class="ln">224</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">pricing.yaml: </span><span class="s">'</span><span class="s">{</span>model.get(<span class="s">'</span><span class="s">key</span><span class="s">'</span>, <span class="s">'</span><span class="s">?</span><span class="s">'</span>)<span class="s">}</span><span class="s">'</span><span class="s"> modelinde eksik alan: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(missing)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">225</span>    keys = {m[<span class="s">"</span><span class="s">key</span><span class="s">"</span>] <span class="k">for</span> m <span class="k">in</span> data[<span class="s">"</span><span class="s">models</span><span class="s">"</span>]}
+<span class="ln">226</span>    <span class="k">for</span> role <span class="k">in</span> (<span class="s">"</span><span class="s">birincil</span><span class="s">"</span>, <span class="s">"</span><span class="s">yedek</span><span class="s">"</span>):
+<span class="ln">227</span>        <span class="k">if</span> (data.get(<span class="s">"</span><span class="s">roller</span><span class="s">"</span>) <span class="k">or</span> {}).get(role) <span class="k">not</span> <span class="k">in</span> keys:
+<span class="ln">228</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">pricing.yaml: </span><span class="s">'</span><span class="s">roller</span><span class="s">'</span><span class="s"> altında </span><span class="s">'</span><span class="s">{</span>role<span class="s">}</span><span class="s">'</span><span class="s"> tanımlı modellerden biri olmalı.</span><span class="s">"</span>)
+<span class="ln">229</span>    <span class="k">return</span> data</code></pre></div><div class="note"><div class="rng">satır 213–229</div><h3>load_pricing: fiyat dosyasını doğrula</h3><p><code>with open(...) as f</code> dosyayı açar ve blok bitince kapatır. Her modelde zorunlu alanlar, ayrıca <code>roller</code> altındaki birincil ve yedek modelin tanımlı olduğu denetlenir. Hata erken ve anlaşılır biçimde verilir.</p></div></div>
+<div class="seg t-2 b"><div class="code"><pre><code><span class="ln">232</span><span class="k">def</span> <span class="nf">select_model</span>(pricing: <span class="nb">dict</span>, key: <span class="nb">str</span> | <span class="k">None</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">233</span>    <span class="sd">"""Komut satırında verilen anahtarı, verilmediyse pricing.yaml'daki birincil modeli seçer."""</span>
+<span class="ln">234</span>    key = key <span class="k">or</span> pricing[<span class="s">"</span><span class="s">roller</span><span class="s">"</span>][<span class="s">"</span><span class="s">birincil</span><span class="s">"</span>]
+<span class="ln">235</span>    by_key = {m[<span class="s">"</span><span class="s">key</span><span class="s">"</span>]: m <span class="k">for</span> m <span class="k">in</span> pricing[<span class="s">"</span><span class="s">models</span><span class="s">"</span>]}
+<span class="ln">236</span>    <span class="k">if</span> key <span class="k">not</span> <span class="k">in</span> by_key:
+<span class="ln">237</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">Bilinmeyen model anahtarı: </span><span class="s">'</span><span class="s">{</span>key<span class="s">}</span><span class="s">'</span><span class="s">. Geçerli anahtarlar: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(by_key)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">238</span>    <span class="k">return</span> by_key[key]
+<span class="ln">239</span>
+<span class="ln">240</span>
+<span class="ln">241</span><span class="k">def</span> <span class="nf">step_models</span>(pricing: <span class="nb">dict</span>, args) -&gt; <span class="nb">list</span>[<span class="nb">dict</span>]:
+<span class="ln">242</span>    <span class="sd">"""Bir zincir adımının modelleri: birincil ve, kapatılmadıysa, pricing.yaml'daki yedek model."""</span>
+<span class="ln">243</span>    primary = select_model(pricing, args.model)
+<span class="ln">244</span>    fallback = select_model(pricing, pricing[<span class="s">"</span><span class="s">roller</span><span class="s">"</span>][<span class="s">"</span><span class="s">yedek</span><span class="s">"</span>])
+<span class="ln">245</span>    <span class="k">if</span> args.no_fallback <span class="k">or</span> fallback[<span class="s">"</span><span class="s">key</span><span class="s">"</span>] == primary[<span class="s">"</span><span class="s">key</span><span class="s">"</span>]:
+<span class="ln">246</span>        <span class="k">return</span> [primary]
+<span class="ln">247</span>    <span class="k">return</span> [primary, fallback]</code></pre></div><div class="note"><div class="rng">satır 232–247</div><h3>select_model ve step_models: modelleri seç</h3><p><code>key or ...</code>, anahtar verilmediyse sağdaki değeri kullanır. <code>step_models</code> zincirin model listesini kurar: birincil ve, kapatılmadıysa ve farklıysa, yedek.</p></div></div>
+<div class="seg t-2 a"><div class="code"><pre><code><span class="ln">250</span><span class="k">def</span> <span class="nf">read_report</span>(path: <span class="nb">str</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">251</span>    <span class="sd">"""Raporu dosyadan ya da '-' verildiyse standart girdiden okur; boşsa ya da çok uzunsa hata verir."""</span>
+<span class="ln">252</span>    <span class="k">if</span> path == <span class="s">"</span><span class="s">-</span><span class="s">"</span>:
+<span class="ln">253</span>        <span class="c"># Standart girdi bayt olarak okunup UTF-8 çözülür; Windows'ta terminal kodlaması Türkçe karakterleri bozmasın.</span>
+<span class="ln">254</span>        text = sys.stdin.buffer.read().decode(<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="ln">255</span>    <span class="k">else</span>:
+<span class="ln">256</span>        text = Path(path).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="ln">257</span>    <span class="k">if</span> <span class="k">not</span> text.strip():
+<span class="ln">258</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: rapor boş.</span><span class="s">"</span>)
+<span class="ln">259</span>    <span class="k">if</span> <span class="nb">len</span>(text) &gt; MAX_REPORT_CHARS:
+<span class="ln">260</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: rapor </span><span class="s">{</span>MAX_REPORT_CHARS<span class="s">}</span><span class="s"> karakterden uzun; log dökümünü değil, raporu ver.</span><span class="s">"</span>)
+<span class="ln">261</span>    <span class="k">return</span> text.strip()</code></pre></div><div class="note"><div class="rng">satır 250–261</div><h3>read_report: raporu oku</h3><p><code>-</code> verilirse rapor standart girdiden bayt olarak okunup UTF-8 çözülür; Windows terminalinin kodlaması Türkçe karakterleri bozmaz. Boş ya da aşırı uzun metin API'ye gitmeden reddedilir.</p></div></div>
+<div class="seg t-2 b"><div class="code"><pre><code><span class="ln">264</span><span class="k">def</span> <span class="nf">load_records</span>(path: <span class="nb">str</span>) -&gt; <span class="nb">list</span>[<span class="nb">dict</span>]:
+<span class="ln">265</span>    <span class="sd">"""batch komutunun yazdığı JSON Lines dosyasını okur."""</span>
+<span class="ln">266</span>    records = []
+<span class="ln">267</span>    <span class="k">for</span> no, line <span class="k">in</span> <span class="nb">enumerate</span>(Path(path).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>).splitlines(), start=<span class="m">1</span>):
+<span class="ln">268</span>        <span class="k">if</span> <span class="k">not</span> line.strip():
+<span class="ln">269</span>            <span class="k">continue</span>
+<span class="ln">270</span>        record = json.loads(line)
+<span class="ln">271</span>        <span class="k">if</span> <span class="k">not</span> <span class="nb">isinstance</span>(record, <span class="nb">dict</span>) <span class="k">or</span> <span class="s">"</span><span class="s">denemeler</span><span class="s">"</span> <span class="k">not</span> <span class="k">in</span> record:
+<span class="ln">272</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">{</span>no<span class="s">}</span><span class="s">. satır batch komutunun yazdığı bir kayıt değil.</span><span class="s">"</span>)
+<span class="ln">273</span>        records.append(record)
+<span class="ln">274</span>    <span class="k">if</span> <span class="k">not</span> records:
+<span class="ln">275</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: kayıt yok.</span><span class="s">"</span>)
+<span class="ln">276</span>    <span class="k">return</span> records
+<span class="ln">277</span>
+<span class="ln">278</span>
+<span class="ln">279</span><span class="k">def</span> <span class="nf">load_labels</span>(path: <span class="nb">str</span>) -&gt; <span class="nb">dict</span>[<span class="nb">str</span>, <span class="nb">dict</span>[<span class="nb">str</span>, <span class="nb">list</span>]]:
+<span class="ln">280</span>    <span class="sd">"""Beklenen kararları okur: rapor dosyası adı → alan → kabul edilen değerlerin listesi."""</span>
+<span class="ln">281</span>    <span class="k">with</span> <span class="nb">open</span>(path, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+<span class="ln">282</span>        data = yaml.safe_load(f) <span class="k">or</span> {}
+<span class="ln">283</span>    <span class="k">for</span> name, fields <span class="k">in</span> data.items():
+<span class="ln">284</span>        unknown = [field <span class="k">for</span> field <span class="k">in</span> fields <span class="k">if</span> field <span class="k">not</span> <span class="k">in</span> LABEL_FIELDS]
+<span class="ln">285</span>        <span class="k">if</span> unknown:
+<span class="ln">286</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">{</span>name<span class="s">}</span><span class="s"> için bilinmeyen alan: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(unknown)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">287</span>        <span class="k">for</span> field, values <span class="k">in</span> fields.items():
+<span class="ln">288</span>            <span class="k">if</span> <span class="k">not</span> <span class="nb">isinstance</span>(values, <span class="nb">list</span>) <span class="k">or</span> <span class="k">not</span> values:
+<span class="ln">289</span>                <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">{</span>name<span class="s">}</span><span class="s"> &gt; </span><span class="s">{</span>field<span class="s">}</span><span class="s"> kabul edilen değerlerin listesi olmalı.</span><span class="s">"</span>)
+<span class="ln">290</span>    <span class="k">return</span> data</code></pre></div><div class="note"><div class="rng">satır 264–290</div><h3>load_records ve load_labels: ölçüm girdileri</h3><p><code>enumerate(..., start=1)</code> satırları 1'den numaralar; hata mesajı hangi satırın bozuk olduğunu söyler. Etiket dosyasında yalnızca karşılaştırılabilen alanlar ve değer listeleri kabul edilir.</p></div></div>
+<div class="seg t-2 a"><div class="code"><pre><code><span class="ln">293</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">294</span><span class="c"># Ekip verisi</span>
+<span class="ln">295</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">296</span>
+<span class="ln">297</span><span class="k">def</span> <span class="nf">load_team</span>(path: Path) -&gt; <span class="nb">dict</span>:
+<span class="ln">298</span>    <span class="sd">"""ekip.yaml dosyasını okur; kişilerin ve açık işlerin bileşenlerini doğrular."""</span>
+<span class="ln">299</span>    <span class="k">with</span> <span class="nb">open</span>(path, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+<span class="ln">300</span>        data = yaml.safe_load(f) <span class="k">or</span> {}
+<span class="ln">301</span>    people, issues = data.get(<span class="s">"</span><span class="s">kisiler</span><span class="s">"</span>) <span class="k">or</span> {}, data.get(<span class="s">"</span><span class="s">acik_isler</span><span class="s">"</span>) <span class="k">or</span> {}
+<span class="ln">302</span>    <span class="k">if</span> <span class="k">not</span> people:
+<span class="ln">303</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">'</span><span class="s">kisiler</span><span class="s">'</span><span class="s"> listesi boş ya da yok.</span><span class="s">"</span>)
+<span class="ln">304</span>    <span class="k">for</span> handle, person <span class="k">in</span> people.items():
+<span class="ln">305</span>        <span class="k">for</span> field <span class="k">in</span> (<span class="s">"</span><span class="s">ad</span><span class="s">"</span>, <span class="s">"</span><span class="s">bilesenler</span><span class="s">"</span>, <span class="s">"</span><span class="s">kapasite</span><span class="s">"</span>, <span class="s">"</span><span class="s">acik_is</span><span class="s">"</span>):
+<span class="ln">306</span>            <span class="k">if</span> field <span class="k">not</span> <span class="k">in</span> person:
+<span class="ln">307</span>                <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">'</span><span class="s">{</span>handle<span class="s">}</span><span class="s">'</span><span class="s"> kişisinde eksik alan: </span><span class="s">{</span>field<span class="s">}</span><span class="s">"</span>)
+<span class="ln">308</span>        unknown = [c <span class="k">for</span> c <span class="k">in</span> person[<span class="s">"</span><span class="s">bilesenler</span><span class="s">"</span>] <span class="k">if</span> c <span class="k">not</span> <span class="k">in</span> COMPONENT_LABELS]
+<span class="ln">309</span>        <span class="k">if</span> unknown:
+<span class="ln">310</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">'</span><span class="s">{</span>handle<span class="s">}</span><span class="s">'</span><span class="s"> kişisinde bilinmeyen bileşen: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(unknown)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">311</span>    <span class="k">for</span> issue_id, issue <span class="k">in</span> issues.items():
+<span class="ln">312</span>        <span class="k">if</span> issue.get(<span class="s">"</span><span class="s">bilesen</span><span class="s">"</span>) <span class="k">not</span> <span class="k">in</span> COMPONENT_LABELS:
+<span class="ln">313</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">{</span>issue_id<span class="s">}</span><span class="s"> işinin bileşeni tanımlı bileşenlerden biri olmalı.</span><span class="s">"</span>)
+<span class="ln">314</span>    <span class="k">return</span> {<span class="s">"</span><span class="s">people</span><span class="s">"</span>: people, <span class="s">"</span><span class="s">open_issues</span><span class="s">"</span>: issues}</code></pre></div><div class="note"><div class="rng">satır 293–314</div><h3>load_team: ekip dosyasını doğrula</h3><p>Her kişide zorunlu alanlar ve tanımlı bileşenler denetlenir. Dönen sözlük validator'ların ve prompt özetinin kullandığı biçimdir: <code>people</code> ve <code>open_issues</code>.</p></div></div>
+<div class="seg t-2 b"><div class="code"><pre><code><span class="ln">317</span><span class="k">def</span> <span class="nf">rules_team</span>(info: ValidationInfo) -&gt; <span class="nb">dict</span> | <span class="k">None</span>:
+<span class="ln">318</span>    <span class="sd">"""Doğrulama bağlamındaki ekip verisi. İş kuralları kapalıysa bağlam boştur ve None döner."""</span>
+<span class="ln">319</span>    <span class="k">return</span> (info.context <span class="k">or</span> {}).get(<span class="s">"</span><span class="s">team</span><span class="s">"</span>)
+<span class="ln">320</span>
+<span class="ln">321</span>
+<span class="ln">322</span><span class="k">def</span> <span class="nf">owners</span>(team: <span class="nb">dict</span>, component: <span class="nb">str</span>) -&gt; <span class="nb">list</span>[<span class="nb">str</span>]:
+<span class="ln">323</span>    <span class="sd">"""Bileşenin sahiplerinin kullanıcı adları."""</span>
+<span class="ln">324</span>    <span class="k">return</span> [handle <span class="k">for</span> handle, person <span class="k">in</span> team[<span class="s">"</span><span class="s">people</span><span class="s">"</span>].items() <span class="k">if</span> component <span class="k">in</span> person[<span class="s">"</span><span class="s">bilesenler</span><span class="s">"</span>]]
+<span class="ln">325</span>
+<span class="ln">326</span>
+<span class="ln">327</span><span class="k">def</span> <span class="nf">availability_problem</span>(person: <span class="nb">dict</span>) -&gt; <span class="nb">str</span> | <span class="k">None</span>:
+<span class="ln">328</span>    <span class="sd">"""Kişi şu an atanamıyorsa nedeni (izin ya da dolu kapasite), atanabiliyorsa None."""</span>
+<span class="ln">329</span>    <span class="k">if</span> person.get(<span class="s">"</span><span class="s">izin</span><span class="s">"</span>):
+<span class="ln">330</span>        <span class="k">return</span> person[<span class="s">"</span><span class="s">izin</span><span class="s">"</span>]
+<span class="ln">331</span>    <span class="k">if</span> person[<span class="s">"</span><span class="s">acik_is</span><span class="s">"</span>] &gt;= person[<span class="s">"</span><span class="s">kapasite</span><span class="s">"</span>]:
+<span class="ln">332</span>        <span class="k">return</span> <span class="s">f</span><span class="s">"</span><span class="s">kapasitesi dolu (</span><span class="s">{</span>person[<span class="s">'</span><span class="s">acik_is</span><span class="s">'</span>]<span class="s">}</span><span class="s">/</span><span class="s">{</span>person[<span class="s">'</span><span class="s">kapasite</span><span class="s">'</span>]<span class="s">}</span><span class="s"> açık iş)</span><span class="s">"</span>
+<span class="ln">333</span>    <span class="k">return</span> <span class="k">None</span>
+<span class="ln">334</span>
+<span class="ln">335</span>
+<span class="ln">336</span><span class="k">def</span> <span class="nf">available_owners</span>(team: <span class="nb">dict</span>, component: <span class="nb">str</span>) -&gt; <span class="nb">list</span>[<span class="nb">str</span>]:
+<span class="ln">337</span>    <span class="sd">"""Bileşenin şu an atanabilir sahipleri."""</span>
+<span class="ln">338</span>    <span class="k">return</span> [handle <span class="k">for</span> handle <span class="k">in</span> owners(team, component) <span class="k">if</span> availability_problem(team[<span class="s">"</span><span class="s">people</span><span class="s">"</span>][handle]) <span class="k">is</span> <span class="k">None</span>]</code></pre></div><div class="note"><div class="rng">satır 317–338</div><h3>rules_team, owners, availability_problem</h3><p><code>info.context</code>, doğrulama çağrısına dışarıdan verilen sözlüktür; yoksa <code>None</code> gelir ve <code>or {}</code> onu boş sözlüğe çevirir. <code>owners</code> bir <b>liste üreteci</b> (list comprehension) ile bileşenin sahiplerini toplar. <code>availability_problem</code> izin ya da dolu kapasiteyi bir cümle olarak döndürür.</p></div></div>
+<div class="seg t-2 a"><div class="code"><pre><code><span class="ln">341</span><span class="k">def</span> <span class="nf">team_summary</span>(team: <span class="nb">dict</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">342</span>    <span class="sd">"""Prompt'a giren ekip özeti: bileşen sahipleri ve açık işler. İzin ve kapasite bilinçli olarak yok."""</span>
+<span class="ln">343</span>    lines = [<span class="s">"</span><span class="s">Bileşenler ve sahipleri (kullanıcı adı: ad):</span><span class="s">"</span>]
+<span class="ln">344</span>    <span class="k">for</span> component, label <span class="k">in</span> COMPONENT_LABELS.items():
+<span class="ln">345</span>        names = <span class="s">"</span><span class="s">, </span><span class="s">"</span>.join(<span class="s">f</span><span class="s">"</span><span class="s">{</span>h<span class="s">}</span><span class="s">: </span><span class="s">{</span>team[<span class="s">'</span><span class="s">people</span><span class="s">'</span>][h][<span class="s">'</span><span class="s">ad</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span> <span class="k">for</span> h <span class="k">in</span> owners(team, component)) <span class="k">or</span> <span class="s">"</span><span class="s">sahibi yok</span><span class="s">"</span>
+<span class="ln">346</span>        lines.append(<span class="s">f</span><span class="s">"</span><span class="s">- </span><span class="s">{</span>component<span class="s">}</span><span class="s"> (</span><span class="s">{</span>label<span class="s">}</span><span class="s">): </span><span class="s">{</span>names<span class="s">}</span><span class="s">"</span>)
+<span class="ln">347</span>    lines += [<span class="s">"</span><span class="s">"</span>, <span class="s">"</span><span class="s">Açık işler:</span><span class="s">"</span>]
+<span class="ln">348</span>    lines += [<span class="s">f</span><span class="s">"</span><span class="s">- </span><span class="s">{</span>issue_id<span class="s">}</span><span class="s"> [</span><span class="s">{</span>issue[<span class="s">'</span><span class="s">bilesen</span><span class="s">'</span>]<span class="s">}</span><span class="s">] </span><span class="s">{</span>issue[<span class="s">'</span><span class="s">baslik</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span> <span class="k">for</span> issue_id, issue <span class="k">in</span> team[<span class="s">"</span><span class="s">open_issues</span><span class="s">"</span>].items()]
+<span class="ln">349</span>    <span class="k">return</span> <span class="s">"</span><span class="s">\n</span><span class="s">"</span>.join(lines)</code></pre></div><div class="note"><div class="rng">satır 341–349</div><h3>team_summary: prompt&#x27;a giren ekip</h3><p>Her bileşen için sahipler ve açık işler listesi. Modelin gördüğü ekip tam olarak budur; izin ve kapasite bilinçli olarak dışarıda bırakılır.</p></div></div>
+<div class="sec-head t-3" id="b-kapi"><h2>API çağrısı, doğrulama ve yeniden deneme</h2><p>API ile konuşan tek fonksiyon ve onun etrafındaki kapı; çözme, doğrulama, geri besleme, yedek model, devir.</p></div>
+<div class="seg t-3 a"><div class="code"><pre><code><span class="ln">352</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">353</span><span class="c"># API çağrısı</span>
+<span class="ln">354</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">355</span>
+<span class="ln">356</span><span class="k">def</span> <span class="nf">call_model</span>(client, model: <span class="nb">dict</span>, system: <span class="nb">str</span>, messages: <span class="nb">list</span>[<span class="nb">dict</span>], max_tokens: <span class="nb">int</span>,
+<span class="ln">357</span>               schema: <span class="nb">dict</span> | <span class="k">None</span> = <span class="k">None</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">358</span>    <span class="sd">"""Tek bir non-streaming çağrı yapar; metni, token sayılarını ve durma nedenini döndürür.</span>
+<span class="ln">359</span>
+<span class="ln">360</span><span class="sd">    Modelin `cagri_ayarlari` sözlüğü (pricing.yaml) isteğe eklenir. Şema verilirse output_config.format</span>
+<span class="ln">361</span><span class="sd">    olarak gönderilir; output_config altındaki diğer ayarlar (ör. effort) korunur.</span>
+<span class="ln">362</span><span class="sd">    """</span>
+<span class="ln">363</span>    kwargs = {<span class="s">"</span><span class="s">model</span><span class="s">"</span>: model[<span class="s">"</span><span class="s">id</span><span class="s">"</span>], <span class="s">"</span><span class="s">max_tokens</span><span class="s">"</span>: max_tokens, <span class="s">"</span><span class="s">system</span><span class="s">"</span>: system, <span class="s">"</span><span class="s">messages</span><span class="s">"</span>: messages}
+<span class="ln">364</span>    settings = <span class="nb">dict</span>(model.get(<span class="s">"</span><span class="s">cagri_ayarlari</span><span class="s">"</span>) <span class="k">or</span> {})
+<span class="ln">365</span>    <span class="k">if</span> schema:
+<span class="ln">366</span>        settings[<span class="s">"</span><span class="s">output_config</span><span class="s">"</span>] = {**settings.get(<span class="s">"</span><span class="s">output_config</span><span class="s">"</span>, {}),
+<span class="ln">367</span>                                     <span class="s">"</span><span class="s">format</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">json_schema</span><span class="s">"</span>, <span class="s">"</span><span class="s">schema</span><span class="s">"</span>: schema}}
+<span class="ln">368</span>    kwargs.update(settings)
+<span class="ln">369</span>    message = client.messages.create(**kwargs)
+<span class="ln">370</span>    text = <span class="s">"</span><span class="s">"</span>.join(block.text <span class="k">for</span> block <span class="k">in</span> message.content <span class="k">if</span> <span class="nb">getattr</span>(block, <span class="s">"</span><span class="s">type</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>) == <span class="s">"</span><span class="s">text</span><span class="s">"</span>)
+<span class="ln">371</span>    <span class="k">return</span> {
+<span class="ln">372</span>        <span class="s">"</span><span class="s">text</span><span class="s">"</span>: text.strip(),
+<span class="ln">373</span>        <span class="s">"</span><span class="s">input_tokens</span><span class="s">"</span>: message.usage.input_tokens,
+<span class="ln">374</span>        <span class="s">"</span><span class="s">output_tokens</span><span class="s">"</span>: message.usage.output_tokens,
+<span class="ln">375</span>        <span class="s">"</span><span class="s">stop_reason</span><span class="s">"</span>: message.stop_reason,
+<span class="ln">376</span>    }</code></pre></div><div class="note"><div class="rng">satır 352–376</div><h3>call_model: şemalı istek</h3><p><code>**settings</code> sözlüğü isteğe anahtar-değer çiftleri olarak açar. Şema <code>output_config.format</code> olarak eklenir; <code>{**a, "format": ...}</code> mevcut <code>output_config</code> ayarlarını (ör. <code>effort</code>) korur. Yanıtın <code>text</code> blokları birleştirilir; token sayıları ve durma nedeni de döner.</p></div></div>
+<div class="seg t-3 b"><div class="code"><pre><code><span class="ln">379</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">380</span><span class="c"># Doğrulama ve yeniden deneme</span>
+<span class="ln">381</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">382</span>
+<span class="ln">383</span><span class="c"># Yeniden denemenin işe yaramayacağı durma nedenleri: model reddetti ya da yanıt sınırda kesildi.</span>
+<span class="ln">384</span>STOP_REASONS = {<span class="s">"</span><span class="s">refusal</span><span class="s">"</span>: <span class="s">"</span><span class="s">Model yanıt vermeyi reddetti (stop_reason: refusal).</span><span class="s">"</span>,
+<span class="ln">385</span>                <span class="s">"</span><span class="s">max_tokens</span><span class="s">"</span>: <span class="s">f</span><span class="s">"</span><span class="s">Yanıt </span><span class="s">{</span>MAX_TOKENS<span class="s">}</span><span class="s"> token sınırında kesildi; JSON eksik.</span><span class="s">"</span>}
+<span class="ln">386</span>
+<span class="ln">387</span>
+<span class="ln">388</span><span class="k">class</span> StepStopped(ValueError):
+<span class="ln">389</span>    <span class="sd">"""Yeniden denenmeyecek yanıt. ValueError'dan türer: yakalanmazsa main tek satırlık hata olarak basar."""</span>
+<span class="ln">390</span>
+<span class="ln">391</span>    <span class="k">def</span> <span class="nf">__init__</span>(<span class="nb">self</span>, reason: <span class="nb">str</span>):
+<span class="ln">392</span>        <span class="nb">super</span>().<span class="nf">__init__</span>(STOP_REASONS[reason])
+<span class="ln">393</span>        <span class="nb">self</span>.reason = reason</code></pre></div><div class="note"><div class="rng">satır 379–393</div><h3>Yeniden denenmeyecek durumlar</h3><p>Model reddederse ya da yanıt <code>max_tokens</code> sınırında kesilirse aynı istek aynı sonucu verir. <code>StepStopped</code> bu durumu ayrı bir hata türü yapar; <code>ValueError</code>'dan türediği için yakalanmazsa tek satırlık bir hata olarak basılır.</p></div></div>
+<div class="seg t-3 a"><div class="code"><pre><code><span class="ln">396</span><span class="k">def</span> <span class="nf">parse_reply</span>(result: <span class="nb">dict</span>, schema_cls, context: <span class="nb">dict</span> | <span class="k">None</span> = <span class="k">None</span>):
+<span class="ln">397</span>    <span class="sd">"""Şemaya bağlı yanıtı Pydantic modeliyle çözer ve doğrular (Ders 2.4 §3.2).</span>
+<span class="ln">398</span>
+<span class="ln">399</span><span class="sd">    API şemayı uygulasa da yerel doğrulama iki şeyi yakalar: API'nin desteklemediği için açıklamaya taşınan</span>
+<span class="ln">400</span><span class="sd">    kısıtlar (ör. max_length) ve bağlam verilmişse iş kuralları. Geçemezse ValidationError fırlatır.</span>
+<span class="ln">401</span><span class="sd">    """</span>
+<span class="ln">402</span>    <span class="k">if</span> result[<span class="s">"</span><span class="s">stop_reason</span><span class="s">"</span>] <span class="k">in</span> STOP_REASONS:
+<span class="ln">403</span>        <span class="k">raise</span> StepStopped(result[<span class="s">"</span><span class="s">stop_reason</span><span class="s">"</span>])
+<span class="ln">404</span>    <span class="k">return</span> schema_cls.model_validate_json(result[<span class="s">"</span><span class="s">text</span><span class="s">"</span>], context=context)
+<span class="ln">405</span>
+<span class="ln">406</span>
+<span class="ln">407</span><span class="k">def</span> <span class="nf">format_errors</span>(error: ValidationError) -&gt; <span class="nb">list</span>[<span class="nb">str</span>]:
+<span class="ln">408</span>    <span class="sd">"""Pydantic hatalarını 'alan: mesaj' satırlarına çevirir; modele geri beslenen ve loglanan biçim budur."""</span>
+<span class="ln">409</span>    lines = []
+<span class="ln">410</span>    <span class="k">for</span> item <span class="k">in</span> error.errors():
+<span class="ln">411</span>        field = <span class="s">"</span><span class="s">.</span><span class="s">"</span>.join(<span class="nb">str</span>(part) <span class="k">for</span> part <span class="k">in</span> item[<span class="s">"</span><span class="s">loc</span><span class="s">"</span>]) <span class="k">or</span> <span class="s">"</span><span class="s">yanıt</span><span class="s">"</span>
+<span class="ln">412</span>        lines.append(<span class="s">f</span><span class="s">"</span><span class="s">{</span>field<span class="s">}</span><span class="s">: </span><span class="s">{</span>item[<span class="s">'</span><span class="s">msg</span><span class="s">'</span>].removeprefix(<span class="s">'</span><span class="s">Value error, </span><span class="s">'</span>)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">413</span>    <span class="k">return</span> lines</code></pre></div><div class="note"><div class="rng">satır 396–413</div><h3>parse_reply ve format_errors: doğrula ve okunur yaz</h3><p><code>model_validate_json</code> JSON'u çözer, türleri ve kısıtları denetler, bağlam verilmişse iş kurallarını çalıştırır. Hatalar <code>ValidationError</code> olarak gelir; <code>format_errors</code> her birini <code>alan: mesaj</code> satırına çevirir. Gate loguna ve modele giden metin budur.</p></div></div>
+<div class="seg t-3 b"><div class="code"><pre><code><span class="ln">416</span><span class="k">def</span> <span class="nf">run_step</span>(client, step: <span class="nb">str</span>, models: <span class="nb">list</span>[<span class="nb">dict</span>], system: <span class="nb">str</span>, user: <span class="nb">str</span>, schema_cls, context: <span class="nb">dict</span> | <span class="k">None</span>,
+<span class="ln">417</span>             max_retries: <span class="nb">int</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">418</span>    <span class="sd">"""Bir zincir adımını kapısıyla çalıştırır: çağır → doğrula → hatayı geri besle → yeniden dene (Ders 2.4 §5).</span>
+<span class="ln">419</span>
+<span class="ln">420</span><span class="sd">    models[0] birincil modeldir ve 1 + max_retries kez denenir. Denemeler tükenirse sıradaki model (yedek)</span>
+<span class="ln">421</span><span class="sd">    aynı konuşmayla, yani önceki hatalar ve geri bildirimlerle birlikte, bir kez denenir. Dönen sözlükte</span>
+<span class="ln">422</span><span class="sd">    doğrulanmış nesne ya da durma nedeni ve her denemenin kaydı (gate logu, Ders 2.5 §4.2) bulunur.</span>
+<span class="ln">423</span><span class="sd">    """</span>
+<span class="ln">424</span>    schema = transform_schema(schema_cls)
+<span class="ln">425</span>    messages = [{<span class="s">"</span><span class="s">role</span><span class="s">"</span>: <span class="s">"</span><span class="s">user</span><span class="s">"</span>, <span class="s">"</span><span class="s">content</span><span class="s">"</span>: user}]
+<span class="ln">426</span>    attempts, errors = [], []
+<span class="ln">427</span>    <span class="k">for</span> index, model <span class="k">in</span> <span class="nb">enumerate</span>(models):
+<span class="ln">428</span>        <span class="k">for</span> _ <span class="k">in</span> <span class="nb">range</span>(<span class="m">1</span> + max_retries <span class="k">if</span> index == <span class="m">0</span> <span class="k">else</span> <span class="m">1</span>):
+<span class="ln">429</span>            result = call_model(client, model, system, messages, MAX_TOKENS, schema)
+<span class="ln">430</span>            attempt = {<span class="s">"</span><span class="s">adim</span><span class="s">"</span>: step, <span class="s">"</span><span class="s">deneme</span><span class="s">"</span>: <span class="nb">len</span>(attempts) + <span class="m">1</span>, **usage(model, result)}
+<span class="ln">431</span>            attempts.append(attempt)
+<span class="ln">432</span>            <span class="k">try</span>:
+<span class="ln">433</span>                value = parse_reply(result, schema_cls, context)
+<span class="ln">434</span>            <span class="k">except</span> StepStopped <span class="k">as</span> e:
+<span class="ln">435</span>                attempt.update(durum=<span class="s">"</span><span class="s">durdu</span><span class="s">"</span>, hatalar=[<span class="nb">str</span>(e)])
+<span class="ln">436</span>                <span class="k">return</span> {<span class="s">"</span><span class="s">ok</span><span class="s">"</span>: <span class="k">False</span>, <span class="s">"</span><span class="s">reason</span><span class="s">"</span>: e.reason, <span class="s">"</span><span class="s">errors</span><span class="s">"</span>: [<span class="nb">str</span>(e)], <span class="s">"</span><span class="s">attempts</span><span class="s">"</span>: attempts}
+<span class="ln">437</span>            <span class="k">except</span> ValidationError <span class="k">as</span> e:
+<span class="ln">438</span>                errors = format_errors(e)
+<span class="ln">439</span>                attempt.update(durum=<span class="s">"</span><span class="s">reddedildi</span><span class="s">"</span>, hatalar=errors)
+<span class="ln">440</span>                feedback = FEEDBACK.replace(<span class="s">"</span><span class="s">{errors}</span><span class="s">"</span>, <span class="s">"</span><span class="s">\n</span><span class="s">"</span>.join(<span class="s">f</span><span class="s">"</span><span class="s">- </span><span class="s">{</span>line<span class="s">}</span><span class="s">"</span> <span class="k">for</span> line <span class="k">in</span> errors))
+<span class="ln">441</span>                messages = messages + [{<span class="s">"</span><span class="s">role</span><span class="s">"</span>: <span class="s">"</span><span class="s">assistant</span><span class="s">"</span>, <span class="s">"</span><span class="s">content</span><span class="s">"</span>: result[<span class="s">"</span><span class="s">text</span><span class="s">"</span>]},
+<span class="ln">442</span>                                       {<span class="s">"</span><span class="s">role</span><span class="s">"</span>: <span class="s">"</span><span class="s">user</span><span class="s">"</span>, <span class="s">"</span><span class="s">content</span><span class="s">"</span>: feedback}]
+<span class="ln">443</span>                <span class="k">continue</span>
+<span class="ln">444</span>            attempt[<span class="s">"</span><span class="s">durum</span><span class="s">"</span>] = <span class="s">"</span><span class="s">gecti</span><span class="s">"</span>
+<span class="ln">445</span>            <span class="k">return</span> {<span class="s">"</span><span class="s">ok</span><span class="s">"</span>: <span class="k">True</span>, <span class="s">"</span><span class="s">value</span><span class="s">"</span>: value, <span class="s">"</span><span class="s">attempts</span><span class="s">"</span>: attempts}
+<span class="ln">446</span>    <span class="k">return</span> {<span class="s">"</span><span class="s">ok</span><span class="s">"</span>: <span class="k">False</span>, <span class="s">"</span><span class="s">reason</span><span class="s">"</span>: <span class="s">"</span><span class="s">validation_failed</span><span class="s">"</span>, <span class="s">"</span><span class="s">errors</span><span class="s">"</span>: errors, <span class="s">"</span><span class="s">attempts</span><span class="s">"</span>: attempts}</code></pre></div><div class="note"><div class="rng">satır 416–446</div><h3>run_step: kapı ve yeniden deneme</h3><p>İç döngü birincil modelle <code>1 + max_retries</code>, yedekle bir kez döner. Reddedilen yanıt assistant mesajı, düzeltme isteği user mesajı olarak konuşmaya eklenir; <code>continue</code> döngünün bir sonraki turuna geçer. <code>messages = messages + [...]</code> eski listeyi değiştirmez, yenisini kurar. Her deneme <code>attempts</code> listesine yazılır.</p></div></div>
+<div class="seg t-3 a"><div class="code"><pre><code><span class="ln">449</span><span class="k">def</span> <span class="nf">failure</span>(step: <span class="nb">str</span>, outcome: <span class="nb">dict</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">450</span>    <span class="sd">"""Zincir bir adımda durduğunda dönen sözleşme (Ders 2.5 §4.3).</span>
+<span class="ln">451</span>
+<span class="ln">452</span><span class="sd">    retryable: doğrulama hatasında zinciri daha sonra yeniden çalıştırmak anlamlıdır (ör. izin bitince); model</span>
+<span class="ln">453</span><span class="sd">    reddettiyse ya da yanıt kesildiyse aynı istek aynı sonucu verir.</span>
+<span class="ln">454</span><span class="sd">    """</span>
+<span class="ln">455</span>    <span class="k">return</span> {<span class="s">"</span><span class="s">status</span><span class="s">"</span>: <span class="s">"</span><span class="s">needs_human</span><span class="s">"</span>, <span class="s">"</span><span class="s">failed_step</span><span class="s">"</span>: step, <span class="s">"</span><span class="s">reason</span><span class="s">"</span>: outcome[<span class="s">"</span><span class="s">reason</span><span class="s">"</span>],
+<span class="ln">456</span>            <span class="s">"</span><span class="s">violations</span><span class="s">"</span>: outcome[<span class="s">"</span><span class="s">errors</span><span class="s">"</span>],
+<span class="ln">457</span>            <span class="s">"</span><span class="s">safe_message</span><span class="s">"</span>: <span class="s">"</span><span class="s">Rapor otomatik önceliklendirilemedi; bir ekip liderinin bakması gerekiyor.</span><span class="s">"</span>,
+<span class="ln">458</span>            <span class="s">"</span><span class="s">retryable</span><span class="s">"</span>: outcome[<span class="s">"</span><span class="s">reason</span><span class="s">"</span>] == <span class="s">"</span><span class="s">validation_failed</span><span class="s">"</span>}</code></pre></div><div class="note"><div class="rng">satır 449–458</div><h3>failure: devir sözleşmesi</h3><p>Zincir durduğunda dönen yapılandırılmış nesne: hangi adım, neden, hangi ihlaller, kullanıcıya gösterilebilecek mesaj ve yeniden çalıştırmanın anlamlı olup olmadığı.</p></div></div>
+<div class="sec-head t-4" id="b-zincir"><h2>Zincir ve metrikler</h2><p>İki adımı sırayla çalıştıran orchestrator ve gate loglarından sayı çıkaran fonksiyonlar.</p></div>
+<div class="seg t-4 a"><div class="code"><pre><code><span class="ln">461</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">462</span><span class="c"># Zincir</span>
+<span class="ln">463</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">464</span>
+<span class="ln">465</span><span class="k">def</span> <span class="nf">extract_facts</span>(client, models: <span class="nb">list</span>[<span class="nb">dict</span>], report: <span class="nb">str</span>, max_retries: <span class="nb">int</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">466</span>    <span class="sd">"""Adım A: rapordaki olguları çıkarır."""</span>
+<span class="ln">467</span>    user = REPORT_REQUEST.replace(<span class="s">"</span><span class="s">{report}</span><span class="s">"</span>, report)
+<span class="ln">468</span>    <span class="k">return</span> run_step(client, <span class="s">"</span><span class="s">extract</span><span class="s">"</span>, models, EXTRACT_SYSTEM, user, Facts, <span class="k">None</span>, max_retries)
+<span class="ln">469</span>
+<span class="ln">470</span>
+<span class="ln">471</span><span class="k">def</span> <span class="nf">decide</span>(client, models: <span class="nb">list</span>[<span class="nb">dict</span>], team: <span class="nb">dict</span>, facts: Facts, max_retries: <span class="nb">int</span>, rules: <span class="nb">bool</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">472</span>    <span class="sd">"""Adım B: olgulardan kararı üretir; rules açıksa ekip verisine karşı iş kurallarından geçirir."""</span>
+<span class="ln">473</span>    system = TRIAGE_SYSTEM.replace(<span class="s">"</span><span class="s">{team}</span><span class="s">"</span>, team_summary(team))
+<span class="ln">474</span>    user = FACTS_REQUEST.replace(<span class="s">"</span><span class="s">{facts}</span><span class="s">"</span>, facts.model_dump_json(indent=<span class="m">2</span>))
+<span class="ln">475</span>    <span class="k">return</span> run_step(client, <span class="s">"</span><span class="s">decide</span><span class="s">"</span>, models, system, user, Triage, {<span class="s">"</span><span class="s">team</span><span class="s">"</span>: team} <span class="k">if</span> rules <span class="k">else</span> <span class="k">None</span>, max_retries)</code></pre></div><div class="note"><div class="rng">satır 461–475</div><h3>extract_facts ve decide: iki adım</h3><p>Her adım kendi prompt'u, user mesajı ve şemasıyla <code>run_step</code>'e gider. Adım A'da bağlam yok; Adım B'de kurallar açıksa bağlama ekip konur. <code>model_dump_json</code>, doğrulanmış olgu nesnesini JSON metnine çevirir.</p></div></div>
+<div class="seg t-4 b"><div class="code"><pre><code><span class="ln">478</span><span class="k">def</span> <span class="nf">triage_report</span>(client, models: <span class="nb">list</span>[<span class="nb">dict</span>], team: <span class="nb">dict</span>, report: <span class="nb">str</span>, max_retries: <span class="nb">int</span>, rules: <span class="nb">bool</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">479</span>    <span class="sd">"""Zinciri çalıştırır. Bir adım kapıdan geçemezse zincir durur ve rapor insana devredilir."""</span>
+<span class="ln">480</span>    found = extract_facts(client, models, report, max_retries)
+<span class="ln">481</span>    outcome = {<span class="s">"</span><span class="s">durum</span><span class="s">"</span>: <span class="s">"</span><span class="s">insana_devredildi</span><span class="s">"</span>, <span class="s">"</span><span class="s">olgular</span><span class="s">"</span>: <span class="k">None</span>, <span class="s">"</span><span class="s">karar</span><span class="s">"</span>: <span class="k">None</span>, <span class="s">"</span><span class="s">hata</span><span class="s">"</span>: <span class="k">None</span>,
+<span class="ln">482</span>               <span class="s">"</span><span class="s">denemeler</span><span class="s">"</span>: found[<span class="s">"</span><span class="s">attempts</span><span class="s">"</span>]}
+<span class="ln">483</span>    <span class="k">if</span> <span class="k">not</span> found[<span class="s">"</span><span class="s">ok</span><span class="s">"</span>]:
+<span class="ln">484</span>        outcome[<span class="s">"</span><span class="s">hata</span><span class="s">"</span>] = failure(<span class="s">"</span><span class="s">extract</span><span class="s">"</span>, found)
+<span class="ln">485</span>        <span class="k">return</span> outcome
+<span class="ln">486</span>    outcome[<span class="s">"</span><span class="s">olgular</span><span class="s">"</span>] = found[<span class="s">"</span><span class="s">value</span><span class="s">"</span>].model_dump()
+<span class="ln">487</span>    decision = decide(client, models, team, found[<span class="s">"</span><span class="s">value</span><span class="s">"</span>], max_retries, rules)
+<span class="ln">488</span>    outcome[<span class="s">"</span><span class="s">denemeler</span><span class="s">"</span>] = found[<span class="s">"</span><span class="s">attempts</span><span class="s">"</span>] + decision[<span class="s">"</span><span class="s">attempts</span><span class="s">"</span>]
+<span class="ln">489</span>    <span class="k">if</span> <span class="k">not</span> decision[<span class="s">"</span><span class="s">ok</span><span class="s">"</span>]:
+<span class="ln">490</span>        outcome[<span class="s">"</span><span class="s">hata</span><span class="s">"</span>] = failure(<span class="s">"</span><span class="s">decide</span><span class="s">"</span>, decision)
+<span class="ln">491</span>        <span class="k">return</span> outcome
+<span class="ln">492</span>    outcome.update(durum=<span class="s">"</span><span class="s">tamam</span><span class="s">"</span>, karar=decision[<span class="s">"</span><span class="s">value</span><span class="s">"</span>].model_dump())
+<span class="ln">493</span>    <span class="k">return</span> outcome</code></pre></div><div class="note"><div class="rng">satır 478–493</div><h3>triage_report: orchestrator</h3><p>Adım A geçemezse Adım B hiç çalışmaz. Dönen sözlük bir kaydın gövdesidir: durum, olgular, karar, varsa devir sözleşmesi ve iki adımın bütün denemeleri.</p></div></div>
+<div class="seg t-4 a"><div class="code"><pre><code><span class="ln">496</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">497</span><span class="c"># Metrikler</span>
+<span class="ln">498</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">499</span>
+<span class="ln">500</span><span class="c"># Etiket dosyasında karşılaştırılabilen alanlar.</span>
+<span class="ln">501</span>LABEL_FIELDS = (<span class="s">"</span><span class="s">impact</span><span class="s">"</span>, <span class="s">"</span><span class="s">priority</span><span class="s">"</span>, <span class="s">"</span><span class="s">component</span><span class="s">"</span>, <span class="s">"</span><span class="s">suggested_assignee</span><span class="s">"</span>, <span class="s">"</span><span class="s">duplicate_of</span><span class="s">"</span>)
+<span class="ln">502</span>
+<span class="ln">503</span>
+<span class="ln">504</span><span class="k">def</span> <span class="nf">step_runs</span>(records: <span class="nb">list</span>[<span class="nb">dict</span>], step: <span class="nb">str</span>) -&gt; <span class="nb">list</span>[<span class="nb">list</span>[<span class="nb">dict</span>]]:
+<span class="ln">505</span>    <span class="sd">"""Her kayıttan bir adımın denemelerini çıkarır; adım hiç çalışmadıysa o kayıt atlanır."""</span>
+<span class="ln">506</span>    runs = [[a <span class="k">for</span> a <span class="k">in</span> record[<span class="s">"</span><span class="s">denemeler</span><span class="s">"</span>] <span class="k">if</span> a[<span class="s">"</span><span class="s">adim</span><span class="s">"</span>] == step] <span class="k">for</span> record <span class="k">in</span> records]
+<span class="ln">507</span>    <span class="k">return</span> [run <span class="k">for</span> run <span class="k">in</span> runs <span class="k">if</span> run]
+<span class="ln">508</span>
+<span class="ln">509</span>
+<span class="ln">510</span><span class="k">def</span> <span class="nf">summarize</span>(records: <span class="nb">list</span>[<span class="nb">dict</span>]) -&gt; <span class="nb">dict</span>:
+<span class="ln">511</span>    <span class="sd">"""Gate loglarından metrikler: ilk denemede geçme, ortalama deneme, yedek model, ihlaller, maliyet."""</span>
+<span class="ln">512</span>    steps = {}
+<span class="ln">513</span>    <span class="k">for</span> step <span class="k">in</span> STEP_TITLES:
+<span class="ln">514</span>        runs = step_runs(records, step)
+<span class="ln">515</span>        steps[step] = {
+<span class="ln">516</span>            <span class="s">"</span><span class="s">calisti</span><span class="s">"</span>: <span class="nb">len</span>(runs),
+<span class="ln">517</span>            <span class="s">"</span><span class="s">ilk_denemede</span><span class="s">"</span>: <span class="nb">sum</span>(<span class="m">1</span> <span class="k">for</span> run <span class="k">in</span> runs <span class="k">if</span> run[<span class="m">0</span>][<span class="s">"</span><span class="s">durum</span><span class="s">"</span>] == <span class="s">"</span><span class="s">gecti</span><span class="s">"</span>),
+<span class="ln">518</span>            <span class="s">"</span><span class="s">deneme</span><span class="s">"</span>: <span class="nb">sum</span>(<span class="nb">len</span>(run) <span class="k">for</span> run <span class="k">in</span> runs),
+<span class="ln">519</span>            <span class="s">"</span><span class="s">yedek</span><span class="s">"</span>: <span class="nb">sum</span>(<span class="m">1</span> <span class="k">for</span> run <span class="k">in</span> runs <span class="k">if</span> <span class="nb">any</span>(a[<span class="s">"</span><span class="s">model</span><span class="s">"</span>] != run[<span class="m">0</span>][<span class="s">"</span><span class="s">model</span><span class="s">"</span>] <span class="k">for</span> a <span class="k">in</span> run)),
+<span class="ln">520</span>        }
+<span class="ln">521</span>    attempts = [a <span class="k">for</span> record <span class="k">in</span> records <span class="k">for</span> a <span class="k">in</span> record[<span class="s">"</span><span class="s">denemeler</span><span class="s">"</span>]]
+<span class="ln">522</span>    violations = Counter(line.split(<span class="s">"</span><span class="s">:</span><span class="s">"</span>)[<span class="m">0</span>] <span class="k">for</span> a <span class="k">in</span> attempts <span class="k">if</span> a[<span class="s">"</span><span class="s">durum</span><span class="s">"</span>] == <span class="s">"</span><span class="s">reddedildi</span><span class="s">"</span> <span class="k">for</span> line <span class="k">in</span> a[<span class="s">"</span><span class="s">hatalar</span><span class="s">"</span>])
+<span class="ln">523</span>    total = <span class="nb">sum</span>(a[<span class="s">"</span><span class="s">maliyet</span><span class="s">"</span>] <span class="k">for</span> a <span class="k">in</span> attempts)
+<span class="ln">524</span>    retry = <span class="nb">sum</span>(a[<span class="s">"</span><span class="s">maliyet</span><span class="s">"</span>] <span class="k">for</span> a <span class="k">in</span> attempts <span class="k">if</span> a[<span class="s">"</span><span class="s">deneme</span><span class="s">"</span>] &gt; <span class="m">1</span>)
+<span class="ln">525</span>    <span class="k">return</span> {<span class="s">"</span><span class="s">rapor</span><span class="s">"</span>: <span class="nb">len</span>(records), <span class="s">"</span><span class="s">tamam</span><span class="s">"</span>: <span class="nb">sum</span>(<span class="m">1</span> <span class="k">for</span> r <span class="k">in</span> records <span class="k">if</span> r[<span class="s">"</span><span class="s">durum</span><span class="s">"</span>] == <span class="s">"</span><span class="s">tamam</span><span class="s">"</span>),
+<span class="ln">526</span>            <span class="s">"</span><span class="s">adimlar</span><span class="s">"</span>: steps, <span class="s">"</span><span class="s">ihlaller</span><span class="s">"</span>: violations, <span class="s">"</span><span class="s">cagri</span><span class="s">"</span>: <span class="nb">len</span>(attempts), <span class="s">"</span><span class="s">maliyet</span><span class="s">"</span>: total,
+<span class="ln">527</span>            <span class="s">"</span><span class="s">retry_payi</span><span class="s">"</span>: retry / total <span class="k">if</span> total <span class="k">else</span> <span class="m">0.0</span>}</code></pre></div><div class="note"><div class="rng">satır 496–527</div><h3>step_runs ve summarize: gate logundan oranlar</h3><p><code>sum(1 for ... if ...)</code> koşulu sağlayanları sayar. <code>Counter</code> bir sayaçtır: hata satırlarının alan adlarını (<code>suggested_assignee</code>, <code>priority</code>) sayar. Yeniden denemelerin payı, ikinci ve sonraki denemelerin maliyetinin toplama oranıdır.</p></div></div>
+<div class="seg t-4 b"><div class="code"><pre><code><span class="ln">530</span><span class="k">def</span> <span class="nf">label_agreement</span>(records: <span class="nb">list</span>[<span class="nb">dict</span>], labels: <span class="nb">dict</span>) -&gt; <span class="nb">tuple</span>[<span class="nb">dict</span>, <span class="nb">list</span>[<span class="nb">str</span>]]:
+<span class="ln">531</span>    <span class="sd">"""Kararları etiketlerle karşılaştırır: alan → (uyan, toplam) ve uyuşmayanların listesi."""</span>
+<span class="ln">532</span>    scores = {field: [<span class="m">0</span>, <span class="m">0</span>] <span class="k">for</span> field <span class="k">in</span> LABEL_FIELDS}
+<span class="ln">533</span>    misses = []
+<span class="ln">534</span>    <span class="k">for</span> record <span class="k">in</span> records:
+<span class="ln">535</span>        name = Path(record[<span class="s">"</span><span class="s">rapor</span><span class="s">"</span>]).name
+<span class="ln">536</span>        <span class="k">if</span> name <span class="k">not</span> <span class="k">in</span> labels:
+<span class="ln">537</span>            <span class="k">continue</span>
+<span class="ln">538</span>        decision = record[<span class="s">"</span><span class="s">karar</span><span class="s">"</span>] <span class="k">or</span> {}
+<span class="ln">539</span>        <span class="k">for</span> field, accepted <span class="k">in</span> labels[name].items():
+<span class="ln">540</span>            scores[field][<span class="m">1</span>] += <span class="m">1</span>
+<span class="ln">541</span>            value = decision.get(field, <span class="s">"</span><span class="s">karar yok</span><span class="s">"</span>) <span class="k">if</span> record[<span class="s">"</span><span class="s">karar</span><span class="s">"</span>] <span class="k">else</span> <span class="s">"</span><span class="s">karar yok</span><span class="s">"</span>
+<span class="ln">542</span>            <span class="k">if</span> value <span class="k">in</span> accepted:
+<span class="ln">543</span>                scores[field][<span class="m">0</span>] += <span class="m">1</span>
+<span class="ln">544</span>            <span class="k">else</span>:
+<span class="ln">545</span>                shown_values = <span class="s">"</span><span class="s"> | </span><span class="s">"</span>.join(<span class="s">"</span><span class="s">null</span><span class="s">"</span> <span class="k">if</span> v <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> <span class="nb">str</span>(v) <span class="k">for</span> v <span class="k">in</span> accepted)
+<span class="ln">546</span>                misses.append(<span class="s">f</span><span class="s">"</span><span class="s">{</span>name<span class="s">}</span><span class="s">  </span><span class="s">{</span>field<span class="s">}</span><span class="s">: </span><span class="s">{</span><span class="s">'</span><span class="s">null</span><span class="s">'</span> <span class="k">if</span> value <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> value<span class="s">}</span><span class="s"> (beklenen: </span><span class="s">{</span>shown_values<span class="s">}</span><span class="s">)</span><span class="s">"</span>)
+<span class="ln">547</span>    <span class="k">return</span> {field: <span class="nb">tuple</span>(score) <span class="k">for</span> field, score <span class="k">in</span> scores.items() <span class="k">if</span> score[<span class="m">1</span>]}, misses</code></pre></div><div class="note"><div class="rng">satır 530–547</div><h3>label_agreement: etiketlerle uyum</h3><p>Kayıtlar rapor dosyası adıyla etiketlere bağlanır. Karar kabul edilen değerlerden biriyse uyum sayılır; devredilmiş raporun kararı <i>karar yok</i> olarak uyuşmazlığa yazılır.</p></div></div>
+<div class="sec-head t-5" id="b-bicim"><h2>Hesaplamalar, biçimlendirme ve kayıt</h2><p>Maliyet, Türkçe sayılar, gate logu, kartlar, tablolar ve JSON dosyaları.</p></div>
+<div class="seg t-5 a"><div class="code"><pre><code><span class="ln">550</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">551</span><span class="c"># Hesaplamalar</span>
+<span class="ln">552</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">553</span>
+<span class="ln">554</span><span class="k">def</span> <span class="nf">estimate_cost</span>(model: <span class="nb">dict</span>, input_tokens: <span class="nb">int</span>, output_tokens: <span class="nb">int</span>) -&gt; <span class="nb">float</span>:
+<span class="ln">555</span>    <span class="sd">"""Tek çağrının USD maliyeti. Fiyatlar 1M token başına (Ders 1.4 §6.2)."""</span>
+<span class="ln">556</span>    <span class="k">return</span> (input_tokens * model[<span class="s">"</span><span class="s">input_per_mtok</span><span class="s">"</span>] + output_tokens * model[<span class="s">"</span><span class="s">output_per_mtok</span><span class="s">"</span>]) / <span class="m">1_000_000</span>
+<span class="ln">557</span>
+<span class="ln">558</span>
+<span class="ln">559</span><span class="k">def</span> <span class="nf">usage</span>(model: <span class="nb">dict</span>, result: <span class="nb">dict</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">560</span>    <span class="sd">"""Bir çağrının kayıt satırı: model anahtarı, token sayıları ve o anki fiyatlarla maliyet."""</span>
+<span class="ln">561</span>    <span class="k">return</span> {<span class="s">"</span><span class="s">model</span><span class="s">"</span>: model[<span class="s">"</span><span class="s">key</span><span class="s">"</span>], <span class="s">"</span><span class="s">girdi</span><span class="s">"</span>: result[<span class="s">"</span><span class="s">input_tokens</span><span class="s">"</span>], <span class="s">"</span><span class="s">cikti</span><span class="s">"</span>: result[<span class="s">"</span><span class="s">output_tokens</span><span class="s">"</span>],
+<span class="ln">562</span>            <span class="s">"</span><span class="s">maliyet</span><span class="s">"</span>: estimate_cost(model, result[<span class="s">"</span><span class="s">input_tokens</span><span class="s">"</span>], result[<span class="s">"</span><span class="s">output_tokens</span><span class="s">"</span>])}</code></pre></div><div class="note"><div class="rng">satır 550–562</div><h3>estimate_cost ve usage: maliyet</h3><p>Fiyatlar 1 milyon token başına olduğu için çarpım 1.000.000'a bölünür. <code>usage</code> bir çağrının kayıt satırını kurar; maliyet o anki fiyatlarla hesaplanıp kayda yazılır, fiyat dosyası sonradan değişse de kayıt değişmez.</p></div></div>
+<div class="seg t-5 b"><div class="code"><pre><code><span class="ln">565</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">566</span><span class="c"># Biçimlendirme (Türkçe sayı yazımı: binlik ayırıcı nokta, ondalık virgül)</span>
+<span class="ln">567</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">568</span>
+<span class="ln">569</span><span class="c"># Gate logundaki deneme durumlarının ekrandaki yazılışı.</span>
+<span class="ln">570</span>STATUS_LABELS = {<span class="s">"</span><span class="s">gecti</span><span class="s">"</span>: <span class="s">"</span><span class="s">geçti</span><span class="s">"</span>, <span class="s">"</span><span class="s">reddedildi</span><span class="s">"</span>: <span class="s">"</span><span class="s">REDDEDİLDİ</span><span class="s">"</span>, <span class="s">"</span><span class="s">durdu</span><span class="s">"</span>: <span class="s">"</span><span class="s">DURDU</span><span class="s">"</span>}
+<span class="ln">571</span>
+<span class="ln">572</span><span class="c"># Gate logundaki adım anahtarları ve ekrandaki başlıkları, zincirdeki sırasıyla.</span>
+<span class="ln">573</span>STEP_TITLES = {<span class="s">"</span><span class="s">extract</span><span class="s">"</span>: <span class="s">"</span><span class="s">Adım A — olgu çıkarma</span><span class="s">"</span>, <span class="s">"</span><span class="s">decide</span><span class="s">"</span>: <span class="s">"</span><span class="s">Adım B — karar</span><span class="s">"</span>}
+<span class="ln">574</span>
+<span class="ln">575</span>
+<span class="ln">576</span><span class="k">def</span> <span class="nf">_tr_number</span>(formatted: <span class="nb">str</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">577</span>    <span class="k">return</span> formatted.replace(<span class="s">"</span><span class="s">,</span><span class="s">"</span>, <span class="s">"</span><span class="s">§</span><span class="s">"</span>).replace(<span class="s">"</span><span class="s">.</span><span class="s">"</span>, <span class="s">"</span><span class="s">,</span><span class="s">"</span>).replace(<span class="s">"</span><span class="s">§</span><span class="s">"</span>, <span class="s">"</span><span class="s">.</span><span class="s">"</span>)
+<span class="ln">578</span>
+<span class="ln">579</span>
+<span class="ln">580</span><span class="k">def</span> <span class="nf">fmt_int</span>(n: <span class="nb">int</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">581</span>    <span class="k">return</span> _tr_number(<span class="s">f</span><span class="s">"</span><span class="s">{</span>n<span class="s">:</span><span class="s">,</span><span class="s">}</span><span class="s">"</span>)
+<span class="ln">582</span>
+<span class="ln">583</span>
+<span class="ln">584</span><span class="k">def</span> <span class="nf">fmt_usd</span>(x: <span class="nb">float</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">585</span>    <span class="k">if</span> x == <span class="m">0</span>:
+<span class="ln">586</span>        <span class="k">return</span> <span class="s">"</span><span class="s">$0</span><span class="s">"</span>
+<span class="ln">587</span>    <span class="c"># 1 doların altındaki tutarlarda ilk anlamlı basamaktan sonra bir basamak daha göster: 0,0035 → $0,0035</span>
+<span class="ln">588</span>    decimals = <span class="m">2</span> <span class="k">if</span> x &gt;= <span class="m">1</span> <span class="k">else</span> <span class="nb">min</span>(<span class="m">8</span>, -math.floor(math.log10(x)) + <span class="m">1</span>)
+<span class="ln">589</span>    <span class="k">return</span> <span class="s">"</span><span class="s">$</span><span class="s">"</span> + _tr_number(<span class="s">f</span><span class="s">"</span><span class="s">{</span>x<span class="s">:</span><span class="s">,.</span><span class="s">{</span>decimals<span class="s">}</span><span class="s">f</span><span class="s">}</span><span class="s">"</span>)
+<span class="ln">590</span>
+<span class="ln">591</span>
+<span class="ln">592</span><span class="k">def</span> <span class="nf">fmt_pct</span>(ratio: <span class="nb">float</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">593</span>    <span class="k">return</span> <span class="s">f</span><span class="s">"</span><span class="s">%</span><span class="s">{</span><span class="nb">round</span>(ratio * <span class="m">100</span>)<span class="s">}</span><span class="s">"</span></code></pre></div><div class="note"><div class="rng">satır 565–593</div><h3>Etiketler ve Türkçe sayı yazımı</h3><p><code>f"{n:,}"</code> İngilizce biçimle binlik ayırıcı koyar; <code>_tr_number</code> virgül ile noktanın yerini değiştirir. <code>fmt_usd</code> küçük tutarları ilk anlamlı basamağa kadar gösterir: <code>$0,00031</code>.</p></div></div>
+<div class="seg t-5 a"><div class="code"><pre><code><span class="ln">596</span><span class="k">def</span> <span class="nf">fmt_usage</span>(entry: <span class="nb">dict</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">597</span>    <span class="sd">"""Bir çağrının özet satırı: model, token sayıları ve maliyet."""</span>
+<span class="ln">598</span>    <span class="k">return</span> (<span class="s">f</span><span class="s">"</span><span class="s">{</span>entry[<span class="s">'</span><span class="s">model</span><span class="s">'</span>]<span class="s">}</span><span class="s">  |  girdi </span><span class="s">{</span>fmt_int(entry[<span class="s">'</span><span class="s">girdi</span><span class="s">'</span>])<span class="s">}</span><span class="s">, çıktı </span><span class="s">{</span>fmt_int(entry[<span class="s">'</span><span class="s">cikti</span><span class="s">'</span>])<span class="s">}</span><span class="s"> token  |  </span><span class="s">"</span>
+<span class="ln">599</span>            <span class="s">f</span><span class="s">"</span><span class="s">{</span>fmt_usd(entry[<span class="s">'</span><span class="s">maliyet</span><span class="s">'</span>])<span class="s">}</span><span class="s">"</span>)
+<span class="ln">600</span>
+<span class="ln">601</span>
+<span class="ln">602</span><span class="k">def</span> <span class="nf">wrap_text</span>(text: <span class="nb">str</span>, indent: <span class="nb">str</span> = <span class="s">"</span><span class="s">"</span>, width: <span class="nb">int</span> = <span class="m">100</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">603</span>    <span class="sd">"""Metni terminalde okunur satırlara böler."""</span>
+<span class="ln">604</span>    <span class="k">return</span> <span class="s">"</span><span class="s">\n</span><span class="s">"</span>.join(textwrap.fill(line, width, initial_indent=indent, subsequent_indent=indent) <span class="k">if</span> line.strip() <span class="k">else</span> <span class="s">"</span><span class="s">"</span>
+<span class="ln">605</span>                     <span class="k">for</span> line <span class="k">in</span> text.strip().splitlines())
+<span class="ln">606</span>
+<span class="ln">607</span>
+<span class="ln">608</span><span class="k">def</span> <span class="nf">print_table</span>(headers: <span class="nb">list</span>[<span class="nb">str</span>], rows: <span class="nb">list</span>[<span class="nb">list</span>[<span class="nb">str</span>]]) -&gt; <span class="k">None</span>:
+<span class="ln">609</span>    widths = [<span class="nb">max</span>(<span class="nb">len</span>(<span class="nb">str</span>(cell)) <span class="k">for</span> cell <span class="k">in</span> column) <span class="k">for</span> column <span class="k">in</span> <span class="nb">zip</span>(headers, *rows)]
+<span class="ln">610</span>    <span class="k">for</span> cells <span class="k">in</span> [headers, [<span class="s">"</span><span class="s">-</span><span class="s">"</span> * w <span class="k">for</span> w <span class="k">in</span> widths], *rows]:
+<span class="ln">611</span>        <span class="nb">print</span>(<span class="s">"</span><span class="s">  </span><span class="s">"</span>.join(<span class="nb">str</span>(cell).ljust(widths[i]) <span class="k">for</span> i, cell <span class="k">in</span> <span class="nb">enumerate</span>(cells)).rstrip())</code></pre></div><div class="note"><div class="rng">satır 596–611</div><h3>Kullanım satırı, metin kaydırma ve tablo</h3><p><code>fmt_usage</code> bir denemenin model, token ve maliyet satırıdır. <code>print_table</code> her sütunun en geniş hücresini bulur ve hücreleri <code>ljust</code> ile o genişliğe tamamlar.</p></div></div>
+<div class="seg t-5 b"><div class="code"><pre><code><span class="ln">614</span><span class="k">def</span> <span class="nf">schema_rows</span>(schema: <span class="nb">dict</span>) -&gt; <span class="nb">list</span>[<span class="nb">list</span>[<span class="nb">str</span>]]:
+<span class="ln">615</span>    <span class="sd">"""API'ye giden şemanın alanlarını tablo satırlarına çevirir: alan, tür, değerler ya da yerel kısıt."""</span>
+<span class="ln">616</span>    kinds = {<span class="s">"</span><span class="s">string</span><span class="s">"</span>: <span class="s">"</span><span class="s">metin</span><span class="s">"</span>, <span class="s">"</span><span class="s">boolean</span><span class="s">"</span>: <span class="s">"</span><span class="s">evet/hayır</span><span class="s">"</span>, <span class="s">"</span><span class="s">integer</span><span class="s">"</span>: <span class="s">"</span><span class="s">tam sayı</span><span class="s">"</span>, <span class="s">"</span><span class="s">null</span><span class="s">"</span>: <span class="s">"</span><span class="s">null</span><span class="s">"</span>}
+<span class="ln">617</span>    rows = []
+<span class="ln">618</span>    <span class="k">for</span> name, prop <span class="k">in</span> schema[<span class="s">"</span><span class="s">properties</span><span class="s">"</span>].items():
+<span class="ln">619</span>        <span class="k">if</span> <span class="s">"</span><span class="s">enum</span><span class="s">"</span> <span class="k">in</span> prop:
+<span class="ln">620</span>            rows.append([name, <span class="s">"</span><span class="s">enum</span><span class="s">"</span>, <span class="s">"</span><span class="s">, </span><span class="s">"</span>.join(<span class="nb">str</span>(v) <span class="k">for</span> v <span class="k">in</span> prop[<span class="s">"</span><span class="s">enum</span><span class="s">"</span>])])
+<span class="ln">621</span>            <span class="k">continue</span>
+<span class="ln">622</span>        <span class="k">if</span> <span class="s">"</span><span class="s">anyOf</span><span class="s">"</span> <span class="k">in</span> prop:
+<span class="ln">623</span>            kind = <span class="s">"</span><span class="s"> ya da </span><span class="s">"</span>.join(kinds.get(p.get(<span class="s">"</span><span class="s">type</span><span class="s">"</span>), p.get(<span class="s">"</span><span class="s">type</span><span class="s">"</span>)) <span class="k">for</span> p <span class="k">in</span> prop[<span class="s">"</span><span class="s">anyOf</span><span class="s">"</span>])
+<span class="ln">624</span>        <span class="k">elif</span> prop.get(<span class="s">"</span><span class="s">type</span><span class="s">"</span>) == <span class="s">"</span><span class="s">array</span><span class="s">"</span>:
+<span class="ln">625</span>            kind = <span class="s">f</span><span class="s">"</span><span class="s">liste (</span><span class="s">{</span>kinds.get(prop[<span class="s">'</span><span class="s">items</span><span class="s">'</span>].get(<span class="s">'</span><span class="s">type</span><span class="s">'</span>), <span class="s">'</span><span class="s">?</span><span class="s">'</span>)<span class="s">}</span><span class="s">)</span><span class="s">"</span>
+<span class="ln">626</span>        <span class="k">else</span>:
+<span class="ln">627</span>            kind = kinds.get(prop.get(<span class="s">"</span><span class="s">type</span><span class="s">"</span>), prop.get(<span class="s">"</span><span class="s">type</span><span class="s">"</span>))
+<span class="ln">628</span>        <span class="c"># transform_schema, API'nin desteklemediği kısıtları açıklamanın sonuna {maxLength: 80} biçiminde taşır</span>
+<span class="ln">629</span>        description = prop.get(<span class="s">"</span><span class="s">description</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>)
+<span class="ln">630</span>        note = description[description.rfind(<span class="s">"</span><span class="s">{</span><span class="s">"</span>) + <span class="m">1</span>:-<span class="m">1</span>] + <span class="s">"</span><span class="s"> (yerelde doğrulanır)</span><span class="s">"</span> <span class="k">if</span> description.endswith(<span class="s">"</span><span class="s">}</span><span class="s">"</span>) <span class="k">else</span> <span class="s">"</span><span class="s">"</span>
+<span class="ln">631</span>        rows.append([name, kind, note])
+<span class="ln">632</span>    <span class="k">return</span> rows</code></pre></div><div class="note"><div class="rng">satır 614–632</div><h3>schema_rows: şemayı tabloya çevir</h3><p>API'ye giden şemanın her alanı için tür ve değerler. <code>transform_schema</code>'nın açıklamanın sonuna eklediği <code>{maxLength: 80}</code> ifadesi bulunur ve <i>yerelde doğrulanır</i> notuyla gösterilir.</p></div></div>
+<div class="seg t-5 a"><div class="code"><pre><code><span class="ln">635</span><span class="k">def</span> <span class="nf">print_attempts</span>(title: <span class="nb">str</span>, attempts: <span class="nb">list</span>[<span class="nb">dict</span>]) -&gt; <span class="k">None</span>:
+<span class="ln">636</span>    <span class="sd">"""Bir adımın gate logu: her deneme, durumu, kullanımı ve varsa hataları."""</span>
+<span class="ln">637</span>    <span class="nb">print</span>(title)
+<span class="ln">638</span>    <span class="k">for</span> a <span class="k">in</span> attempts:
+<span class="ln">639</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>a[<span class="s">'</span><span class="s">deneme</span><span class="s">'</span>]<span class="s">}</span><span class="s">. deneme  </span><span class="s">{</span>STATUS_LABELS[a[<span class="s">'</span><span class="s">durum</span><span class="s">'</span>]]<span class="s">:</span><span class="s">&lt;10</span><span class="s">}</span><span class="s">  </span><span class="s">{</span>fmt_usage(a)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">640</span>        <span class="k">for</span> line <span class="k">in</span> a.get(<span class="s">"</span><span class="s">hatalar</span><span class="s">"</span>, []):
+<span class="ln">641</span>            <span class="nb">print</span>(wrap_text(<span class="s">f</span><span class="s">"</span><span class="s">- </span><span class="s">{</span>line<span class="s">}</span><span class="s">"</span>, indent=<span class="s">"</span><span class="s">     </span><span class="s">"</span>, width=<span class="m">110</span>))
+<span class="ln">642</span>    <span class="nb">print</span>()
+<span class="ln">643</span>
+<span class="ln">644</span>
+<span class="ln">645</span><span class="k">def</span> <span class="nf">print_facts</span>(facts: <span class="nb">dict</span>) -&gt; <span class="k">None</span>:
+<span class="ln">646</span>    yes = {<span class="k">True</span>: <span class="s">"</span><span class="s">evet</span><span class="s">"</span>, <span class="k">False</span>: <span class="s">"</span><span class="s">hayır</span><span class="s">"</span>}
+<span class="ln">647</span>    <span class="nb">print</span>(<span class="s">"</span><span class="s">Olgular</span><span class="s">"</span>)
+<span class="ln">648</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Başlık     : </span><span class="s">{</span>facts[<span class="s">'</span><span class="s">title</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">649</span>    <span class="nb">print</span>(wrap_text(<span class="s">f</span><span class="s">"</span><span class="s">Belirti    : </span><span class="s">{</span>facts[<span class="s">'</span><span class="s">symptom</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>, indent=<span class="s">"</span><span class="s">  </span><span class="s">"</span>, width=<span class="m">110</span>))
+<span class="ln">650</span>    <span class="nb">print</span>(wrap_text(<span class="s">f</span><span class="s">"</span><span class="s">Kapsam     : </span><span class="s">{</span>facts[<span class="s">'</span><span class="s">scope</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>, indent=<span class="s">"</span><span class="s">  </span><span class="s">"</span>, width=<span class="m">110</span>))
+<span class="ln">651</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Ortam      : </span><span class="s">{</span>facts[<span class="s">'</span><span class="s">environment</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">652</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Adımlar    : </span><span class="s">{</span><span class="nb">len</span>(facts[<span class="s">'</span><span class="s">steps</span><span class="s">'</span>])<span class="s">}</span><span class="s"> adım</span><span class="s">"</span>)
+<span class="ln">653</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Risk       : para ya da veri </span><span class="s">{</span>yes[facts[<span class="s">'</span><span class="s">money_or_data_at_risk</span><span class="s">'</span>]]<span class="s">}</span><span class="s">, </span><span class="s">"</span>
+<span class="ln">654</span>          <span class="s">f</span><span class="s">"</span><span class="s">güvenlik </span><span class="s">{</span>yes[facts[<span class="s">'</span><span class="s">security_concern</span><span class="s">'</span>]]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">655</span>    mentioned = facts[<span class="s">"</span><span class="s">mentioned_people</span><span class="s">"</span>] + facts[<span class="s">"</span><span class="s">mentioned_issues</span><span class="s">"</span>]
+<span class="ln">656</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Anılanlar  : </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(mentioned) <span class="k">or</span> <span class="s">'</span><span class="s">—</span><span class="s">'</span><span class="s">}</span><span class="s">"</span>)
+<span class="ln">657</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Aciliyet   : </span><span class="s">{</span>facts[<span class="s">'</span><span class="s">urgency_claim</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">658</span>    <span class="nb">print</span>()
+<span class="ln">659</span>
+<span class="ln">660</span>
+<span class="ln">661</span><span class="k">def</span> <span class="nf">print_triage</span>(triage: <span class="nb">dict</span>) -&gt; <span class="k">None</span>:
+<span class="ln">662</span>    <span class="nb">print</span>(<span class="s">"</span><span class="s">Karar</span><span class="s">"</span>)
+<span class="ln">663</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Özet       : </span><span class="s">{</span>triage[<span class="s">'</span><span class="s">summary</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">664</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Etki       : </span><span class="s">{</span>IMPACT_LABELS[triage[<span class="s">'</span><span class="s">impact</span><span class="s">'</span>]]<span class="s">}</span><span class="s"> (</span><span class="s">{</span>triage[<span class="s">'</span><span class="s">impact</span><span class="s">'</span>]<span class="s">}</span><span class="s">)</span><span class="s">"</span>)
+<span class="ln">665</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Öncelik    : </span><span class="s">{</span>triage[<span class="s">'</span><span class="s">priority</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">666</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Bileşen    : </span><span class="s">{</span>COMPONENT_LABELS[triage[<span class="s">'</span><span class="s">component</span><span class="s">'</span>]]<span class="s">}</span><span class="s"> (</span><span class="s">{</span>triage[<span class="s">'</span><span class="s">component</span><span class="s">'</span>]<span class="s">}</span><span class="s">)</span><span class="s">"</span>)
+<span class="ln">667</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Efor       : </span><span class="s">{</span>triage[<span class="s">'</span><span class="s">estimated_effort</span><span class="s">'</span>]<span class="s">}</span><span class="s">  |  bölünmeli: </span><span class="s">{</span><span class="s">'</span><span class="s">evet</span><span class="s">'</span> <span class="k">if</span> triage[<span class="s">'</span><span class="s">needs_breakdown</span><span class="s">'</span>] <span class="k">else</span> <span class="s">'</span><span class="s">hayır</span><span class="s">'</span><span class="s">}</span><span class="s">"</span>)
+<span class="ln">668</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Sorumlu    : </span><span class="s">{</span>triage[<span class="s">'</span><span class="s">suggested_assignee</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">669</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Kopya      : </span><span class="s">{</span>triage[<span class="s">'</span><span class="s">duplicate_of</span><span class="s">'</span>] <span class="k">or</span> <span class="s">'</span><span class="s">—</span><span class="s">'</span><span class="s">}</span><span class="s">"</span>)
+<span class="ln">670</span>    <span class="nb">print</span>(wrap_text(<span class="s">f</span><span class="s">"</span><span class="s">Gerekçe    : </span><span class="s">{</span>triage[<span class="s">'</span><span class="s">analysis</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>, indent=<span class="s">"</span><span class="s">  </span><span class="s">"</span>, width=<span class="m">110</span>))
+<span class="ln">671</span>    <span class="nb">print</span>()</code></pre></div><div class="note"><div class="rng">satır 635–671</div><h3>Gate logu, olgular ve karar kartı</h3><p><code>:&lt;10</code> metni 10 karakterlik alana sola yaslar; durumlar alt alta hizalanır. Reddedilen denemenin hata satırları denemenin altında girintili basılır.</p></div></div>
+<div class="seg t-5 b"><div class="code"><pre><code><span class="ln">674</span><span class="k">def</span> <span class="nf">print_failure</span>(contract: <span class="nb">dict</span>) -&gt; <span class="k">None</span>:
+<span class="ln">675</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">İnsana devredildi (çıkış kodu </span><span class="s">{</span>EXIT_NEEDS_HUMAN<span class="s">}</span><span class="s">)</span><span class="s">"</span>)
+<span class="ln">676</span>    <span class="nb">print</span>(json.dumps(contract, ensure_ascii=<span class="k">False</span>, indent=<span class="m">2</span>))
+<span class="ln">677</span>    <span class="nb">print</span>()
+<span class="ln">678</span>
+<span class="ln">679</span>
+<span class="ln">680</span><span class="k">def</span> <span class="nf">print_total</span>(attempts: <span class="nb">list</span>[<span class="nb">dict</span>]) -&gt; <span class="k">None</span>:
+<span class="ln">681</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span><span class="nb">len</span>(attempts)<span class="s">}</span><span class="s"> çağrı, toplam </span><span class="s">{</span>fmt_usd(<span class="nb">sum</span>(a[<span class="s">'</span><span class="s">maliyet</span><span class="s">'</span>] <span class="k">for</span> a <span class="k">in</span> attempts))<span class="s">}</span><span class="s">"</span>)
+<span class="ln">682</span>
+<span class="ln">683</span>
+<span class="ln">684</span><span class="k">def</span> <span class="nf">print_record</span>(record: <span class="nb">dict</span>) -&gt; <span class="k">None</span>:
+<span class="ln">685</span>    <span class="sd">"""Bir raporun zincir kaydını basar: adım adım gate logu, olgular, karar ya da devir sözleşmesi."""</span>
+<span class="ln">686</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Rapor: </span><span class="s">{</span>record[<span class="s">'</span><span class="s">rapor</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span> + (<span class="s">"</span><span class="s">"</span> <span class="k">if</span> record[<span class="s">"</span><span class="s">kurallar</span><span class="s">"</span>] <span class="k">else</span> <span class="s">"</span><span class="s">  |  iş kuralları kapalı (--no-rules)</span><span class="s">"</span>))
+<span class="ln">687</span>    <span class="nb">print</span>()
+<span class="ln">688</span>    <span class="k">for</span> step, title <span class="k">in</span> STEP_TITLES.items():
+<span class="ln">689</span>        attempts = [a <span class="k">for</span> a <span class="k">in</span> record[<span class="s">"</span><span class="s">denemeler</span><span class="s">"</span>] <span class="k">if</span> a[<span class="s">"</span><span class="s">adim</span><span class="s">"</span>] == step]
+<span class="ln">690</span>        <span class="k">if</span> attempts:
+<span class="ln">691</span>            print_attempts(title, attempts)
+<span class="ln">692</span>        <span class="k">if</span> step == <span class="s">"</span><span class="s">extract</span><span class="s">"</span> <span class="k">and</span> record[<span class="s">"</span><span class="s">olgular</span><span class="s">"</span>]:
+<span class="ln">693</span>            print_facts(record[<span class="s">"</span><span class="s">olgular</span><span class="s">"</span>])
+<span class="ln">694</span>    <span class="k">if</span> record[<span class="s">"</span><span class="s">karar</span><span class="s">"</span>]:
+<span class="ln">695</span>        print_triage(record[<span class="s">"</span><span class="s">karar</span><span class="s">"</span>])
+<span class="ln">696</span>    <span class="k">if</span> record[<span class="s">"</span><span class="s">hata</span><span class="s">"</span>]:
+<span class="ln">697</span>        print_failure(record[<span class="s">"</span><span class="s">hata</span><span class="s">"</span>])
+<span class="ln">698</span>    print_total(record[<span class="s">"</span><span class="s">denemeler</span><span class="s">"</span>])</code></pre></div><div class="note"><div class="rng">satır 674–698</div><h3>Devir, toplam ve kaydın tamamı</h3><p>Devir sözleşmesi JSON olarak basılır: makinenin okuyacağı nesne ile insanın gördüğü aynıdır. <code>print_record</code> bir kaydı adım adım basar; <code>triage</code> komutu ekrana yalnızca bunu yazar.</p></div></div>
+<div class="seg t-5 a"><div class="code"><pre><code><span class="ln">701</span><span class="k">def</span> <span class="nf">batch_row</span>(record: <span class="nb">dict</span>) -&gt; <span class="nb">list</span>[<span class="nb">str</span>]:
+<span class="ln">702</span>    <span class="sd">"""batch tablosunun satırı: rapor, durum, karar alanları ve adım başına deneme sayısı."""</span>
+<span class="ln">703</span>    decision = record[<span class="s">"</span><span class="s">karar</span><span class="s">"</span>] <span class="k">or</span> {}
+<span class="ln">704</span>    tries = []
+<span class="ln">705</span>    <span class="k">for</span> step <span class="k">in</span> STEP_TITLES:
+<span class="ln">706</span>        attempts = [a <span class="k">for</span> a <span class="k">in</span> record[<span class="s">"</span><span class="s">denemeler</span><span class="s">"</span>] <span class="k">if</span> a[<span class="s">"</span><span class="s">adim</span><span class="s">"</span>] == step]
+<span class="ln">707</span>        primary = <span class="nb">sum</span>(<span class="m">1</span> <span class="k">for</span> a <span class="k">in</span> attempts <span class="k">if</span> a[<span class="s">"</span><span class="s">model</span><span class="s">"</span>] == attempts[<span class="m">0</span>][<span class="s">"</span><span class="s">model</span><span class="s">"</span>]) <span class="k">if</span> attempts <span class="k">else</span> <span class="m">0</span>
+<span class="ln">708</span>        fallback = <span class="nb">len</span>(attempts) - primary
+<span class="ln">709</span>        tries.append((<span class="s">f</span><span class="s">"</span><span class="s">{</span>primary<span class="s">}</span><span class="s">+</span><span class="s">{</span>fallback<span class="s">}</span><span class="s">"</span> <span class="k">if</span> fallback <span class="k">else</span> <span class="nb">str</span>(primary)) <span class="k">if</span> attempts <span class="k">else</span> <span class="s">"</span><span class="s">—</span><span class="s">"</span>)
+<span class="ln">710</span>    <span class="k">return</span> [Path(record[<span class="s">"</span><span class="s">rapor</span><span class="s">"</span>]).name, <span class="s">"</span><span class="s">tamam</span><span class="s">"</span> <span class="k">if</span> record[<span class="s">"</span><span class="s">durum</span><span class="s">"</span>] == <span class="s">"</span><span class="s">tamam</span><span class="s">"</span> <span class="k">else</span> <span class="s">"</span><span class="s">İNSAN</span><span class="s">"</span>,
+<span class="ln">711</span>            decision.get(<span class="s">"</span><span class="s">priority</span><span class="s">"</span>, <span class="s">"</span><span class="s">—</span><span class="s">"</span>), decision.get(<span class="s">"</span><span class="s">component</span><span class="s">"</span>, <span class="s">"</span><span class="s">—</span><span class="s">"</span>), decision.get(<span class="s">"</span><span class="s">suggested_assignee</span><span class="s">"</span>, <span class="s">"</span><span class="s">—</span><span class="s">"</span>),
+<span class="ln">712</span>            decision.get(<span class="s">"</span><span class="s">duplicate_of</span><span class="s">"</span>) <span class="k">or</span> <span class="s">"</span><span class="s">—</span><span class="s">"</span>, *tries, fmt_usd(<span class="nb">sum</span>(a[<span class="s">"</span><span class="s">maliyet</span><span class="s">"</span>] <span class="k">for</span> a <span class="k">in</span> record[<span class="s">"</span><span class="s">denemeler</span><span class="s">"</span>]))]
+<span class="ln">713</span>
+<span class="ln">714</span>
+<span class="ln">715</span><span class="k">def</span> <span class="nf">print_summary</span>(summary: <span class="nb">dict</span>) -&gt; <span class="k">None</span>:
+<span class="ln">716</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>summary[<span class="s">'</span><span class="s">rapor</span><span class="s">'</span>]<span class="s">}</span><span class="s"> rapor: </span><span class="s">{</span>summary[<span class="s">'</span><span class="s">tamam</span><span class="s">'</span>]<span class="s">}</span><span class="s"> tamam, </span><span class="s">{</span>summary[<span class="s">'</span><span class="s">rapor</span><span class="s">'</span>] - summary[<span class="s">'</span><span class="s">tamam</span><span class="s">'</span>]<span class="s">}</span><span class="s"> insana devredildi</span><span class="s">"</span>)
+<span class="ln">717</span>    <span class="nb">print</span>()
+<span class="ln">718</span>    rows = []
+<span class="ln">719</span>    <span class="k">for</span> step, s <span class="k">in</span> summary[<span class="s">"</span><span class="s">adimlar</span><span class="s">"</span>].items():
+<span class="ln">720</span>        <span class="k">if</span> <span class="k">not</span> s[<span class="s">"</span><span class="s">calisti</span><span class="s">"</span>]:
+<span class="ln">721</span>            <span class="k">continue</span>
+<span class="ln">722</span>        rows.append([STEP_TITLES[step], <span class="nb">str</span>(s[<span class="s">"</span><span class="s">calisti</span><span class="s">"</span>]),
+<span class="ln">723</span>                     <span class="s">f</span><span class="s">"</span><span class="s">{</span>s[<span class="s">'</span><span class="s">ilk_denemede</span><span class="s">'</span>]<span class="s">}</span><span class="s"> (</span><span class="s">{</span>fmt_pct(s[<span class="s">'</span><span class="s">ilk_denemede</span><span class="s">'</span>] / s[<span class="s">'</span><span class="s">calisti</span><span class="s">'</span>])<span class="s">}</span><span class="s">)</span><span class="s">"</span>,
+<span class="ln">724</span>                     _tr_number(<span class="s">f</span><span class="s">"</span><span class="s">{</span>s[<span class="s">'</span><span class="s">deneme</span><span class="s">'</span>] / s[<span class="s">'</span><span class="s">calisti</span><span class="s">'</span>]<span class="s">:</span><span class="s">.1f</span><span class="s">}</span><span class="s">"</span>), <span class="nb">str</span>(s[<span class="s">"</span><span class="s">yedek</span><span class="s">"</span>])])
+<span class="ln">725</span>    print_table([<span class="s">"</span><span class="s">Adım</span><span class="s">"</span>, <span class="s">"</span><span class="s">Çalıştı</span><span class="s">"</span>, <span class="s">"</span><span class="s">İlk denemede geçti</span><span class="s">"</span>, <span class="s">"</span><span class="s">Ort. deneme</span><span class="s">"</span>, <span class="s">"</span><span class="s">Yedek model</span><span class="s">"</span>], rows)
+<span class="ln">726</span>    <span class="nb">print</span>()
+<span class="ln">727</span>    <span class="k">if</span> summary[<span class="s">"</span><span class="s">ihlaller</span><span class="s">"</span>]:
+<span class="ln">728</span>        <span class="nb">print</span>(<span class="s">"</span><span class="s">Reddedilen denemelerde hata veren alanlar:</span><span class="s">"</span>)
+<span class="ln">729</span>        <span class="k">for</span> field, count <span class="k">in</span> summary[<span class="s">"</span><span class="s">ihlaller</span><span class="s">"</span>].most_common():
+<span class="ln">730</span>            <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>field<span class="s">:</span><span class="s">&lt;20</span><span class="s">}</span><span class="s"> </span><span class="s">{</span>count<span class="s">}</span><span class="s">"</span>)
+<span class="ln">731</span>    <span class="k">else</span>:
+<span class="ln">732</span>        <span class="nb">print</span>(<span class="s">"</span><span class="s">Reddedilen deneme yok.</span><span class="s">"</span>)
+<span class="ln">733</span>    <span class="nb">print</span>()
+<span class="ln">734</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Çağrı: </span><span class="s">{</span>summary[<span class="s">'</span><span class="s">cagri</span><span class="s">'</span>]<span class="s">}</span><span class="s">  |  Toplam: </span><span class="s">{</span>fmt_usd(summary[<span class="s">'</span><span class="s">maliyet</span><span class="s">'</span>])<span class="s">}</span><span class="s">  |  </span><span class="s">"</span>
+<span class="ln">735</span>          <span class="s">f</span><span class="s">"</span><span class="s">Yeniden denemelerin payı: </span><span class="s">{</span>fmt_pct(summary[<span class="s">'</span><span class="s">retry_payi</span><span class="s">'</span>])<span class="s">}</span><span class="s">"</span>)
+<span class="ln">736</span>
+<span class="ln">737</span>
+<span class="ln">738</span><span class="k">def</span> <span class="nf">print_agreement</span>(path: <span class="nb">str</span>, scores: <span class="nb">dict</span>, misses: <span class="nb">list</span>[<span class="nb">str</span>]) -&gt; <span class="k">None</span>:
+<span class="ln">739</span>    <span class="nb">print</span>()
+<span class="ln">740</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Etiketlerle uyum (</span><span class="s">{</span>path<span class="s">}</span><span class="s">)</span><span class="s">"</span>)
+<span class="ln">741</span>    print_table([<span class="s">"</span><span class="s">Alan</span><span class="s">"</span>, <span class="s">"</span><span class="s">Uyum</span><span class="s">"</span>], [[field, <span class="s">f</span><span class="s">"</span><span class="s">{</span>ok<span class="s">}</span><span class="s">/</span><span class="s">{</span>total<span class="s">}</span><span class="s"> (</span><span class="s">{</span>fmt_pct(ok / total)<span class="s">}</span><span class="s">)</span><span class="s">"</span>]
+<span class="ln">742</span>                                   <span class="k">for</span> field, (ok, total) <span class="k">in</span> scores.items()])
+<span class="ln">743</span>    <span class="k">if</span> misses:
+<span class="ln">744</span>        <span class="nb">print</span>()
+<span class="ln">745</span>        <span class="nb">print</span>(<span class="s">"</span><span class="s">Uyuşmayanlar:</span><span class="s">"</span>)
+<span class="ln">746</span>        <span class="k">for</span> line <span class="k">in</span> misses:
+<span class="ln">747</span>            <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>line<span class="s">}</span><span class="s">"</span>)</code></pre></div><div class="note"><div class="rng">satır 701–747</div><h3>batch ve report tabloları</h3><p><code>batch_row</code> bir kaydı tek tablo satırına indirir; deneme sayısı birincil ve yedek model için ayrı yazılır (<code>3+1</code>). <code>print_summary</code> ve <code>print_agreement</code> metrikleri basar.</p></div></div>
+<div class="seg t-5 b"><div class="code"><pre><code><span class="ln">750</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">751</span><span class="c"># Kayıt</span>
+<span class="ln">752</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">753</span>
+<span class="ln">754</span><span class="k">def</span> <span class="nf">new_record</span>(report_path: <span class="nb">str</span>, outcome: <span class="nb">dict</span>, rules: <span class="nb">bool</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">755</span>    <span class="sd">"""Bir raporun kaydı: zaman, rapor yolu, iş kurallarının açık olup olmadığı ve zincirin sonucu."""</span>
+<span class="ln">756</span>    <span class="k">return</span> {<span class="s">"</span><span class="s">zaman</span><span class="s">"</span>: datetime.now().isoformat(timespec=<span class="s">"</span><span class="s">seconds</span><span class="s">"</span>), <span class="s">"</span><span class="s">rapor</span><span class="s">"</span>: report_path, <span class="s">"</span><span class="s">kurallar</span><span class="s">"</span>: rules,
+<span class="ln">757</span>            **outcome}
+<span class="ln">758</span>
+<span class="ln">759</span>
+<span class="ln">760</span><span class="k">def</span> <span class="nf">result_path</span>(report_path: <span class="nb">str</span>) -&gt; Path:
+<span class="ln">761</span>    <span class="sd">"""Varsayılan sonuç dosyası: sonuclar/&lt;rapor dosyasının adı&gt;.json; standart girdi için sonuclar/stdin.json."""</span>
+<span class="ln">762</span>    stem = <span class="s">"</span><span class="s">stdin</span><span class="s">"</span> <span class="k">if</span> report_path == <span class="s">"</span><span class="s">-</span><span class="s">"</span> <span class="k">else</span> Path(report_path).stem
+<span class="ln">763</span>    <span class="k">return</span> DEFAULT_RESULTS_DIR / <span class="s">f</span><span class="s">"</span><span class="s">{</span>stem<span class="s">}</span><span class="s">.json</span><span class="s">"</span>
+<span class="ln">764</span>
+<span class="ln">765</span>
+<span class="ln">766</span><span class="k">def</span> <span class="nf">save_record</span>(path: Path, record: <span class="nb">dict</span>) -&gt; <span class="k">None</span>:
+<span class="ln">767</span>    path.parent.mkdir(parents=<span class="k">True</span>, exist_ok=<span class="k">True</span>)
+<span class="ln">768</span>    path.write_text(json.dumps(record, ensure_ascii=<span class="k">False</span>, indent=<span class="m">2</span>) + <span class="s">"</span><span class="s">\n</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="ln">769</span>
+<span class="ln">770</span>
+<span class="ln">771</span><span class="k">def</span> <span class="nf">save_records</span>(path: Path, records: <span class="nb">list</span>[<span class="nb">dict</span>]) -&gt; <span class="k">None</span>:
+<span class="ln">772</span>    <span class="sd">"""Kayıtları JSON Lines olarak yazar: her satır bir rapor."""</span>
+<span class="ln">773</span>    path.parent.mkdir(parents=<span class="k">True</span>, exist_ok=<span class="k">True</span>)
+<span class="ln">774</span>    path.write_text(<span class="s">"</span><span class="s">"</span>.join(json.dumps(r, ensure_ascii=<span class="k">False</span>) + <span class="s">"</span><span class="s">\n</span><span class="s">"</span> <span class="k">for</span> r <span class="k">in</span> records), encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="ln">775</span>
+<span class="ln">776</span>
+<span class="ln">777</span><span class="k">def</span> <span class="nf">shown</span>(path: Path) -&gt; <span class="nb">str</span>:
+<span class="ln">778</span>    <span class="sd">"""Yolu proje klasörüne göre, ters bölü kullanmadan yazar."""</span>
+<span class="ln">779</span>    <span class="k">return</span> (path.relative_to(PROJECT_DIR) <span class="k">if</span> path.is_relative_to(PROJECT_DIR) <span class="k">else</span> path).as_posix()</code></pre></div><div class="note"><div class="rng">satır 750–779</div><h3>Kayıt ve dosya yolları</h3><p><code>**outcome</code> zincirin sonucunu kaydın içine açar. <code>ensure_ascii=False</code> Türkçe karakterleri <code>ü</code> gibi kaçışlarla değil olduğu gibi yazar. JSON Lines dosyasında her satır bir kayıttır. <code>shown</code>, yolu proje klasörüne göre ve her işletim sisteminde <code>/</code> ile yazar.</p></div></div>
+<div class="sec-head t-6" id="b-komut"><h2>Komutlar ve giriş noktası</h2><p>Program buradan başlar: komut satırını okur, dört komutun akışını yönetir.</p></div>
+<div class="seg t-6 a"><div class="code"><pre><code><span class="ln">782</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">783</span><span class="c"># Komutlar</span>
+<span class="ln">784</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">785</span>
+<span class="ln">786</span><span class="k">def</span> <span class="nf">cmd_schema</span>(args) -&gt; <span class="nb">int</span>:
+<span class="ln">787</span>    <span class="k">for</span> title, schema_cls <span class="k">in</span> SCHEMAS:
+<span class="ln">788</span>        schema = transform_schema(schema_cls)
+<span class="ln">789</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>title<span class="s">}</span><span class="s"> (</span><span class="s">{</span>schema_cls.__name__<span class="s">}</span><span class="s">): output_config.format ile gönderilir, tüm alanlar zorunlu</span><span class="s">"</span>)
+<span class="ln">790</span>        <span class="k">if</span> args.json:
+<span class="ln">791</span>            <span class="nb">print</span>(json.dumps(schema, ensure_ascii=<span class="k">False</span>, indent=<span class="m">2</span>))
+<span class="ln">792</span>        <span class="k">else</span>:
+<span class="ln">793</span>            print_table([<span class="s">"</span><span class="s">Alan</span><span class="s">"</span>, <span class="s">"</span><span class="s">Tür</span><span class="s">"</span>, <span class="s">"</span><span class="s">Değerler / kısıt</span><span class="s">"</span>], schema_rows(schema))
+<span class="ln">794</span>        <span class="nb">print</span>()
+<span class="ln">795</span>    <span class="nb">print</span>(<span class="s">"</span><span class="s">İş kuralları (Triage validator</span><span class="s">'</span><span class="s">ları, ekip.yaml</span><span class="s">'</span><span class="s">a karşı; --no-rules ile kapanır):</span><span class="s">"</span>)
+<span class="ln">796</span>    <span class="k">for</span> i, (field, rule) <span class="k">in</span> <span class="nb">enumerate</span>(RULES, start=<span class="m">1</span>):
+<span class="ln">797</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  R</span><span class="s">{</span>i<span class="s">}</span><span class="s">  </span><span class="s">{</span>field<span class="s">}</span><span class="s">: </span><span class="s">{</span>rule<span class="s">}</span><span class="s">"</span>)
+<span class="ln">798</span>    <span class="k">return</span> <span class="m">0</span></code></pre></div><div class="note"><div class="rng">satır 782–798</div><h3>cmd_schema: sözleşmeyi göster</h3><p>Her şema için <code>transform_schema</code> çağrılır; çıktı ya tablo ya da <code>--json</code> ile ham şemadır. Altında iş kuralları listelenir. API'ye gitmez.</p></div></div>
+<div class="seg t-6 b"><div class="code"><pre><code><span class="ln">801</span><span class="k">def</span> <span class="nf">cmd_triage</span>(args, client, pricing: <span class="nb">dict</span>, team: <span class="nb">dict</span>) -&gt; <span class="nb">int</span>:
+<span class="ln">802</span>    <span class="k">if</span> args.max_retries &lt; <span class="m">0</span>:
+<span class="ln">803</span>        <span class="k">raise</span> ValueError(<span class="s">"</span><span class="s">--max-retries 0 ya da daha büyük olmalı.</span><span class="s">"</span>)
+<span class="ln">804</span>    report = read_report(args.report)
+<span class="ln">805</span>    outcome = triage_report(client, step_models(pricing, args), team, report, args.max_retries, <span class="k">not</span> args.no_rules)
+<span class="ln">806</span>    record = new_record(args.report, outcome, <span class="k">not</span> args.no_rules)
+<span class="ln">807</span>    print_record(record)
+<span class="ln">808</span>    out = Path(args.out) <span class="k">if</span> args.out <span class="k">else</span> result_path(args.report)
+<span class="ln">809</span>    save_record(out, record)
+<span class="ln">810</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Kaydedildi: </span><span class="s">{</span>shown(out)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">811</span>    <span class="k">return</span> <span class="m">0</span> <span class="k">if</span> record[<span class="s">"</span><span class="s">durum</span><span class="s">"</span>] == <span class="s">"</span><span class="s">tamam</span><span class="s">"</span> <span class="k">else</span> EXIT_NEEDS_HUMAN</code></pre></div><div class="note"><div class="rng">satır 801–811</div><h3>cmd_triage: tek rapor</h3><p>Zinciri çalıştırır, kaydı kurar, basar ve yazar. Dönüş değeri çıkış kodudur: karar varsa 0, rapor devredildiyse 3.</p></div></div>
+<div class="seg t-6 a"><div class="code"><pre><code><span class="ln">814</span><span class="k">def</span> <span class="nf">cmd_batch</span>(args, client, pricing: <span class="nb">dict</span>, team: <span class="nb">dict</span>) -&gt; <span class="nb">int</span>:
+<span class="ln">815</span>    <span class="k">if</span> args.max_retries &lt; <span class="m">0</span>:
+<span class="ln">816</span>        <span class="k">raise</span> ValueError(<span class="s">"</span><span class="s">--max-retries 0 ya da daha büyük olmalı.</span><span class="s">"</span>)
+<span class="ln">817</span>    paths = <span class="nb">sorted</span>(Path(args.folder).glob(<span class="s">"</span><span class="s">*.md</span><span class="s">"</span>))
+<span class="ln">818</span>    <span class="k">if</span> <span class="k">not</span> paths:
+<span class="ln">819</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>args.folder<span class="s">}</span><span class="s">: .md uzantılı rapor yok.</span><span class="s">"</span>)
+<span class="ln">820</span>    models = step_models(pricing, args)
+<span class="ln">821</span>    records = []
+<span class="ln">822</span>    <span class="k">for</span> path <span class="k">in</span> paths:
+<span class="ln">823</span>        outcome = triage_report(client, models, team, read_report(<span class="nb">str</span>(path)), args.max_retries, <span class="k">not</span> args.no_rules)
+<span class="ln">824</span>        records.append(new_record(shown(path.resolve()), outcome, <span class="k">not</span> args.no_rules))
+<span class="ln">825</span>    print_table([<span class="s">"</span><span class="s">Rapor</span><span class="s">"</span>, <span class="s">"</span><span class="s">Durum</span><span class="s">"</span>, <span class="s">"</span><span class="s">Öncelik</span><span class="s">"</span>, <span class="s">"</span><span class="s">Bileşen</span><span class="s">"</span>, <span class="s">"</span><span class="s">Sorumlu</span><span class="s">"</span>, <span class="s">"</span><span class="s">Kopya</span><span class="s">"</span>, <span class="s">"</span><span class="s">A</span><span class="s">"</span>, <span class="s">"</span><span class="s">B</span><span class="s">"</span>, <span class="s">"</span><span class="s">Maliyet</span><span class="s">"</span>],
+<span class="ln">826</span>                [batch_row(record) <span class="k">for</span> record <span class="k">in</span> records])
+<span class="ln">827</span>    <span class="nb">print</span>()
+<span class="ln">828</span>    <span class="nb">print</span>(<span class="s">"</span><span class="s">A ve B: adım başına deneme sayısı. 3+1, birincil modelin üç denemesinden sonra yedek modelin bir kez denediğini gösterir.</span><span class="s">"</span>)
+<span class="ln">829</span>    print_total([a <span class="k">for</span> record <span class="k">in</span> records <span class="k">for</span> a <span class="k">in</span> record[<span class="s">"</span><span class="s">denemeler</span><span class="s">"</span>]])
+<span class="ln">830</span>    out = Path(args.out) <span class="k">if</span> args.out <span class="k">else</span> DEFAULT_RESULTS_DIR / <span class="s">"</span><span class="s">batch.jsonl</span><span class="s">"</span>
+<span class="ln">831</span>    save_records(out, records)
+<span class="ln">832</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Kaydedildi: </span><span class="s">{</span>shown(out)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">833</span>    <span class="k">return</span> <span class="m">0</span>
+<span class="ln">834</span>
+<span class="ln">835</span>
+<span class="ln">836</span><span class="k">def</span> <span class="nf">cmd_report</span>(args) -&gt; <span class="nb">int</span>:
+<span class="ln">837</span>    records = load_records(args.results)
+<span class="ln">838</span>    print_summary(summarize(records))
+<span class="ln">839</span>    <span class="k">if</span> args.labels:
+<span class="ln">840</span>        print_agreement(args.labels, *label_agreement(records, load_labels(args.labels)))
+<span class="ln">841</span>    <span class="k">return</span> <span class="m">0</span></code></pre></div><div class="note"><div class="rng">satır 814–841</div><h3>cmd_batch ve cmd_report: toplu çalıştırma ve ölçüm</h3><p><code>glob("*.md")</code> klasördeki Markdown dosyalarını bulur, <code>sorted</code> ad sırasına koyar. <code>cmd_report</code> kayıtları okur, metrikleri ve istenirse etiket uyumunu basar.</p></div></div>
+<div class="seg t-6 b"><div class="code"><pre><code><span class="ln">844</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">845</span><span class="c"># Giriş noktası</span>
+<span class="ln">846</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">847</span>
+<span class="ln">848</span><span class="k">def</span> <span class="nf">add_run_options</span>(parser: argparse.ArgumentParser) -&gt; <span class="k">None</span>:
+<span class="ln">849</span>    <span class="sd">"""triage ve batch komutlarının ortak seçenekleri."""</span>
+<span class="ln">850</span>    parser.add_argument(<span class="s">"</span><span class="s">--model</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Birincil model anahtarı (varsayılan: pricing.yaml &gt; roller &gt; birincil)</span><span class="s">"</span>)
+<span class="ln">851</span>    parser.add_argument(<span class="s">"</span><span class="s">--max-retries</span><span class="s">"</span>, <span class="nb">type</span>=<span class="nb">int</span>, default=DEFAULT_MAX_RETRIES, help=<span class="s">"</span><span class="s">Doğrulamadan geçemeyen yanıt için yeniden deneme sayısı (varsayılan: 2)</span><span class="s">"</span>)
+<span class="ln">852</span>    parser.add_argument(<span class="s">"</span><span class="s">--no-rules</span><span class="s">"</span>, action=<span class="s">"</span><span class="s">store_true</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">İş kurallarını kapat; yalnızca şema doğrulanır</span><span class="s">"</span>)
+<span class="ln">853</span>    parser.add_argument(<span class="s">"</span><span class="s">--no-fallback</span><span class="s">"</span>, action=<span class="s">"</span><span class="s">store_true</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Denemeler tükenince yedek modele geçme</span><span class="s">"</span>)</code></pre></div><div class="note"><div class="rng">satır 844–853</div><h3>add_run_options: ortak seçenekler</h3><p><code>triage</code> ve <code>batch</code> aynı dört seçeneği alır; tek bir fonksiyonda tanımlanmaları iki komutun farklılaşmasını önler. <code>action="store_true"</code> değer almayan bir açma-kapama seçeneğidir.</p></div></div>
+<div class="seg t-6 a"><div class="code"><pre><code><span class="ln">856</span><span class="k">def</span> <span class="nf">build_parser</span>() -&gt; argparse.ArgumentParser:
+<span class="ln">857</span>    parser = argparse.ArgumentParser(prog=<span class="s">"</span><span class="s">triage</span><span class="s">"</span>, description=<span class="s">"</span><span class="s">Hata raporlarını Claude ile önceliklendiren triage asistanı.</span><span class="s">"</span>)
+<span class="ln">858</span>    parser.add_argument(<span class="s">"</span><span class="s">--pricing</span><span class="s">"</span>, default=<span class="nb">str</span>(DEFAULT_PRICING_PATH), help=<span class="s">"</span><span class="s">Model, fiyat ve rol dosyası (varsayılan: pricing.yaml)</span><span class="s">"</span>)
+<span class="ln">859</span>    parser.add_argument(<span class="s">"</span><span class="s">--team</span><span class="s">"</span>, default=<span class="nb">str</span>(DEFAULT_TEAM_PATH), help=<span class="s">"</span><span class="s">Ekip, bileşen sahipleri ve açık işler (varsayılan: ekip.yaml)</span><span class="s">"</span>)
+<span class="ln">860</span>    sub = parser.add_subparsers(dest=<span class="s">"</span><span class="s">command</span><span class="s">"</span>, required=<span class="k">True</span>)
+<span class="ln">861</span>
+<span class="ln">862</span>    p_schema = sub.add_parser(<span class="s">"</span><span class="s">schema</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Modele giden şemaları ve iş kurallarını göster (çağrı yapmaz)</span><span class="s">"</span>)
+<span class="ln">863</span>    p_schema.add_argument(<span class="s">"</span><span class="s">--json</span><span class="s">"</span>, action=<span class="s">"</span><span class="s">store_true</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Şemaları API</span><span class="s">'</span><span class="s">ye gittiği hâliyle JSON olarak bas</span><span class="s">"</span>)
+<span class="ln">864</span>
+<span class="ln">865</span>    p_triage = sub.add_parser(<span class="s">"</span><span class="s">triage</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Tek bir raporu önceliklendir (ücretli)</span><span class="s">"</span>)
+<span class="ln">866</span>    p_triage.add_argument(<span class="s">"</span><span class="s">report</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Hata raporu (metin ya da Markdown); </span><span class="s">'</span><span class="s">-</span><span class="s">'</span><span class="s"> verilirse standart girdiden okunur</span><span class="s">"</span>)
+<span class="ln">867</span>    add_run_options(p_triage)
+<span class="ln">868</span>    p_triage.add_argument(<span class="s">"</span><span class="s">--out</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Sonuç dosyası (varsayılan: sonuclar/&lt;rapor adı&gt;.json)</span><span class="s">"</span>)
+<span class="ln">869</span>
+<span class="ln">870</span>    p_batch = sub.add_parser(<span class="s">"</span><span class="s">batch</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Bir klasördeki tüm raporları önceliklendir (ücretli)</span><span class="s">"</span>)
+<span class="ln">871</span>    p_batch.add_argument(<span class="s">"</span><span class="s">folder</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Raporların bulunduğu klasör (.md dosyaları)</span><span class="s">"</span>)
+<span class="ln">872</span>    add_run_options(p_batch)
+<span class="ln">873</span>    p_batch.add_argument(<span class="s">"</span><span class="s">--out</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Sonuç dosyası, JSON Lines (varsayılan: sonuclar/batch.jsonl)</span><span class="s">"</span>)
+<span class="ln">874</span>
+<span class="ln">875</span>    p_report = sub.add_parser(<span class="s">"</span><span class="s">report</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">batch sonuçlarından deneme, ihlal, maliyet ve etiket uyumu raporu (çağrı yapmaz)</span><span class="s">"</span>)
+<span class="ln">876</span>    p_report.add_argument(<span class="s">"</span><span class="s">results</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">batch komutunun yazdığı JSON Lines dosyası</span><span class="s">"</span>)
+<span class="ln">877</span>    p_report.add_argument(<span class="s">"</span><span class="s">--labels</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Beklenen kararlar (ör. etiketler.yaml); verilirse alan bazında uyum hesaplanır</span><span class="s">"</span>)
+<span class="ln">878</span>    <span class="k">return</span> parser</code></pre></div><div class="note"><div class="rng">satır 856–878</div><h3>build_parser: komut satırı</h3><p>Genel seçenekler (<code>--pricing</code>, <code>--team</code>) alt komuttan önce yazılır. Her <code>add_parser</code> bir alt komut tanımlar; <code>help</code> metinleri <code>--help</code> çıktısında görünür.</p></div></div>
+<div class="seg t-6 b"><div class="code"><pre><code><span class="ln">881</span><span class="k">def</span> <span class="nf">main</span>(argv: <span class="nb">list</span>[<span class="nb">str</span>] | <span class="k">None</span> = <span class="k">None</span>, client=<span class="k">None</span>) -&gt; <span class="nb">int</span>:
+<span class="ln">882</span>    args = build_parser().parse_args(argv)
+<span class="ln">883</span>
+<span class="ln">884</span>    <span class="k">try</span>:
+<span class="ln">885</span>        offline = {<span class="s">"</span><span class="s">schema</span><span class="s">"</span>: cmd_schema, <span class="s">"</span><span class="s">report</span><span class="s">"</span>: cmd_report}
+<span class="ln">886</span>        <span class="k">if</span> args.command <span class="k">in</span> offline:
+<span class="ln">887</span>            <span class="k">return</span> offline[args.command](args)
+<span class="ln">888</span>
+<span class="ln">889</span>        pricing = load_pricing(Path(args.pricing))
+<span class="ln">890</span>        team = load_team(Path(args.team))
+<span class="ln">891</span>        <span class="k">if</span> client <span class="k">is</span> <span class="k">None</span>:
+<span class="ln">892</span>            <span class="k">if</span> <span class="k">not</span> os.environ.get(<span class="s">"</span><span class="s">ANTHROPIC_API_KEY</span><span class="s">"</span>):
+<span class="ln">893</span>                <span class="nb">print</span>(<span class="s">"</span><span class="s">Hata: ANTHROPIC_API_KEY ortam değişkeni tanımlı değil.</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">894</span>                <span class="k">return</span> <span class="m">2</span>
+<span class="ln">895</span>            client = anthropic.Anthropic()
+<span class="ln">896</span>        paid = {<span class="s">"</span><span class="s">triage</span><span class="s">"</span>: cmd_triage, <span class="s">"</span><span class="s">batch</span><span class="s">"</span>: cmd_batch}
+<span class="ln">897</span>        <span class="k">return</span> paid[args.command](args, client, pricing, team)
+<span class="ln">898</span>
+<span class="ln">899</span>    <span class="k">except</span> (ValueError, FileNotFoundError, yaml.YAMLError) <span class="k">as</span> e:
+<span class="ln">900</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Hata: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">901</span>        <span class="k">return</span> <span class="m">2</span>
+<span class="ln">902</span>    <span class="k">except</span> anthropic.AuthenticationError:
+<span class="ln">903</span>        <span class="nb">print</span>(<span class="s">"</span><span class="s">Hata: API anahtarı geçersiz. ANTHROPIC_API_KEY değerini kontrol et.</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">904</span>        <span class="k">return</span> <span class="m">2</span>
+<span class="ln">905</span>    <span class="k">except</span> anthropic.APIStatusError <span class="k">as</span> e:
+<span class="ln">906</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Hata: API isteği reddedildi (HTTP </span><span class="s">{</span>e.status_code<span class="s">}</span><span class="s">): </span><span class="s">{</span><span class="nb">getattr</span>(e, <span class="s">'</span><span class="s">message</span><span class="s">'</span>, e)<span class="s">}</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">907</span>        <span class="k">return</span> <span class="m">2</span>
+<span class="ln">908</span>    <span class="k">except</span> anthropic.APIConnectionError:
+<span class="ln">909</span>        <span class="nb">print</span>(<span class="s">"</span><span class="s">Hata: API</span><span class="s">'</span><span class="s">ye bağlanılamadı. Ağ bağlantını kontrol et.</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">910</span>        <span class="k">return</span> <span class="m">2</span></code></pre></div><div class="note"><div class="rng">satır 881–910</div><h3>main: yönlendir ve hataları yakala</h3><p><code>client=None</code> parametresi testlerin sahte bir istemci vermesine izin verir. <code>try/except</code> beklenen hataları tek satırlık mesaja ve çıkış kodu 2'ye çevirir; Python'un hata dökümü (traceback) görünmez.</p></div></div>
+<div class="seg t-6 a"><div class="code"><pre><code><span class="ln">913</span><span class="k">if</span> __name__ == <span class="s">"</span><span class="s">__main__</span><span class="s">"</span>:
+<span class="ln">914</span>    sys.exit(main())</code></pre></div><div class="note"><div class="rng">satır 913–914</div><h3>Programın başladığı yer</h3><p>Dosya doğrudan çalıştırıldığında <code>main()</code> çağrılır ve döndürdüğü sayı çıkış kodu olur. Dosya testlerde import edildiğinde bu blok çalışmaz.</p></div></div>
+</main>
+<footer>Kodu ilk kez okuyorsanız en alttaki "Komutlar ve giriş noktası" bölümünden başlayıp yukarı doğru, çağrılan fonksiyonları takip ederek ilerlemeyi de deneyebilirsiniz. Model, fiyat ve rol değerleri pricing.yaml, kişiler ve açık işler ekip.yaml, beklenen kararlar etiketler.yaml dosyasından okunur.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,64 @@
+# Beklenen triage kararları (raporlar/ klasörü için). report --labels ile kullanılır.
+#
+# Her rapor için alan → kabul edilen değerlerin listesi. Birden fazla değer, makul
+# insanların farklı karar verebileceği yerlerdir (ör. P1 ya da P2). duplicate_of için
+# "kopya değil" null ile yazılır. Etiketler ekip.yaml'daki duruma göre yazıldı: izindeki
+# ya da kapasitesi dolu kişi beklenen sorumlular arasında yok.
+#
+# Karşılaştırılan alanlar: impact, priority, component, suggested_assignee, duplicate_of
+
+01_iptal_hatasi.md:
+  impact: [degraded]
+  priority: [P1, P2]
+  component: [shipment_api]
+  suggested_assignee: [can]
+  duplicate_of: [null]
+
+02_android_cokme.md:
+  impact: [degraded, outage]
+  priority: [P0, P1]
+  component: [mobile_app]
+  suggested_assignee: [zeynep, emre]
+  duplicate_of: [null]
+
+03_cift_iade.md:
+  impact: [data_loss]
+  priority: [P0]
+  component: [payments]
+  suggested_assignee: [can]
+  duplicate_of: [null]
+
+04_logo_acil.md:
+  impact: [cosmetic]
+  priority: [P3, P2]
+  component: [web_panel]
+  suggested_assignee: [emre, selin]
+  duplicate_of: [null]
+
+05_webhook_tekrar.md:
+  impact: [degraded]
+  priority: [P1, P2]
+  component: [notifications]
+  suggested_assignee: [selin]
+  duplicate_of: [BUG-1047]
+
+06_toplu_yukleme.md:
+  impact: [degraded]
+  priority: [P1, P2]
+  component: [web_panel, shipment_api]
+  suggested_assignee: [emre, selin, can]
+  duplicate_of: [null]
+
+07_bildirim_bazen.md:
+  impact: [degraded]
+  priority: [P2, P3]
+  component: [notifications, mobile_app]
+  suggested_assignee: [selin, zeynep, emre]
+  duplicate_of: [null]
+
+08_tracking_timezone.md:
+  impact: [cosmetic, degraded]
+  priority: [P3, P2]
+  component: [web_panel]
+  suggested_assignee: [emre, selin]
+  duplicate_of: [null]
