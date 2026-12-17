@@ -102,7 +102,7 @@ Bu projede `answer`, `extract`, `verify` ve `chain` komutları gerçek çağrı 
 </Callout>
 
 <Callout type="warning">
-Ders 1.5 §7'deki "JSON için `temperature: 0`" reçetesi bu projede uygulanmaz: Ekim 2026 itibarıyla 5.x Claude modelleri varsayılan dışı `temperature`, `top_p` ve `top_k` değerlerini reddeder. Yapılandırılmış çıktıyı prompt'taki açık JSON şablonu, ayrıştırma ve hata kontrolü sağlar; düşünme ayarları `pricing.yaml > cagri_ayarlari` alanından gelir.
+Bu projenin isteklerinde `temperature` yoktur: Ders 1.5 §5'te gördüğün gibi 5.x Claude modelleri varsayılan dışı `temperature`, `top_p` ve `top_k` değerlerini reddeder. §8'deki JSON reçetesinde olduğu gibi yapılandırılmış çıktıyı prompt'taki açık JSON şablonu, ayrıştırma ve hata kontrolü sağlar; düşünme ayarları `pricing.yaml > cagri_ayarlari` alanından gelir.
 </Callout>
 
 ## Örnek repo nasıl kullanılır?
@@ -231,7 +231,7 @@ Projeyi teslim edilmiş saymadan önce aşağıdaki listeyi birlikte gözden ge�
 
 **Ucuz doğrulayıcı, pahalı üretici** (Ders 1.7, toplam sahip olma maliyeti). Üretici ve doğrulayıcı rollerini farklı modellere verdiniz ve `--verifier` ile yer değiştirdiğinizde yakalama oranının ve maliyetin nasıl değiştiğini karşılaştırdınız.
 
-**Eval refleksi** (Ders 1.5 §6). Dedektörü cevabını bildiğiniz hatalarla sınadınız; yakalama oranını yanlış alarm sayısıyla birlikte okudunuz.
+**Eval refleksi** (Ders 1.5 §7). Dedektörü cevabını bildiğiniz hatalarla sınadınız; yakalama oranını yanlış alarm sayısıyla birlikte okudunuz.
 
 ## Genişletme fikirleri
 

@@ -36,7 +36,7 @@ Sonra `kaynaklar/` klasöründeki üç dokümanı birlikte okuyun. Kurgusal bir 
 > Bu projede `answer`, `extract`, `verify` ve `chain` komutları gerçek API çağrısı yapar ve ücretlendirilir. Dokümanlar birkaç bin token, yanıtlar bir paragraf ve doğrulayıcı model ucuz olduğu için rehberin tamamı birkaç sentte kalır. `score` komutu çağrı yapmaz. Yine de bir komutu döngüye sokmadan önce çağrı sayısını düşünün: `chain` tek başına üç çağrıdır.
 
 > [!NOTE]
-> Ders 1.5 §7'deki "JSON için `temperature: 0`" reçetesi bu projede uygulanmaz: Ekim 2026 itibarıyla 5.x Claude modelleri varsayılan dışı `temperature`, `top_p` ve `top_k` değerlerini reddeder (400 hatası). Çıktı biçimini prompt'taki açık JSON şablonu ve `_parse_json` fonksiyonundaki ayrıştırma belirler; düşünme ayarları `pricing.yaml > cagri_ayarlari` alanından gelir.
+> Bu projenin isteklerinde `temperature` yoktur: Ders 1.5 §5'te gördüğün gibi 5.x Claude modelleri varsayılan dışı `temperature`, `top_p` ve `top_k` değerlerini reddeder (400 hatası). §8'deki JSON reçetesinde olduğu gibi çıktı biçimini prompt'taki açık JSON şablonu ve `_parse_json` fonksiyonundaki ayrıştırma belirler; düşünme ayarları `pricing.yaml > cagri_ayarlari` alanından gelir.
 
 <a id="adim-1"></a>
 
@@ -413,7 +413,7 @@ python calisma/dedektor.py chain kaynaklar/03_webhook_ve_hatalar.md sorular/03_w
 python calisma/dedektor.py chain kaynaklar/02_gonderi_uc_noktalari.md sorular/01_iptal.txt --answer tuzaklar/01_iptal_tuzakli.md
 ```
 
-**Beklenen çıktı:** İlk komutta soru, üreticinin yanıtı, `Aşama 1` ve `Aşama 2` satırları, karar tablosu, özet, `3 çağrı, toplam $...` ve `Kaydedildi: sonuclar/zincir.jsonl`. Webhook sorusunun iki ayrıntısı (imzanın geçerlilik süresi, zaman damgası) dokümanda yoktur; modelin bu boşluğu nasıl geçtiği tabloda görünür. Referans ölçümde Sonnet boşluğu doldurmadı, "dokümanda belirtilmiyor" dedi; çıkarıcı bu cümleleri de iddia yaptı ("Doküman imzanın kaç saniye geçerli olduğunu belirtmez.") ve doğrulayıcı kaynakta böyle bir bilgi olmadığı için onları `DESTEKSİZ` saydı: 10 iddianın 3'ü desteksiz, skor 0,30, yönlendirme `RET`. Model dürüst davrandı, dedektör yine de yanıtı reddetti; bunu kontrol noktasında tartışacaksınız. Aynı soru referans demoda 9 iddia üretip 0,22 ile `İNCELE` aldı: iddia sayısı çalıştırmadan çalıştırmaya değişir ve eşiğe yakın skorlarda yönlendirmeyi değiştirir (Ders 1.5 §5). İkinci komutta `Yanıt dosyadan okundu ... (üretim atlandı)` satırı ve `2 çağrı` görürsünüz.
+**Beklenen çıktı:** İlk komutta soru, üreticinin yanıtı, `Aşama 1` ve `Aşama 2` satırları, karar tablosu, özet, `3 çağrı, toplam $...` ve `Kaydedildi: sonuclar/zincir.jsonl`. Webhook sorusunun iki ayrıntısı (imzanın geçerlilik süresi, zaman damgası) dokümanda yoktur; modelin bu boşluğu nasıl geçtiği tabloda görünür. Referans ölçümde Sonnet boşluğu doldurmadı, "dokümanda belirtilmiyor" dedi; çıkarıcı bu cümleleri de iddia yaptı ("Doküman imzanın kaç saniye geçerli olduğunu belirtmez.") ve doğrulayıcı kaynakta böyle bir bilgi olmadığı için onları `DESTEKSİZ` saydı: 10 iddianın 3'ü desteksiz, skor 0,30, yönlendirme `RET`. Model dürüst davrandı, dedektör yine de yanıtı reddetti; bunu kontrol noktasında tartışacaksınız. Aynı soru referans demoda 9 iddia üretip 0,22 ile `İNCELE` aldı: iddia sayısı çalıştırmadan çalıştırmaya değişir ve eşiğe yakın skorlarda yönlendirmeyi değiştirir (Ders 1.5 §6). İkinci komutta `Yanıt dosyadan okundu ... (üretim atlandı)` satırı ve `2 çağrı` görürsünüz.
 
 {{OLCUM:rehber-6a,rehber-6b}}
 
@@ -434,7 +434,7 @@ python calisma/dedektor.py chain kaynaklar/02_gonderi_uc_noktalari.md sorular/01
 
 **Ne yapacaksınız:** `score` komutunu ekleyeceksiniz: bir tuzak setindeki her tuzak için ilgili iddiayı bulur, dedektörün kararını beklentiyle karşılaştırır ve yakalama oranı ile yanlış alarm sayısını basar. Sonra kendi tuzak setinizi kuracaksınız.
 
-**Neden:** Ders 1.6 §4.3: model ne kadar iyi yazarsa hallucination o kadar zor tespit edilir ve tespit mekanizmasına yatırım model kalitesiyle birlikte artmalıdır. Bir dedektörün iyi olup olmadığını bilmenin tek yolu, cevabını bildiğiniz hatalarla sınamaktır; bu Ders 1.5 §6'daki eval refleksinin bu projeye uygulanmış hâlidir ve Aşama 8'deki red team / blue team tatbikatının ilk provasıdır. Kontrol cümlesi (kaynaktaki doğru bilginin farklı ifadesi) en az tuzaklar kadar önemlidir: her şeyi işaretleyen bir dedektör tüm tuzakları yakalar ama işe yaramaz.
+**Neden:** Ders 1.6 §4.3: model ne kadar iyi yazarsa hallucination o kadar zor tespit edilir ve tespit mekanizmasına yatırım model kalitesiyle birlikte artmalıdır. Bir dedektörün iyi olup olmadığını bilmenin tek yolu, cevabını bildiğiniz hatalarla sınamaktır; bu Ders 1.5 §7'deki eval refleksinin bu projeye uygulanmış hâlidir ve Aşama 8'deki red team / blue team tatbikatının ilk provasıdır. Kontrol cümlesi (kaynaktaki doğru bilginin farklı ifadesi) en az tuzaklar kadar önemlidir: her şeyi işaretleyen bir dedektör tüm tuzakları yakalar ama işe yaramaz.
 
 Kodu hangi rol yazarsa yazsın, bu adımda ikiniz de aynı dosyada çalışıyorsunuz; aşağıdaki ekleri birlikte yapın.
 

@@ -252,7 +252,7 @@ akislar:
               "etiketsiz_puan": mean(rated) if rated else None,
           })
     neden: >-
-      Ders 1.5 §8'in ilkesi: tek bir çıktıya bakarak karar verilmez. Beş görevin ortalaması tek görevden, üç tekrarın
+      Ders 1.5 §9'un ilkesi: tek bir çıktıya bakarak karar verilmez. Beş görevin ortalaması tek görevden, üç tekrarın
       ortalaması tek tekrardan daha güvenilirdir. Puanlanmamış görevler (puan None) ortalamaya girmez; sıfır gibi
       sayılsalardı ortalamayı haksız yere düşürürlerdi.
   - blok: komut

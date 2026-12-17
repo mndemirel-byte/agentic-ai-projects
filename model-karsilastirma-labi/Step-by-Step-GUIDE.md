@@ -501,7 +501,7 @@ Fiyat kaynağı: pricing.yaml (güncelleme: 2026-10-05)
 
 **Ne yapacaksın:** Beş görevlik bir seti dört modelde çalıştıracak ve her çalıştırmanın tüm verilerini (süreler, token'lar, maliyet, yanıtın kendisi) bir JSONL dosyasına kaydedeceksin. Bundan sonraki adımlar bu dosyadan çalışacak; ücretli çağrı yalnızca `run` komutunda kalacak.
 
-**Neden:** Ders 1.5 §8'in ilkesi: bir LLM'in tek bir çıktısı, bir dağılımın tek bir örneklemidir; tek örnekle karar verilmez. Ders 1.7 §7'deki eval-driven model seçim akışının ilk adımı da temsili görev örnekleri toplamaktır. Bu yüzden tek prompt'tan göreve setine geçiyorsun. İkinci karar daha pratik: ölçüm ile inceleme ayrılır. Ücretli veri bir kez toplanır ve dosyada kalır; rapor, etiketsiz görünüm ve puanlama bu dosyadan çalışır. Her soru için yeniden çağrı yapmak hem pahalı olurdu hem de gecikme ölçümlerini her seferinde değiştirirdi.
+**Neden:** Ders 1.5 §9'un ilkesi: bir LLM'in tek bir çıktısı, bir dağılımın tek bir örneklemidir; tek örnekle karar verilmez. Ders 1.7 §7'deki eval-driven model seçim akışının ilk adımı da temsili görev örnekleri toplamaktır. Bu yüzden tek prompt'tan göreve setine geçiyorsun. İkinci karar daha pratik: ölçüm ile inceleme ayrılır. Ücretli veri bir kez toplanır ve dosyada kalır; rapor, etiketsiz görünüm ve puanlama bu dosyadan çalışır. Her soru için yeniden çağrı yapmak hem pahalı olurdu hem de gecikme ölçümlerini her seferinde değiştirirdi.
 
 Önce `gorevler/2_gorev_seti.yaml` dosyasını aç. Beş görev, Ders 1.7 §3'teki üç kapasite katmanına yayılmış: sınıflandırma ve veri çıkarma (tier 1), özet ve kod (tier 2), küçük bir muhakeme sorusu (tier 3). Her görevin `kontroller` alanını şimdilik okuyup geç; Adım 4'te kullanacaksın.
 
@@ -1414,7 +1414,7 @@ Fiyat kaynağı: pricing.yaml (güncelleme: 2026-10-05)
 
 **Ne yapacaksın:** `--repeat` seçeneğini ekleyeceksin. Her görev-model çifti N kez çalıştırılacak ve rapor, toplam sürenin en küçük ve en büyük değerini de gösterecek.
 
-**Neden:** Ders 1.5 §5'te non-determinism'in üç katmanını okudun: sampling, altyapı varyansı ve sağlayıcı güncellemeleri. Gecikme de aynı şekilde dalgalanır; aynı çağrı bir sonraki saniyede daha yavaş ya da daha hızlı dönebilir. Adım 1'in kontrol noktasında bunu elle gördün. Ders 1.5 §6'nın önerisi, çıktıyı tek bir değerle değil kabul edilebilir bir varyans bandıyla düşünmektir. Bu adımda tek ölçümün ne kadar güvenilir olduğunu sayıyla görüyorsun: min–maks aralığı dar ise tek ölçüm yeter, genişse ortalama almadan karar vermemelisin.
+**Neden:** Ders 1.5 §6'da non-determinism'in üç katmanını okudun: sampling, altyapı varyansı ve sağlayıcı güncellemeleri. Gecikme de aynı şekilde dalgalanır; aynı çağrı bir sonraki saniyede daha yavaş ya da daha hızlı dönebilir. Adım 1'in kontrol noktasında bunu elle gördün. Ders 1.5 §7'nin önerisi, çıktıyı tek bir değerle değil kabul edilebilir bir varyans bandıyla düşünmektir. Bu adımda tek ölçümün ne kadar güvenilir olduğunu sayıyla görüyorsun: min–maks aralığı dar ise tek ölçüm yeter, genişse ortalama almadan karar vermemelisin.
 
 `cmd_run` fonksiyonunu şu hâliyle değiştir. Model döngüsünün içine tekrar döngüsü eklendi ve kayda `tekrar` alanı girdi:
 
@@ -1604,7 +1604,7 @@ Otomatik puan farkı (en yüksek − en düşük): 0 puan (fark küçükse karar
 Fiyat kaynağı: pricing.yaml (güncelleme: 2026-10-05)
 ```
 
-**Kontrol noktası:** Her model için aralığın genişliğini ortalamayla karşılaştır: en yavaş tekrar en hızlısının kaç katı? Bu oran modeller arasındaki farktan büyük mü, küçük mü? Büyükse tek ölçümle "X modeli daha hızlı" demek yanıltıcıdır. Üç tekrar küçük bir örneklemdir; ama Ders 1.5 §8'in dediği gibi küçük deneylerde bile sinyal verir.
+**Kontrol noktası:** Her model için aralığın genişliğini ortalamayla karşılaştır: en yavaş tekrar en hızlısının kaç katı? Bu oran modeller arasındaki farktan büyük mü, küçük mü? Büyükse tek ölçümle "X modeli daha hızlı" demek yanıltıcıdır. Üç tekrar küçük bir örneklemdir; ama Ders 1.5 §9'un dediği gibi küçük deneylerde bile sinyal verir.
 
 > [!WARNING]
 > `--repeat` çağrı sayısını ve maliyeti aynı oranda artırır. Beş görevlik seti dört modelle üç kez tekrarlamak 60 çağrı demektir. Deneme için tek görevlik dosyayı kullan.
