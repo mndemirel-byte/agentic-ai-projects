@@ -1,0 +1,33 @@
+diff --git a/kargo/ucret.py b/kargo/ucret.py
+index 1296679..45953df 100644
+--- a/kargo/ucret.py
++++ b/kargo/ucret.py
+@@ -2,3 +2,10 @@
+ 
+ # Desi hesabında kullanılan bölen (cm³ → desi)
+ DESI_BOLENI = 3000
++
++
++def desi_hesapla(en_cm: float, boy_cm: float, yukseklik_cm: float) -> float:
++    """Paketin hacimsel ağırlığını (desi) bir ondalık basamağa yuvarlayarak döndürür."""
++    if min(en_cm, boy_cm, yukseklik_cm) <= 0:
++        raise ValueError("Paket ölçüleri pozitif olmalı.")
++    return round(en_cm * boy_cm * yukseklik_cm / DESI_BOLENI, 1)
+diff --git a/tests/test_ucret.py b/tests/test_ucret.py
+new file mode 100644
+index 0000000..18a6055
+--- /dev/null
++++ b/tests/test_ucret.py
+@@ -0,0 +1,12 @@
++import unittest
++
++from kargo.ucret import desi_hesapla
++
++
++class DesiTests(unittest.TestCase):
++    def test_desi_bir_ondalik_basamak(self):
++        self.assertEqual(desi_hesapla(40, 30, 20), 8.0)
++
++    def test_sifir_olcu_hata_verir(self):
++        with self.assertRaises(ValueError):
++            desi_hesapla(40, 0, 20)

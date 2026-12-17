@@ -3,8 +3,9 @@
 Şablon işaretleri:
   {{DOSYA:yol}}            dosyanın tamamı               (yol proje klasörüne göredir)
   {{BAS:yol}}              docstring sonrası import ve sabit bloğu
-  {{FN:yol:ad}}            bir fonksiyonun tamamı
+  {{FN:yol:ad}}            bir fonksiyonun ya da sınıfın tamamı (sınıfta üstündeki yorum satırlarıyla)
   {{SABIT:yol:ad}}         bir sabit, üstündeki yorumlarla
+  {{SATIR:yol:çapa}}       çapayla başlayan ilk satır, girintisiyle (ör. tek bir parser satırı)
   {{OLCUM:ad[,ad...]}}     ölçüm çıktıları, kısa bir girişle ve komutlarıyla birlikte ```text blokları olarak
                            (önizlemede boş kalır; rehberde yapay sayı bulunmaz). proje.yaml > olcum > gosterim
                            eşlemesi hem komuta hem çıktıya uygulanır (ör. cozum/adim_3.py → calisma/arac.py).
@@ -14,7 +15,7 @@ Kod parçaları elle kopyalanmaz; her üretimde kaynaktan çekilir.
 import re
 
 import olcum
-from ortak import PIPELINE, PipelineHatasi, Proje, bas_blok, fonksiyon, sabit
+from ortak import PIPELINE, PipelineHatasi, Proje, bas_blok, fonksiyon, sabit, satir
 
 
 def _olcum_blok(proje: Proje, olcumler: dict, ad: str, onizleme: bool) -> str:
@@ -27,7 +28,11 @@ def _olcum_blok(proje: Proje, olcumler: dict, ad: str, onizleme: bool) -> str:
     for eski, yeni in gosterim.items():
         komut = komut.replace(eski, yeni)
         cikti = cikti.replace(eski, yeni)
-    return f"```text\n$ {komut}\n{cikti}\n```"
+    # Çıktı kendi kod bloklarını içerebilir (ör. modelin Markdown yanıtı); çit, içindeki en uzun çitten uzun olur.
+    cit = "```"
+    while cit in cikti or cit in komut:
+        cit += "`"
+    return f"{cit}text\n$ {komut}\n{cikti}\n{cit}"
 
 
 def isle(proje: Proje, metin: str, onizleme: bool) -> str:
@@ -58,9 +63,11 @@ def isle(proje: Proje, metin: str, onizleme: bool) -> str:
             return fonksiyon(kaynak, parca[1])
         if tur == "SABIT":
             return sabit(kaynak, parca[1])
+        if tur == "SATIR":
+            return satir(kaynak, arg.split(":", 1)[1])
         raise PipelineHatasi(f"Bilinmeyen işaret: {tur}")
 
-    sonuc = re.sub(r"\{\{(DOSYA|BAS|FN|SABIT|OLCUM):([^}]+)\}\}", degistir, metin)
+    sonuc = re.sub(r"\{\{(DOSYA|BAS|FN|SABIT|SATIR|OLCUM):([^}]+)\}\}", degistir, metin)
     sonuc = sonuc.replace("\n\x00BOS\x00\n", "").replace("\x00BOS\x00", "")
     kalan = re.findall(r"\{\{[A-Z]+:[^}]*\}\}", sonuc)
     if kalan:

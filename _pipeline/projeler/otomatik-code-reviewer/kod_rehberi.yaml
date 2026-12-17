@@ -1,0 +1,375 @@
+# Yan yana kod rehberi girdisi. Açıklamalar HTML içerebilir (<code>, <b>).
+# Çapa: parçanın başladığı satırın baştaki boşluklar atılmış hâliyle başladığı metin. fark: -1 parçayı bir satır üstten başlatır.
+
+dipnot: Kodu ilk kez okuyorsan en alttaki "Komutlar ve giriş noktası" bölümünden başlayıp yukarı doğru, çağrılan fonksiyonları
+  takip ederek ilerlemeyi de deneyebilirsin. Model ve fiyat değerleri pricing.yaml, ekip kuralları standartlar.md, few-shot
+  örnekleri ornekler/ klasöründen okunur.
+bolumler:
+- anahtar: hazirlik
+  ad: Hazırlık
+  aciklama: Dosyanın tanıtımı, kullanılacak kütüphaneler, dosya yolları ve sabit değerler.
+- anahtar: prompt
+  ad: Prompt'lar ve şema
+  aciklama: Modele söylenen her şey burada; beş katman, iki JSON şeması ve user mesajı kalıbı.
+- anahtar: veri
+  ad: Veri yükleme ve diff ayrıştırma
+  aciklama: Dosyaları okuyan, doğrulayan ve diff'i satır satır yürüyen fonksiyonlar.
+- anahtar: api
+  ad: Prompt kurma ve API çağrısı
+  aciklama: System prompt'u birleştirir, şemalı isteği gönderir ve yanıtı çözer. API ile konuşan tek yer.
+- anahtar: kural
+  ad: İş kuralları ve hesaplamalar
+  aciklama: API'ye dokunmayan kurallar; kapı, karar kuralı, sıralama, tutarlılık gruplaması ve maliyet.
+- anahtar: bicim
+  ad: Biçimlendirme ve kayıt
+  aciklama: Türkçe sayılar, terminal görünümü, PR yorumu, tablolar ve JSON dosyaları.
+- anahtar: komut
+  ad: Komutlar ve giriş noktası
+  aciklama: 'Program buradan başlar: komut satırını okur, dört komutun akışını yönetir.'
+parcalar:
+- capa: '"""Otomatik code reviewer.'
+  bolum: hazirlik
+  baslik: 'Docstring: dosyanın kullanım kılavuzu'
+  aciklama: >-
+    Üç tırnak (<code>"""</code>) arasındaki metin bir <b>docstring</b>'dir. Python bunu çalıştırmaz; dosyanın ne işe
+    yaradığını anlatır. Dört komutun örneklerini buradan kopyalayıp terminalde deneyebilirsin.
+- capa: import argparse
+  bolum: hazirlik
+  baslik: 'import: kullanılacak araçlar'
+  aciklama: >-
+    İlk grup Python ile gelen standart kütüphanedir: komut satırı (<code>argparse</code>), JSON, matematik, ortam
+    değişkenleri (<code>os</code>), düzenli ifadeler (<code>re</code>), metin kırpma (<code>textwrap</code>), tarih ve
+    dosya yolları. İkinci grup <code>requirements.txt</code> ile kurduğun paketlerdir: Anthropic SDK'sı ve YAML okuyucu.
+- capa: PROJECT_DIR =
+  bolum: hazirlik
+  baslik: Dosya yolları
+  aciklama: >-
+    <code>Path(__file__)</code> bu dosyanın kendi yoludur; <code>.parent.parent</code> iki klasör yukarı, proje klasörüne
+    çıkar. <code>/</code> işleci yolları birleştirir. Varsayılan dosyalar böylece komutu hangi klasörden çalıştırırsan
+    çalıştır doğru yerde aranır.
+- capa: REQUIRED_MODEL_FIELDS
+  bolum: hazirlik
+  baslik: Zorunlu alanlar ve çıktı sınırı
+  aciklama: >-
+    <code>REQUIRED_MODEL_FIELDS</code> bir <b>tuple</b>'dır (değiştirilemeyen liste): <code>pricing.yaml</code>'daki her
+    modelde bulunması gereken alanlar. <code>MAX_TOKENS</code> bir incelemenin en fazla kaç çıktı token'ı
+    üretebileceğidir; bulgu listesi bu sınırda kesilirse JSON eksik kalır.
+- capa: '# Şemadaki enum değerleri'
+  bolum: hazirlik
+  baslik: Enum değerleri ve Türkçe etiketler
+  aciklama: >-
+    Üç <b>sözlük</b> (dict): anahtarlar şemada kullanılan İngilizce değerler, değerler ekranda görünen Türkçe
+    karşılıklar. Sözlükler yazıldıkları sırayı korur; <code>SEVERITY_LABELS</code>'daki sıra (kritikten düşüğe) önem
+    sıralamasının da kaynağıdır.
+- capa: '# Unified diff hunk başlığı'
+  bolum: hazirlik
+  baslik: Hunk başlığı için düzenli ifade
+  aciklama: >-
+    <code>re.compile</code> bir düzenli ifadeyi bir kez derleyip saklar. Başındaki <code>r</code>, ters bölülerin olduğu
+    gibi kalmasını sağlar. Parantez içindeki <code>(\d+)</code> yakalanan gruptur: yeni dosyadaki başlangıç satırı.
+- capa: "# Prompt'lar ve şema"
+  fark: -1
+  bolum: prompt
+  baslik: Persona ve Goal katmanları
+  aciklama: >-
+    System prompt'un ilk iki katmanı (Ders 2.1 §3). Persona modelin rolünü, Goal amacını ve kapsam dışını söyler:
+    "Biçimlendirme ve stil tercihleri kapsamının dışında." Parantez içinde alt alta yazılan metinler Python'da tek bir
+    metne birleşir.
+- capa: CONTEXT =
+  bolum: prompt
+  baslik: Bağlam katmanı
+  aciklama: >-
+    Görevin çerçevesi: hangi sistem, kim için. Sondaki <code>{standards}</code> bir yer tutucudur;
+    <code>build_system_prompt</code> onu <code>standartlar.md</code> dosyasının içeriğiyle değiştirir.
+- capa: CONSTRAINTS =
+  bolum: prompt
+  baslik: Kısıtlar katmanı
+  aciklama: >-
+    Modelin hareket alanını daraltan kurallar. Çoğu ne yapmaması gerektiğini değil, ne yapması gerektiğini söyler
+    (Ders 2.1 §3.4): "Sorun bulamazsan ... temiz bir değişikliği onaylamak da geçerli bir sonuçtur." Üç tırnaklı metin
+    birden fazla satıra yayılabilir.
+- capa: '# Çıktının yapısını'
+  bolum: prompt
+  baslik: Format katmanı ve katman listesi
+  aciklama: >-
+    Çıktının yapısını şema belirlediği için Format katmanı yalnızca şemanın söyleyemediklerini söyler: dil, alanların
+    doldurulma sırası, karar kuralı. <code>SYSTEM_LAYERS</code> beş katmanı başlıklarıyla sıralayan bir
+    <code>(başlık, metin)</code> listesidir.
+- capa: '# Tek bir bulgunun şeması'
+  bolum: prompt
+  baslik: Bulgu şeması
+  aciklama: >-
+    Bir JSON Schema nesnesi. Her alanın tipi ve açıklaması (<code>description</code>) var; açıklamalar modele giden
+    alan talimatlarıdır (Ders 2.3 §4). <code>enum</code> değerleri yukarıdaki sözlüklerin anahtarlarından gelir.
+    <code>analysis</code>, <code>severity</code>'den önce: model önce gerekçeyi yazar. <code>additionalProperties:
+    False</code> şemada olmayan alanların çıktıya girmesini engeller.
+- capa: '# İncelemenin tamamı'
+  bolum: prompt
+  baslik: İnceleme şeması
+  aciklama: >-
+    Yanıtın tamamı: özet, bulgu listesi ve karar. <code>findings</code> bir dizidir ve her elemanı bulgu şemasına uyar
+    (<code>items</code>). Bu sözlük <code>output_config.format</code> ile API'ye gönderilir; model yalnızca bu şemaya uyan
+    JSON üretebilir.
+- capa: '# Her inceleme isteğinin user mesajı'
+  bolum: prompt
+  baslik: User mesajı kalıbı
+  aciklama: >-
+    Diff, <code>&lt;diff&gt;</code> etiketleri arasına satır numaralı olarak yerleştirilir. Etiketler talimat ile veriyi
+    ayırır: model diff'in içindeki bir yorumu talimat sanmaz. Satır sonundaki ters bölü, metni bir sonraki satırda
+    kesintisiz sürdürür.
+- capa: '# Veri yükleme'
+  fark: -1
+  bolum: veri
+  baslik: Fiyat dosyasını yükle
+  aciklama: >-
+    <code>with open(...)</code> dosyayı açar ve blok bitince kendiliğinden kapatır. <code>yaml.safe_load</code> YAML'ı
+    Python sözlüğüne çevirir. Her modelde zorunlu alanlar ve <code>varsayilan_model</code>'in tanımlı bir model olduğu
+    denetlenir; sorun varsa <code>ValueError</code> fırlatılır.
+- capa: def select_model
+  bolum: veri
+  baslik: Modeli seç
+  aciklama: >-
+    <code>key or ...</code>: anahtar verilmediyse (None) varsayılan kullanılır. <code>{m["key"]: m for m in ...}</code>
+    bir <b>sözlük üreteci</b>dir (dict comprehension): listeden anahtara göre aranabilen bir sözlük kurar.
+- capa: def read_diff
+  bolum: veri
+  baslik: Diff'i oku
+  aciklama: >-
+    <code>-</code> verilirse diff standart girdiden okunur; <code>sys.stdin.buffer</code> ham baytları verir ve
+    <code>decode("utf-8")</code> Türkçe karakterleri doğru çözer. Boş girdi ve hunk başlığı içermeyen girdi API'ye
+    gitmeden reddedilir.
+- capa: def load_standards
+  bolum: veri
+  baslik: Standartları oku
+  aciklama: >-
+    Standartlar dosyası olduğu gibi okunur; <code>.strip()</code> baştaki ve sondaki boşlukları atar. Boş dosya bir
+    yapılandırma hatasıdır.
+- capa: def load_examples
+  bolum: veri
+  baslik: Few-shot örneklerini yükle ve doğrula
+  aciklama: >-
+    Her örneğin diff'i YAML dosyasının klasörüne göre okunur. <code>list(output)</code> sözlüğün anahtarlarını yazıldığı
+    sırayla verir; bu sıra şemadakiyle aynı olmalı. Son olarak örnek bulgular canlı yanıtla aynı kapıdan
+    (<code>apply_rules</code>) geçirilir: örnekteki bir hata modele öğretilir (Ders 2.2 §2).
+- capa: def load_record
+  bolum: veri
+  baslik: Kayıtlı incelemeyi oku
+  aciklama: >-
+    <code>json.load</code> dosyadaki JSON'u sözlüğe çevirir. <code>isinstance</code> değerin bir sözlük olup olmadığına
+    bakar; içinde <code>inceleme</code> yoksa dosya <code>review</code> komutunun çıktısı değildir.
+- capa: '# Diff ayrıştırma'
+  fark: -1
+  bolum: veri
+  baslik: Diff'i satır satır yürü
+  aciklama: >-
+    Bu bir <b>generator</b>: <code>return</code> yerine <code>yield</code> kullanır ve her satır için bir sonuç
+    üretip bir sonrakine geçer. Hunk başlığı yeni satır sayacını başlatır; sayaç eklenen ve bağlam satırlarında artar,
+    silinen satırlarda artmaz. <code>removeprefix("b/")</code> git'in <code>b/</code> önekini atar.
+- capa: def number_diff
+  bolum: veri
+  baslik: Modele gidecek numaralı diff
+  aciklama: >-
+    Aynı yürüyüşten yeni bir metin kurulur. <code>f"{number:>4}"</code> sayıyı dört karakterlik alana sağa yaslar;
+    silinen satırlar aynı genişlikte boşlukla hizalanır ve numara almaz.
+- capa: def parse_diff
+  bolum: veri
+  baslik: Eklenen satır haritası
+  aciklama: >-
+    Her dosya için eklenen satır numaralarından bir <b>set</b> (tekrarsız küme) kurulur.
+    <code>setdefault</code>, anahtar yoksa boş bir küme ekler. Bu harita iş kuralı kapısının dayanağıdır.
+- capa: '# Prompt kurma'
+  fark: -1
+  bolum: api
+  baslik: Katmanları birleştir
+  aciklama: >-
+    Liste üreteci her katmanı <code># Başlık</code> satırıyla yazar. Standartlar <code>format()</code> ile değil
+    <code>replace()</code> ile yerleştirilir; standartlar metninde süslü parantez geçebilir. Örnek varsa en sona
+    eklenir.
+- capa: def format_examples
+  bolum: api
+  baslik: Örnekleri <examples> bloğuna çevir
+  aciklama: >-
+    Her örnek, diff'i canlı girdiyle aynı <code>number_diff</code> biçiminde ve beklenen çıktısı JSON olarak yazılmış bir
+    <code>&lt;example&gt;</code> bloğu olur (Ders 2.2 §1). <code>ensure_ascii=False</code> Türkçe karakterleri
+    kaçış dizisine çevirmeden yazar.
+- capa: def system_prompt_for
+  bolum: api
+  baslik: Komut satırına göre system prompt
+  aciklama: >-
+    <code>--no-examples</code> verildiyse örnekler yüklenmez. Üç komut system prompt'u bu tek fonksiyondan alır.
+- capa: '# API çağrısı'
+  fark: -1
+  bolum: api
+  baslik: Çağrıyı yap
+  aciklama: >-
+    Modelin <code>cagri_ayarlari</code> sözlüğü kopyalanır. Şema verilmişse <code>output_config</code> sözlüğü
+    <code>**</code> ile açılıp <code>format</code> anahtarıyla birleştirilir; Haiku'nun <code>effort</code> ayarı
+    böylece korunur. <code>client.messages.create(**kwargs)</code> sözlüğü isimli parametrelere açar. Yanıttaki
+    metin blokları birleştirilir.
+- capa: def request_review
+  bolum: api
+  baslik: İncelemeyi iste
+  aciklama: >-
+    Diff numaralanıp user mesajına yerleştirilir, istek inceleme şemasıyla gönderilir ve yanıt çözülür. İki değer
+    döner: çözülmüş inceleme ve token bilgisini taşıyan çağrı sonucu.
+- capa: def parse_review
+  bolum: api
+  baslik: Yanıtı çöz ve denetle
+  aciklama: >-
+    <code>stop_reason</code> önce denetlenir: reddedilen ya da kesilen yanıt şemaya uymayabilir. <code>json.loads</code>
+    metni sözlüğe çevirir; hatalı JSON bir <code>ValueError</code> türüdür ve <code>main</code> onu tek satırlık mesaja
+    çevirir. Enum değerleri küçük harfe çevrilip listede olup olmadıkları denetlenir.
+- capa: '# İş kuralları'
+  fark: -1
+  bolum: kural
+  baslik: İş kuralı kapısı
+  aciklama: >-
+    Her bulgu için bir red nedeni aranır; neden bulunmazsa <code>continue</code> döngünün geri kalanını atlar ve bulgu
+    korunur. <code>{**finding, "file": path}</code> bulgunun kopyasını normalize edilmiş yolla kurar. Kimlik
+    <code>(dosya, satır, kategori)</code> üçlüsüdür (Ders 2.4 §1, iş kuralı katmanı).
+- capa: def enforce_verdict
+  bolum: kural
+  baslik: Alanlar arası karar kuralı
+  aciklama: >-
+    Kritik ya da yüksek bulgu varken onay verilemez. Karar düzeltilir ve uyarı metni döner; düzeltme yapılmadıysa
+    fonksiyon <code>None</code> döner (Ders 2.4 §4.3: düzelt mi, reddet mi?).
+- capa: def severity_rank
+  bolum: kural
+  baslik: Önem sırası
+  aciklama: >-
+    <code>list(SEVERITY_LABELS)</code> anahtarları sırayla verir; <code>.index</code> bir değerin sırasını bulur:
+    critical 0, low 3.
+- capa: def sort_findings
+  bolum: kural
+  baslik: Bulguları sırala
+  aciklama: >-
+    <code>sorted</code>, <code>key</code> fonksiyonunun döndürdüğü değere göre sıralar. <code>lambda</code> tek satırlık
+    isimsiz fonksiyondur; burada önce önem sırasını, eşitlikte dosya ve satırı veren bir tuple döndürür.
+- capa: def blocking_findings
+  bolum: kural
+  baslik: Eşiği aşan bulgular
+  aciklama: >-
+    Kalite kapısının hesabı. Sıra küçüldükçe ciddiyet arttığı için "eşikte ya da daha ciddi" koşulu
+    <code>&lt;=</code> ile yazılır.
+- capa: def group_findings
+  bolum: kural
+  baslik: Tutarlılık için grupla
+  aciklama: >-
+    Tüm çalıştırmaların bulguları kimliklerine göre gruplanır; her kimlik için bulunma sayısı ve verilen önem
+    dereceleri toplanır. Sıralama anahtarındaki eksi işareti en sık bulunanları öne alır.
+- capa: '# Hesaplamalar'
+  fark: -1
+  bolum: kural
+  baslik: Çağrı maliyeti
+  aciklama: >-
+    Fiyatlar milyon token başına verildiği için toplam 1.000.000'a bölünür (Ders 1.4 §6.2). Sayılardaki alt çizgi
+    (<code>1_000_000</code>) yalnızca okunabilirlik içindir.
+- capa: '# Biçimlendirme'
+  fark: -1
+  bolum: bicim
+  baslik: Türkçe sayı yazımı
+  aciklama: >-
+    Python sayıları <code>1,234.5</code> biçiminde yazar. <code>_tr_number</code> virgül ile noktayı yer değiştirir:
+    önce virgülü geçici bir işarete (<code>§</code>) çevirir, sonra noktayı virgüle, en son işareti noktaya.
+- capa: def fmt_usd
+  bolum: bicim
+  baslik: Dolar ve yüzde
+  aciklama: >-
+    Küçük tutarlarda basamak sayısı logaritmayla hesaplanır: <code>0,0035</code> gibi bir tutar <code>$0,00</code>
+    olarak kaybolmaz. Türkçede yüzde işareti sayıdan önce yazılır: <code>%67</code>.
+- capa: def fmt_usage
+  bolum: bicim
+  baslik: Maliyet satırı
+  aciklama: >-
+    Model adı, token sayıları ve maliyet tek satırda. Yanıt <code>max_tokens</code> sınırında kesildiyse satırın sonuna
+    uyarı eklenir.
+- capa: def wrap_text
+  bolum: bicim
+  baslik: Uzun metni kır
+  aciklama: >-
+    Her satır ayrı ayrı <code>textwrap.fill</code> ile kırılır; böylece önerideki kod satırlarının girintisi korunur.
+    <code>indent</code> bulguların altındaki satırları hizalar.
+- capa: def print_table
+  bolum: bicim
+  baslik: Hizalı tablo
+  aciklama: >-
+    <code>zip(headers, *rows)</code> tabloyu sütunlara çevirir; her sütunun genişliği en uzun hücresine göre hesaplanır.
+    <code>ljust</code> metni sağdan boşlukla doldurur.
+- capa: def print_review
+  bolum: bicim
+  baslik: İncelemeyi bas
+  aciklama: >-
+    Bulgular önem sırasıyla numaralanır. <code>sum(f["severity"] == s for f in findings)</code> bir sayımdır: Python'da
+    <code>True</code> 1, <code>False</code> 0 sayılır. <code>record.get("elenen", [])</code> anahtar yoksa boş liste
+    verir; eski kayıtlarla da çalışır.
+- capa: def render_markdown
+  bolum: bicim
+  baslik: PR yorumu
+  aciklama: >-
+    Satırlar bir listede toplanıp <code>"\n".join</code> ile birleştirilir. Kalın yazı (<code>**</code>), satır içi kod
+    (<code>`</code>) ve küçük yazı (<code>&lt;sub&gt;</code>) GitHub'ın PR yorumlarında desteklediği Markdown öğeleridir.
+- capa: def print_consistency
+  bolum: bicim
+  baslik: Tutarlılık tablosu
+  aciklama: >-
+    <code>dict.fromkeys(...)</code> tekrarları atıp ilk görülme sırasını koruyan pratik bir yoldur. Kararlı bulgu, her
+    çalıştırmada bulunan bulgudur; önem sapması bir bulguya farklı çalıştırmalarda farklı önem derecesi verilmesidir.
+- capa: '# Kayıt'
+  fark: -1
+  bolum: bicim
+  baslik: Sonuç dosyasının yolu
+  aciklama: >-
+    <code>Path(diff_path).stem</code> dosya adını uzantısız verir: <code>01_sql_injection</code>. Standart girdi için
+    <code>stdin</code> adı kullanılır.
+- capa: def save_record
+  bolum: bicim
+  baslik: Kaydet ve göster
+  aciklama: >-
+    <code>mkdir(parents=True, exist_ok=True)</code> klasör yoksa oluşturur, varsa hata vermez. <code>shown</code>, yolu
+    proje klasörüne göre ve her işletim sisteminde aynı (<code>/</code> ile) yazar.
+- capa: '# Komutlar'
+  fark: -1
+  bolum: komut
+  baslik: prompt komutu
+  aciklama: >-
+    System prompt'u ve istenirse user mesajını basar; API'ye gitmez. Son satırdaki örnek sayısı, metindeki
+    <code>&lt;example&gt;</code> etiketleri sayılarak bulunur.
+- capa: def cmd_review
+  bolum: komut
+  baslik: review komutu
+  aciklama: >-
+    Akışın tamamı: model seç, diff'i oku ve haritasını çıkar, incelemeyi iste, kapıdan geçir, karar kuralını uygula,
+    kaydı kur, bas ve yaz. Kayıt modelin o anki fiyatlarını da içerir; rapor fiyat dosyası değişse bile aynı tutarı
+    gösterir. <code>datetime.now().isoformat()</code> zamanı standart biçimde yazar.
+- capa: def cmd_report
+  bolum: komut
+  baslik: report komutu
+  aciklama: >-
+    Kaydı üç biçimden birinde basar. <code>--fail-on</code> verildiyse eşiği aşan bulgu sayısına göre 1 ya da 0 döner;
+    kapı satırı <code>file=sys.stderr</code> ile standart hataya yazılır.
+- capa: def cmd_consistency
+  bolum: komut
+  baslik: consistency komutu
+  aciklama: >-
+    System prompt bir kez kurulur, diff <code>--repeat</code> kadar incelenir. Her çalıştırmanın bulguları kapıdan
+    geçer; <code>_</code> değişkeni kullanılmayacak bir değeri (elenenler) almak için gelenekseldir.
+- capa: '# Giriş noktası'
+  fark: -1
+  bolum: komut
+  baslik: Komut satırının tarifi
+  aciklama: >-
+    Genel seçenekler alt komuttan önce yazılır. <code>action="store_true"</code> değer almayan bir bayraktır;
+    <code>choices</code> izin verilen değerleri sınırlar ve yanlış değerde argparse kendi hatasını basar.
+- capa: def main
+  bolum: komut
+  baslik: main ve hata yönetimi
+  aciklama: >-
+    Çağrı yapmayan komutlar anahtar kontrolünden önce çalışır. <code>try/except</code> beklenen hataları yakalayıp tek
+    satırlık mesaja ve çıkış kodu 2'ye çevirir; traceback kullanıcıya gösterilmez. <code>client=None</code> parametresi
+    testlerin sahte istemci vermesini sağlar.
+- capa: if __name__
+  bolum: komut
+  baslik: Programın başladığı yer
+  aciklama: >-
+    Dosya doğrudan çalıştırıldığında <code>main()</code> çağrılır ve dönen sayı çıkış kodu olur. Dosya testlerden import
+    edildiğinde bu satırlar çalışmaz.

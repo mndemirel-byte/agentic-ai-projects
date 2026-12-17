@@ -1,0 +1,51 @@
+{
+  "zaman": "2026-12-09T09:10:34",
+  "diff": "diffler/01_sql_injection.diff",
+  "model": {
+    "key": "sonnet-5-5",
+    "name": "Claude Sonnet 5.5",
+    "id": "claude-sonnet-5-5",
+    "input_per_mtok": 2.0,
+    "output_per_mtok": 10.0
+  },
+  "inceleme": {
+    "summary": "Oturumdaki müşterinin gönderilerini alıcı adına göre sayfalı arayan alici_adi_ile_ara fonksiyonu ekleniyor.",
+    "findings": [
+      {
+        "file": "kargo/gonderi_arama.py",
+        "line": 21,
+        "category": "security",
+        "analysis": "alici_adi kullanıcı girdisi olarak f-string ile sorgu metnine doğrudan gömülüyor. Örneğin `' OR '1'='1` gibi bir değerle müşteri_id filtresi atlanıp başka müşterilerin gönderileri okunabilir; UNION ile diğer tablolara da erişilebilir. Bu, doğrudan istismar edilebilir bir SQL injection.",
+        "severity": "critical",
+        "message": "alici_adi f-string ile SQL'e birleştirildiği için SQL injection açığı var.",
+        "suggestion": "Parametreli sorgu kullan: db.execute(\"SELECT takip_no, alici_adi, durum FROM gonderiler WHERE musteri_id = %s AND alici_adi ILIKE %s ORDER BY olusturma_tarihi DESC LIMIT %s OFFSET %s\", (musteri_id, f\"%{alici_adi}%\", SAYFA_BOYUTU, (sayfa - 1) * SAYFA_BOYUTU))"
+      },
+      {
+        "file": "kargo/gonderi_arama.py",
+        "line": 22,
+        "category": "security",
+        "analysis": "sayfa parametresi doğrulanmadan OFFSET ifadesine f-string ile gömülüyor. Sayfa str olarak gelirse enjeksiyon mümkün olur; sayfa 0 veya negatifse negatif OFFSET PostgreSQL hatası verir ve istek 500 ile düşer.",
+        "severity": "high",
+        "message": "sayfa doğrulanmıyor (sayfa >= 1 kontrolü yok) ve OFFSET'e doğrudan gömülüyor.",
+        "suggestion": "Fonksiyon başında doğrula: if sayfa < 1: raise ValueError(\"sayfa en az 1 olmalı\") ve OFFSET değerini sorguya parametre olarak geçir."
+      },
+      {
+        "file": "kargo/gonderi_arama.py",
+        "line": 16,
+        "category": "testing",
+        "analysis": "Standart 7 yeni public fonksiyonun tests/ altında en az bir testle gelmesini istiyor; diff'te alici_adi_ile_ara için test yok. Sayfalama ve müşteri izolasyonunu doğrulayan bir test, yukarıdaki açıkları da yakalardı.",
+        "severity": "medium",
+        "message": "Yeni public fonksiyon alici_adi_ile_ara testsiz geliyor.",
+        "suggestion": "tests/test_gonderi_arama.py dosyasına, başka müşterinin gönderisinin dönmediğini ve tırnak içeren girdinin sorguyu bozmadığını doğrulayan testler ekle."
+      }
+    ],
+    "verdict": "request_changes"
+  },
+  "elenen": [],
+  "uyari": null,
+  "kullanim": {
+    "input_tokens": 5231,
+    "output_tokens": 1029,
+    "stop_reason": "end_turn"
+  }
+}

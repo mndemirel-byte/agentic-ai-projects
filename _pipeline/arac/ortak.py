@@ -70,17 +70,26 @@ def modul_yukle(yol: Path):
 # ---------------------------------------------------------------------------
 
 def fonksiyon(kaynak: str, ad: str) -> str:
-    for dugum in ast.parse(kaynak).body:
-        if isinstance(dugum, ast.FunctionDef) and dugum.name == ad:
-            return ast.get_source_segment(kaynak, dugum)
-    raise PipelineHatasi(f"Fonksiyon bulunamadı: {ad}")
+    """Üst düzey bir fonksiyonun ya da sınıfın kaynağı; sınıfta üstündeki yorum satırları dahil."""
+    a, b = fonksiyon_satirlari(kaynak, ad)
+    return "\n".join(kaynak.split("\n")[a - 1:b])
 
 
 def fonksiyon_satirlari(kaynak: str, ad: str) -> tuple[int, int]:
+    """Üst düzey bir fonksiyonun ya da sınıfın ilk ve son satırı, 1 tabanlı.
+
+    Sınıflarda tanımın hemen üstündeki yorum satırları (bölüm başlıkları hariç) sınıfa aittir; sabitlerde
+    olduğu gibi tanımla birlikte taşınır. Fonksiyonlar açıklamalarını docstring'de taşır.
+    """
+    satirlar = kaynak.split("\n")
     for dugum in ast.parse(kaynak).body:
-        if isinstance(dugum, ast.FunctionDef) and dugum.name == ad:
-            return dugum.lineno, dugum.end_lineno
-    raise PipelineHatasi(f"Fonksiyon bulunamadı: {ad}")
+        if isinstance(dugum, (ast.FunctionDef, ast.ClassDef)) and dugum.name == ad:
+            bas = dugum.lineno
+            if isinstance(dugum, ast.ClassDef):
+                while bas > 1 and satirlar[bas - 2].startswith("#") and not satirlar[bas - 2].startswith("# ----"):
+                    bas -= 1
+            return bas, dugum.end_lineno
+    raise PipelineHatasi(f"Fonksiyon ya da sınıf bulunamadı: {ad}")
 
 
 def _hedef_adlari(dugum: ast.Assign) -> list[str]:
@@ -93,16 +102,32 @@ def _hedef_adlari(dugum: ast.Assign) -> list[str]:
     return adlar
 
 
-def sabit(kaynak: str, ad: str) -> str:
-    """Bir atamayı, hemen üstündeki yorum satırlarıyla birlikte döndürür."""
+def sabit_satirlari(kaynak: str, ad: str) -> tuple[int, int]:
+    """Bir atamanın (üstündeki yorum satırları dahil) ilk ve son satırı, 1 tabanlı."""
     satirlar = kaynak.split("\n")
     for dugum in ast.parse(kaynak).body:
         if isinstance(dugum, ast.Assign) and ad in _hedef_adlari(dugum):
             bas = dugum.lineno - 1
             while bas > 0 and satirlar[bas - 1].startswith("#"):
                 bas -= 1
-            return "\n".join(satirlar[bas:dugum.end_lineno])
+            return bas + 1, dugum.end_lineno
     raise PipelineHatasi(f"Sabit bulunamadı: {ad}")
+
+
+def sabit(kaynak: str, ad: str) -> str:
+    """Bir atamayı, hemen üstündeki yorum satırlarıyla birlikte döndürür."""
+    a, b = sabit_satirlari(kaynak, ad)
+    return "\n".join(kaynak.split("\n")[a - 1:b])
+
+
+def satir(kaynak: str, capa: str) -> str:
+    """Baştaki boşluklar atıldığında çapayla başlayan ilk satırı girintisiyle döndürür; boş çapa boş satırdır."""
+    if not capa:
+        return ""
+    for s in kaynak.split("\n"):
+        if s.strip().startswith(capa):
+            return s
+    raise PipelineHatasi(f"Satır bulunamadı: {capa}")
 
 
 def bas_blok(kaynak: str) -> str:

@@ -1,0 +1,29 @@
+diff --git a/kargo/gonderi_arama.py b/kargo/gonderi_arama.py
+index df4f7f2..3acc8d9 100644
+--- a/kargo/gonderi_arama.py
++++ b/kargo/gonderi_arama.py
+@@ -1,6 +1,7 @@
+ """Gönderi arama fonksiyonları."""
+ 
+ from kargo.db import baglanti_al
++from kargo.yetki import oturum_musteri_id
+ 
+ SAYFA_BOYUTU = 20
+ 
+@@ -10,3 +11,16 @@ def takip_no_ile_bul(takip_no: str) -> dict | None:
+     with baglanti_al() as db:
+         satir = db.execute("SELECT * FROM gonderiler WHERE takip_no = %s", (takip_no,)).fetchone()
+     return dict(satir) if satir else None
++
++
++def alici_adi_ile_ara(alici_adi: str, sayfa: int = 1) -> list[dict]:
++    """Oturumdaki müşterinin gönderilerini alıcı adına göre arar."""
++    musteri_id = oturum_musteri_id()
++    sorgu = (
++        f"SELECT takip_no, alici_adi, durum FROM gonderiler "
++        f"WHERE musteri_id = {musteri_id} AND alici_adi ILIKE '%{alici_adi}%' "
++        f"ORDER BY olusturma_tarihi DESC LIMIT {SAYFA_BOYUTU} OFFSET {(sayfa - 1) * SAYFA_BOYUTU}"
++    )
++    with baglanti_al() as db:
++        satirlar = db.execute(sorgu).fetchall()
++    return [dict(s) for s in satirlar]

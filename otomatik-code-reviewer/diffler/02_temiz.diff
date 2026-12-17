@@ -1,0 +1,53 @@
+diff --git a/kargo/teslim_suresi.py b/kargo/teslim_suresi.py
+index 5cab0fb..56eeb56 100644
+--- a/kargo/teslim_suresi.py
++++ b/kargo/teslim_suresi.py
+@@ -13,3 +13,24 @@ BOLGE = {
+ 
+ # İli bilinmeyen gönderide kullanılan temel süre (iş günü)
+ VARSAYILAN_SURE = 3
++
++# Hizmet türüne göre temel süreye eklenen iş günü
++HIZMET_EK_GUN = {"ekspres": 0, "standart": 1, "ekonomik": 2}
++
++
++def tahmini_teslim_gunu(cikis_il: str, varis_il: str, hizmet: str = "standart") -> int:
++    """İki il arasındaki tahmini teslim süresini iş günü olarak döndürür.
++
++    Aynı bölge içinde temel süre 1, bölgeler arasında 2 iş günüdür; ili bilinmeyen gönderide
++    VARSAYILAN_SURE kullanılır. Bilinmeyen hizmet türü ValueError verir.
++    """
++    if hizmet not in HIZMET_EK_GUN:
++        raise ValueError(f"Bilinmeyen hizmet türü: {hizmet}")
++    cikis, varis = BOLGE.get(cikis_il), BOLGE.get(varis_il)
++    if cikis is None or varis is None:
++        temel = VARSAYILAN_SURE
++    elif cikis == varis:
++        temel = 1
++    else:
++        temel = 2
++    return temel + HIZMET_EK_GUN[hizmet]
+diff --git a/tests/test_teslim_suresi.py b/tests/test_teslim_suresi.py
+new file mode 100644
+index 0000000..8387e69
+--- /dev/null
++++ b/tests/test_teslim_suresi.py
+@@ -0,0 +1,18 @@
++import unittest
++
++from kargo.teslim_suresi import VARSAYILAN_SURE, tahmini_teslim_gunu
++
++
++class TahminiTeslimGunuTests(unittest.TestCase):
++    def test_ayni_bolge_standart(self):
++        self.assertEqual(tahmini_teslim_gunu("İstanbul", "Bursa"), 2)
++
++    def test_bolgeler_arasi_ekspres(self):
++        self.assertEqual(tahmini_teslim_gunu("İstanbul", "Ankara", "ekspres"), 2)
++
++    def test_bilinmeyen_il_varsayilan_sure(self):
++        self.assertEqual(tahmini_teslim_gunu("İstanbul", "Van"), VARSAYILAN_SURE + 1)
++
++    def test_bilinmeyen_hizmet_hata_verir(self):
++        with self.assertRaises(ValueError):
++            tahmini_teslim_gunu("İstanbul", "Ankara", "uçak")

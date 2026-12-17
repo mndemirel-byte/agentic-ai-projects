@@ -1,0 +1,14 @@
+diff --git a/kargo/etiketler.py b/kargo/etiketler.py
+index de8d3ef..955c809 100644
+--- a/kargo/etiketler.py
++++ b/kargo/etiketler.py
+@@ -4,3 +4,9 @@
+ def etiket_formatla(takip_no: str) -> str:
+     """Takip numarasını etiket üzerindeki biçimine çevirir: KZ-1234-5678."""
+     return f"KZ-{takip_no[:4]}-{takip_no[4:]}"
++
++
++def etiketlere_ekle(takip_no: str, etiketler: list[str] = []) -> list[str]:
++    """Takip numarasını biçimlendirip etiket listesine ekler."""
++    etiketler.append(etiket_formatla(takip_no))
++    return etiketler

@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>reviewer.py satır satır</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F5F7;--ink:#17202B;--ink-2:#465263;--ink-3:#6E7A8A;--line:rgba(23,32,43,.10);
+  --sans:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --k:#7A2A9E;--s:#9A4A0A;--c:#5B6878;--m:#0A6A87;--nf:#1D47C9;--nb:#0D6E64;
+  --r0-a:#EEF1F5;--r0-b:#E0E5EC;--r0-x:#5D6B80;
+  --r1-a:#E6F4F0;--r1-b:#D2EBE3;--r1-x:#13806C;
+  --r2-a:#E9EEFB;--r2-b:#D7E1F8;--r2-x:#2E55C9;
+  --r3-a:#FCF3E3;--r3-b:#F3E2C2;--r3-x:#A86A0C;
+  --r4-a:#F2EDFB;--r4-b:#E3D9F5;--r4-x:#6D45B8;
+  --r5-a:#EBF5E5;--r5-b:#D8EBCD;--r5-x:#3E7F23;
+  --r6-a:#FCECEF;--r6-b:#F3D9E0;--r6-x:#B23A5A;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0F1318;--ink:#E6EAF0;--ink-2:#B1BBC8;--ink-3:#8692A2;--line:rgba(255,255,255,.08);
+  --k:#D7A8F2;--s:#F0B98A;--c:#97A4B5;--m:#86D5EC;--nf:#A3BCFF;--nb:#79D9C9;
+  --r0-a:#191E26;--r0-b:#252C37;--r0-x:#9AA8BC;
+  --r1-a:#10251F;--r1-b:#1A3A32;--r1-x:#5FD0B8;
+  --r2-a:#131C31;--r2-b:#1F2D4F;--r2-x:#8FAEFF;
+  --r3-a:#261E10;--r3-b:#3A2E18;--r3-x:#F0B95A;
+  --r4-a:#1D182E;--r4-b:#2E2547;--r4-x:#B9A0F2;
+  --r5-a:#15230F;--r5-b:#22381A;--r5-x:#8FD46E;
+  --r6-a:#28131A;--r6-b:#3E1F29;--r6-x:#F28CA6;
+}}
+.t-0{--a:var(--r0-a);--b:var(--r0-b);--x:var(--r0-x)}
+.t-1{--a:var(--r1-a);--b:var(--r1-b);--x:var(--r1-x)}
+.t-2{--a:var(--r2-a);--b:var(--r2-b);--x:var(--r2-x)}
+.t-3{--a:var(--r3-a);--b:var(--r3-b);--x:var(--r3-x)}
+.t-4{--a:var(--r4-a);--b:var(--r4-b);--x:var(--r4-x)}
+.t-5{--a:var(--r5-a);--b:var(--r5-b);--x:var(--r5-x)}
+.t-6{--a:var(--r6-a);--b:var(--r6-b);--x:var(--r6-x)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:52px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1320px;margin:0 auto;padding:40px 24px 64px}
+header{max-width:760px;margin-bottom:28px}
+h1{font-size:32px;line-height:1.2;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
+h1 code{font-family:var(--mono);font-weight:500;font-size:.92em}
+.lede{margin:0;color:var(--ink-2);font-size:17px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0}
+.chip{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);background:var(--a);border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-size:14px}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--x)}
+.chip:hover{border-color:var(--x)}
+.chip:focus-visible{outline:2px solid var(--x);outline-offset:2px}
+.cols{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);font-size:13px;color:var(--ink-3);padding:0 0 8px;position:sticky;top:0;background:var(--bg);z-index:2}
+.cols div{padding:10px 18px 4px}
+.sheet{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sec-head{background:var(--b);border-top:3px solid var(--x);padding:18px 22px 14px}
+.sec-head h2{margin:0;font-size:19px;font-weight:600;color:var(--x)}
+.sec-head p{margin:2px 0 0;color:var(--ink-2);font-size:15px;max-width:80ch}
+.seg{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);border-top:1px solid var(--line)}
+.seg.a{background:var(--a)}
+.seg.b{background:var(--b)}
+.code{min-width:0;overflow-x:auto;border-right:1px solid var(--line)}
+pre{margin:0;padding:14px 18px 14px 0;font-family:var(--mono);font-size:13px;line-height:1.7;color:var(--ink)}
+code{font-family:var(--mono)}
+.ln{display:inline-block;width:3.6em;padding-right:1.2em;text-align:right;color:var(--ink-3);opacity:.7;user-select:none}
+.note{padding:14px 22px 16px;border-left:4px solid var(--x)}
+.rng{font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.note h3{margin:2px 0 6px;font-size:16px;font-weight:600;line-height:1.35}
+.note p{margin:0;color:var(--ink);font-size:15px;line-height:1.65;max-width:62ch}
+.note code{font-size:.88em;background:rgba(127,127,127,.14);padding:1px 5px;border-radius:4px}
+.note b{font-weight:600}
+.k{color:var(--k)}.s{color:var(--s)}.sd{color:var(--c);font-style:italic}.c{color:var(--c);font-style:italic}.m{color:var(--m)}.nf{color:var(--nf);font-weight:500}.nb{color:var(--nb)}
+footer{margin-top:28px;color:var(--ink-3);font-size:13px;max-width:80ch}
+@media (max-width:860px){
+  .cols{display:none}
+  .seg{grid-template-columns:minmax(0,1fr)}
+  .code{border-right:0}
+  .note{border-left:0;border-top:3px solid var(--x)}
+  h1{font-size:26px}
+  .wrap{padding:28px 14px 48px}
+}
+@media print{.cols{position:static}.legend{display:none}.seg{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><code>reviewer.py</code> satır satır</h1>
+  <p class="lede">Solda referans çözümün tamamı, sağda her kod parçasının karşısında ne yaptığı ve neden öyle yazıldığı var. Aynı renk aynı bloğa aittir; blok içindeki komşu parçalar iki tonla ayrılır. Dosya 708 satırdan oluşur ve yukarıdan aşağıya okunabilir.</p>
+  <nav class="legend" aria-label="Kod blokları"><a class="chip t-0" href="#b-hazirlik">Hazırlık</a><a class="chip t-1" href="#b-prompt">Prompt&#x27;lar ve şema</a><a class="chip t-2" href="#b-veri">Veri yükleme ve diff ayrıştırma</a><a class="chip t-3" href="#b-api">Prompt kurma ve API çağrısı</a><a class="chip t-4" href="#b-kural">İş kuralları ve hesaplamalar</a><a class="chip t-5" href="#b-bicim">Biçimlendirme ve kayıt</a><a class="chip t-6" href="#b-komut">Komutlar ve giriş noktası</a></nav>
+</header>
+<div class="cols" aria-hidden="true"><div>Kod</div><div>Açıklama</div></div>
+<main class="sheet">
+<div class="sec-head t-0" id="b-hazirlik"><h2>Hazırlık</h2><p>Dosyanın tanıtımı, kullanılacak kütüphaneler, dosya yolları ve sabit değerler.</p></div>
+<div class="seg t-0 a"><div class="code"><pre><code><span class="ln">1</span><span class="sd">"""Otomatik code reviewer.</span>
+<span class="ln">2</span>
+<span class="ln">3</span><span class="sd">Bir git diff'ini beş katmanlı bir system prompt ve few-shot örneklerle Claude'a inceletir. Model bulguları</span>
+<span class="ln">4</span><span class="sd">API seviyesinde tanımlı bir JSON şemasına uyarak döndürür (structured outputs). Araç bulguları diff'e karşı</span>
+<span class="ln">5</span><span class="sd">doğrular, diff dışına taşanları eler ve sonucu terminalde, PR yorumu (Markdown) ya da JSON olarak verir.</span>
+<span class="ln">6</span>
+<span class="ln">7</span><span class="sd">Kullanım:</span>
+<span class="ln">8</span><span class="sd">    python cozum/reviewer.py prompt</span>
+<span class="ln">9</span><span class="sd">    python cozum/reviewer.py prompt --diff diffler/01_sql_injection.diff</span>
+<span class="ln">10</span><span class="sd">    python cozum/reviewer.py review diffler/01_sql_injection.diff</span>
+<span class="ln">11</span><span class="sd">    git diff | python cozum/reviewer.py review -</span>
+<span class="ln">12</span><span class="sd">    python cozum/reviewer.py report sonuclar/01_sql_injection.json --format md</span>
+<span class="ln">13</span><span class="sd">    python cozum/reviewer.py report sonuclar/01_sql_injection.json --fail-on high</span>
+<span class="ln">14</span><span class="sd">    python cozum/reviewer.py consistency diffler/03_karisik.diff --repeat 3 --model haiku-5-5</span>
+<span class="ln">15</span><span class="sd">"""</span></code></pre></div><div class="note"><div class="rng">satır 1–15</div><h3>Docstring: dosyanın kullanım kılavuzu</h3><p>Üç tırnak (<code>"""</code>) arasındaki metin bir <b>docstring</b>'dir. Python bunu çalıştırmaz; dosyanın ne işe yaradığını anlatır. Dört komutun örneklerini buradan kopyalayıp terminalde deneyebilirsin.</p></div></div>
+<div class="seg t-0 b"><div class="code"><pre><code><span class="ln">17</span><span class="k">import</span> argparse
+<span class="ln">18</span><span class="k">import</span> json
+<span class="ln">19</span><span class="k">import</span> math
+<span class="ln">20</span><span class="k">import</span> os
+<span class="ln">21</span><span class="k">import</span> re
+<span class="ln">22</span><span class="k">import</span> sys
+<span class="ln">23</span><span class="k">import</span> textwrap
+<span class="ln">24</span><span class="k">from</span> datetime <span class="k">import</span> datetime
+<span class="ln">25</span><span class="k">from</span> pathlib <span class="k">import</span> Path
+<span class="ln">26</span>
+<span class="ln">27</span><span class="k">import</span> anthropic
+<span class="ln">28</span><span class="k">import</span> yaml</code></pre></div><div class="note"><div class="rng">satır 17–28</div><h3>import: kullanılacak araçlar</h3><p>İlk grup Python ile gelen standart kütüphanedir: komut satırı (<code>argparse</code>), JSON, matematik, ortam değişkenleri (<code>os</code>), düzenli ifadeler (<code>re</code>), metin kırpma (<code>textwrap</code>), tarih ve dosya yolları. İkinci grup <code>requirements.txt</code> ile kurduğun paketlerdir: Anthropic SDK'sı ve YAML okuyucu.</p></div></div>
+<div class="seg t-0 a"><div class="code"><pre><code><span class="ln">30</span>PROJECT_DIR = Path(__file__).resolve().parent.parent
+<span class="ln">31</span>DEFAULT_PRICING_PATH = PROJECT_DIR / <span class="s">"</span><span class="s">pricing.yaml</span><span class="s">"</span>
+<span class="ln">32</span>DEFAULT_STANDARDS_PATH = PROJECT_DIR / <span class="s">"</span><span class="s">standartlar.md</span><span class="s">"</span>
+<span class="ln">33</span>DEFAULT_EXAMPLES_PATH = PROJECT_DIR / <span class="s">"</span><span class="s">ornekler</span><span class="s">"</span> / <span class="s">"</span><span class="s">inceleme_ornekleri.yaml</span><span class="s">"</span>
+<span class="ln">34</span>DEFAULT_RESULTS_DIR = PROJECT_DIR / <span class="s">"</span><span class="s">sonuclar</span><span class="s">"</span></code></pre></div><div class="note"><div class="rng">satır 30–34</div><h3>Dosya yolları</h3><p><code>Path(__file__)</code> bu dosyanın kendi yoludur; <code>.parent.parent</code> iki klasör yukarı, proje klasörüne çıkar. <code>/</code> işleci yolları birleştirir. Varsayılan dosyalar böylece komutu hangi klasörden çalıştırırsan çalıştır doğru yerde aranır.</p></div></div>
+<div class="seg t-0 b"><div class="code"><pre><code><span class="ln">36</span>REQUIRED_MODEL_FIELDS = (<span class="s">"</span><span class="s">key</span><span class="s">"</span>, <span class="s">"</span><span class="s">name</span><span class="s">"</span>, <span class="s">"</span><span class="s">id</span><span class="s">"</span>, <span class="s">"</span><span class="s">input_per_mtok</span><span class="s">"</span>, <span class="s">"</span><span class="s">output_per_mtok</span><span class="s">"</span>)
+<span class="ln">37</span>
+<span class="ln">38</span><span class="c"># Tek inceleme çağrısının çıktı sınırı. Bulgu listesi uzun olabilir; sınırda kesilen JSON şemaya uymaz.</span>
+<span class="ln">39</span>MAX_TOKENS = <span class="m">4000</span></code></pre></div><div class="note"><div class="rng">satır 36–39</div><h3>Zorunlu alanlar ve çıktı sınırı</h3><p><code>REQUIRED_MODEL_FIELDS</code> bir <b>tuple</b>'dır (değiştirilemeyen liste): <code>pricing.yaml</code>'daki her modelde bulunması gereken alanlar. <code>MAX_TOKENS</code> bir incelemenin en fazla kaç çıktı token'ı üretebileceğidir; bulgu listesi bu sınırda kesilirse JSON eksik kalır.</p></div></div>
+<div class="seg t-0 a"><div class="code"><pre><code><span class="ln">41</span><span class="c"># Şemadaki enum değerleri (İngilizce) ve ekrandaki Türkçe etiketleri. Önem sırası: kritikten düşüğe.</span>
+<span class="ln">42</span>CATEGORY_LABELS = {<span class="s">"</span><span class="s">security</span><span class="s">"</span>: <span class="s">"</span><span class="s">güvenlik</span><span class="s">"</span>, <span class="s">"</span><span class="s">error_handling</span><span class="s">"</span>: <span class="s">"</span><span class="s">hata yönetimi</span><span class="s">"</span>, <span class="s">"</span><span class="s">performance</span><span class="s">"</span>: <span class="s">"</span><span class="s">performans</span><span class="s">"</span>,
+<span class="ln">43</span>                   <span class="s">"</span><span class="s">correctness</span><span class="s">"</span>: <span class="s">"</span><span class="s">doğruluk</span><span class="s">"</span>, <span class="s">"</span><span class="s">readability</span><span class="s">"</span>: <span class="s">"</span><span class="s">okunabilirlik</span><span class="s">"</span>, <span class="s">"</span><span class="s">testing</span><span class="s">"</span>: <span class="s">"</span><span class="s">test</span><span class="s">"</span>}
+<span class="ln">44</span>SEVERITY_LABELS = {<span class="s">"</span><span class="s">critical</span><span class="s">"</span>: <span class="s">"</span><span class="s">KRİTİK</span><span class="s">"</span>, <span class="s">"</span><span class="s">high</span><span class="s">"</span>: <span class="s">"</span><span class="s">YÜKSEK</span><span class="s">"</span>, <span class="s">"</span><span class="s">medium</span><span class="s">"</span>: <span class="s">"</span><span class="s">ORTA</span><span class="s">"</span>, <span class="s">"</span><span class="s">low</span><span class="s">"</span>: <span class="s">"</span><span class="s">DÜŞÜK</span><span class="s">"</span>}
+<span class="ln">45</span>VERDICT_LABELS = {<span class="s">"</span><span class="s">approve</span><span class="s">"</span>: <span class="s">"</span><span class="s">ONAYLA</span><span class="s">"</span>, <span class="s">"</span><span class="s">request_changes</span><span class="s">"</span>: <span class="s">"</span><span class="s">DEĞİŞİKLİK İSTE</span><span class="s">"</span>, <span class="s">"</span><span class="s">needs_discussion</span><span class="s">"</span>: <span class="s">"</span><span class="s">TARTIŞ</span><span class="s">"</span>}</code></pre></div><div class="note"><div class="rng">satır 41–45</div><h3>Enum değerleri ve Türkçe etiketler</h3><p>Üç <b>sözlük</b> (dict): anahtarlar şemada kullanılan İngilizce değerler, değerler ekranda görünen Türkçe karşılıklar. Sözlükler yazıldıkları sırayı korur; <code>SEVERITY_LABELS</code>'daki sıra (kritikten düşüğe) önem sıralamasının da kaynağıdır.</p></div></div>
+<div class="seg t-0 b"><div class="code"><pre><code><span class="ln">47</span><span class="c"># Unified diff hunk başlığı: @@ -eski_baş,eski_uzunluk +yeni_baş,yeni_uzunluk @@</span>
+<span class="ln">48</span>HUNK_RE = re.compile(<span class="s">r</span><span class="s">"</span><span class="s">^@@ -</span><span class="s">\</span><span class="s">d+(?:,</span><span class="s">\</span><span class="s">d+)? </span><span class="s">\</span><span class="s">+(</span><span class="s">\</span><span class="s">d+)(?:,</span><span class="s">\</span><span class="s">d+)? @@</span><span class="s">"</span>)</code></pre></div><div class="note"><div class="rng">satır 47–48</div><h3>Hunk başlığı için düzenli ifade</h3><p><code>re.compile</code> bir düzenli ifadeyi bir kez derleyip saklar. Başındaki <code>r</code>, ters bölülerin olduğu gibi kalmasını sağlar. Parantez içindeki <code>(\d+)</code> yakalanan gruptur: yeni dosyadaki başlangıç satırı.</p></div></div>
+<div class="sec-head t-1" id="b-prompt"><h2>Prompt&#x27;lar ve şema</h2><p>Modele söylenen her şey burada; beş katman, iki JSON şeması ve user mesajı kalıbı.</p></div>
+<div class="seg t-1 a"><div class="code"><pre><code><span class="ln">51</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">52</span><span class="c"># Prompt'lar ve şema</span>
+<span class="ln">53</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">54</span>
+<span class="ln">55</span><span class="c"># System prompt'un beş katmanı (Ders 2.1 §3). Her katmanın tek sorumluluğu var; birini değiştirmek</span>
+<span class="ln">56</span><span class="c"># diğerlerini etkilemez. CONTEXT içindeki {standards}, standartlar dosyasının içeriğiyle değiştirilir.</span>
+<span class="ln">57</span>PERSONA = (<span class="s">"</span><span class="s">Sen Kuzey Lojistik</span><span class="s">'</span><span class="s">in kargo API ekibinde çalışan, Python ve PostgreSQL konusunda deneyimli bir </span><span class="s">"</span>
+<span class="ln">58</span>           <span class="s">"</span><span class="s">kıdemli backend mühendisisin. Kod incelemelerinde kısa, net ve somut yazarsın.</span><span class="s">"</span>)
+<span class="ln">59</span>
+<span class="ln">60</span>GOAL = (<span class="s">"</span><span class="s">Amacın, sana verilen pull request diff</span><span class="s">'</span><span class="s">indeki değişikliklerde üretime çıkmadan önce düzeltilmesi </span><span class="s">"</span>
+<span class="ln">61</span>        <span class="s">"</span><span class="s">gereken sorunları bulmak: güvenlik açıkları, hatalı davranış, yutulan hatalar, performans sorunları ve </span><span class="s">"</span>
+<span class="ln">62</span>        <span class="s">"</span><span class="s">eksik testler. Biçimlendirme ve stil tercihleri kapsamının dışında.</span><span class="s">"</span>)</code></pre></div><div class="note"><div class="rng">satır 51–62</div><h3>Persona ve Goal katmanları</h3><p>System prompt'un ilk iki katmanı (Ders 2.1 §3). Persona modelin rolünü, Goal amacını ve kapsam dışını söyler: "Biçimlendirme ve stil tercihleri kapsamının dışında." Parantez içinde alt alta yazılan metinler Python'da tek bir metne birleşir.</p></div></div>
+<div class="seg t-1 b"><div class="code"><pre><code><span class="ln">64</span>CONTEXT = (<span class="s">"</span><span class="s">İncelediğin kod, kurumsal müşterilerin gönderi oluşturup takip ettiği kargo API</span><span class="s">'</span><span class="s">sine ait. Diff</span><span class="s">'</span><span class="s">i ekipten </span><span class="s">"</span>
+<span class="ln">65</span>           <span class="s">"</span><span class="s">bir geliştirici yazdı; yorumların PR</span><span class="s">'</span><span class="s">da ona gösterilecek. Ekibin inceleme standartları:</span><span class="s">\n</span><span class="s">\n</span><span class="s">{standards}</span><span class="s">"</span>)</code></pre></div><div class="note"><div class="rng">satır 64–65</div><h3>Bağlam katmanı</h3><p>Görevin çerçevesi: hangi sistem, kim için. Sondaki <code>{standards}</code> bir yer tutucudur; <code>build_system_prompt</code> onu <code>standartlar.md</code> dosyasının içeriğiyle değiştirir.</p></div></div>
+<div class="seg t-1 a"><div class="code"><pre><code><span class="ln">67</span>CONSTRAINTS = <span class="s">"""</span><span class="s">- Yalnızca diff</span><span class="s">'</span><span class="s">te eklenen satırları (+ ile başlayanlar) incele; değişmeyen bağlam satırlarındaki mevcut kod bu PR</span><span class="s">'</span><span class="s">ın kapsamında değil.</span>
+<span class="ln">68</span><span class="s">- Her bulguyu diff</span><span class="s">'</span><span class="s">te gördüğün somut bir satıra dayandır; diff</span><span class="s">'</span><span class="s">te görmediğin dosya ya da fonksiyonlar hakkında varsayımda bulunma.</span>
+<span class="ln">69</span><span class="s">- Emin olmadığın bir riski </span><span class="s">"</span><span class="s">olası</span><span class="s">"</span><span class="s"> diye yaz ve önem derecesini buna göre düşük tut.</span>
+<span class="ln">70</span><span class="s">- Sorun bulamazsan bulgu uydurma; temiz bir değişikliği onaylamak da geçerli bir sonuçtur.</span>
+<span class="ln">71</span><span class="s">- Aynı satırdaki aynı sorunu bir kez yaz.</span><span class="s">"""</span></code></pre></div><div class="note"><div class="rng">satır 67–71</div><h3>Kısıtlar katmanı</h3><p>Modelin hareket alanını daraltan kurallar. Çoğu ne yapmaması gerektiğini değil, ne yapması gerektiğini söyler (Ders 2.1 §3.4): "Sorun bulamazsan ... temiz bir değişikliği onaylamak da geçerli bir sonuçtur." Üç tırnaklı metin birden fazla satıra yayılabilir.</p></div></div>
+<div class="seg t-1 b"><div class="code"><pre><code><span class="ln">73</span><span class="c"># Çıktının yapısını API'deki şema belirler; bu katman yalnızca şemanın söyleyemediklerini anlatır.</span>
+<span class="ln">74</span>OUTPUT_FORMAT = <span class="s">"""</span><span class="s">Yanıtın, API</span><span class="s">'</span><span class="s">de tanımlı JSON şemasına uyar; her alanın talimatı şemadaki açıklamada. Ek olarak:</span>
+<span class="ln">75</span><span class="s">- Metin alanlarını Türkçe yaz; kod parçalarını olduğu gibi bırak.</span>
+<span class="ln">76</span><span class="s">- Her bulguda önce analysis alanını doldur, önem derecesine ona göre karar ver.</span>
+<span class="ln">77</span><span class="s">- Sorun yoksa findings boş bir liste olsun.</span>
+<span class="ln">78</span><span class="s">- verdict: kritik ya da yüksek bulgu varsa request_changes; yalnızca orta ve düşük bulgular varsa approve ya da needs_discussion; bulgu yoksa approve.</span><span class="s">"""</span>
+<span class="ln">79</span>
+<span class="ln">80</span>SYSTEM_LAYERS = [(<span class="s">"</span><span class="s">Persona</span><span class="s">"</span>, PERSONA), (<span class="s">"</span><span class="s">Goal</span><span class="s">"</span>, GOAL), (<span class="s">"</span><span class="s">Bağlam</span><span class="s">"</span>, CONTEXT), (<span class="s">"</span><span class="s">Kısıtlar</span><span class="s">"</span>, CONSTRAINTS),
+<span class="ln">81</span>                 (<span class="s">"</span><span class="s">Format</span><span class="s">"</span>, OUTPUT_FORMAT)]</code></pre></div><div class="note"><div class="rng">satır 73–81</div><h3>Format katmanı ve katman listesi</h3><p>Çıktının yapısını şema belirlediği için Format katmanı yalnızca şemanın söyleyemediklerini söyler: dil, alanların doldurulma sırası, karar kuralı. <code>SYSTEM_LAYERS</code> beş katmanı başlıklarıyla sıralayan bir <code>(başlık, metin)</code> listesidir.</p></div></div>
+<div class="seg t-1 a"><div class="code"><pre><code><span class="ln">83</span><span class="c"># Tek bir bulgunun şeması. Alan sırası düşünme sırasıdır: analysis, severity'den önce gelir; böylece model</span>
+<span class="ln">84</span><span class="c"># önem derecesine gerekçesini yazdıktan sonra karar verir (Ders 2.2 §3.3). Tüm alanlar zorunlu olduğu için</span>
+<span class="ln">85</span><span class="c"># structured outputs sırayı korur.</span>
+<span class="ln">86</span>FINDING_SCHEMA = {
+<span class="ln">87</span>    <span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">object</span><span class="s">"</span>,
+<span class="ln">88</span>    <span class="s">"</span><span class="s">properties</span><span class="s">"</span>: {
+<span class="ln">89</span>        <span class="s">"</span><span class="s">file</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">string</span><span class="s">"</span>, <span class="s">"</span><span class="s">description</span><span class="s">"</span>: <span class="s">"</span><span class="s">Diff başlığındaki dosya yolu, b/ öneki olmadan (ör. kargo/webhook.py).</span><span class="s">"</span>},
+<span class="ln">90</span>        <span class="s">"</span><span class="s">line</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">integer</span><span class="s">"</span>, <span class="s">"</span><span class="s">description</span><span class="s">"</span>: <span class="s">"</span><span class="s">Sorunun bulunduğu satırın yeni dosyadaki numarası; diff</span><span class="s">'</span><span class="s">te eklenen bir satır olmalı.</span><span class="s">"</span>},
+<span class="ln">91</span>        <span class="s">"</span><span class="s">category</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">string</span><span class="s">"</span>, <span class="s">"</span><span class="s">enum</span><span class="s">"</span>: <span class="nb">list</span>(CATEGORY_LABELS), <span class="s">"</span><span class="s">description</span><span class="s">"</span>: <span class="s">"</span><span class="s">Sorunun türü.</span><span class="s">"</span>},
+<span class="ln">92</span>        <span class="s">"</span><span class="s">analysis</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">string</span><span class="s">"</span>, <span class="s">"</span><span class="s">description</span><span class="s">"</span>: <span class="s">"</span><span class="s">Sorun neden sorun, hangi durumda ortaya çıkar, etkisi ne? 1-3 cümle.</span><span class="s">"</span>},
+<span class="ln">93</span>        <span class="s">"</span><span class="s">severity</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">string</span><span class="s">"</span>, <span class="s">"</span><span class="s">enum</span><span class="s">"</span>: <span class="nb">list</span>(SEVERITY_LABELS), <span class="s">"</span><span class="s">description</span><span class="s">"</span>: <span class="s">"</span><span class="s">Analize göre önem derecesi; tanımlar ekip standartlarında.</span><span class="s">"</span>},
+<span class="ln">94</span>        <span class="s">"</span><span class="s">message</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">string</span><span class="s">"</span>, <span class="s">"</span><span class="s">description</span><span class="s">"</span>: <span class="s">"</span><span class="s">PR yorumunda görünecek tek cümlelik sorun tanımı.</span><span class="s">"</span>},
+<span class="ln">95</span>        <span class="s">"</span><span class="s">suggestion</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">string</span><span class="s">"</span>, <span class="s">"</span><span class="s">description</span><span class="s">"</span>: <span class="s">"</span><span class="s">Somut düzeltme önerisi; gerekiyorsa kısa kod.</span><span class="s">"</span>},
+<span class="ln">96</span>    },
+<span class="ln">97</span>    <span class="s">"</span><span class="s">required</span><span class="s">"</span>: [<span class="s">"</span><span class="s">file</span><span class="s">"</span>, <span class="s">"</span><span class="s">line</span><span class="s">"</span>, <span class="s">"</span><span class="s">category</span><span class="s">"</span>, <span class="s">"</span><span class="s">analysis</span><span class="s">"</span>, <span class="s">"</span><span class="s">severity</span><span class="s">"</span>, <span class="s">"</span><span class="s">message</span><span class="s">"</span>, <span class="s">"</span><span class="s">suggestion</span><span class="s">"</span>],
+<span class="ln">98</span>    <span class="s">"</span><span class="s">additionalProperties</span><span class="s">"</span>: <span class="k">False</span>,
+<span class="ln">99</span>}</code></pre></div><div class="note"><div class="rng">satır 83–99</div><h3>Bulgu şeması</h3><p>Bir JSON Schema nesnesi. Her alanın tipi ve açıklaması (<code>description</code>) var; açıklamalar modele giden alan talimatlarıdır (Ders 2.3 §4). <code>enum</code> değerleri yukarıdaki sözlüklerin anahtarlarından gelir. <code>analysis</code>, <code>severity</code>'den önce: model önce gerekçeyi yazar. <code>additionalProperties: False</code> şemada olmayan alanların çıktıya girmesini engeller.</p></div></div>
+<div class="seg t-1 b"><div class="code"><pre><code><span class="ln">101</span><span class="c"># İncelemenin tamamı (Ders 2.3 §3–§4). output_config.format ile gönderilir; model yalnızca bu şemaya uyan</span>
+<span class="ln">102</span><span class="c"># JSON üretebilir. additionalProperties: false, şemada olmayan alanların çıktıya sızmasını engeller.</span>
+<span class="ln">103</span>REVIEW_SCHEMA = {
+<span class="ln">104</span>    <span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">object</span><span class="s">"</span>,
+<span class="ln">105</span>    <span class="s">"</span><span class="s">properties</span><span class="s">"</span>: {
+<span class="ln">106</span>        <span class="s">"</span><span class="s">summary</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">string</span><span class="s">"</span>, <span class="s">"</span><span class="s">description</span><span class="s">"</span>: <span class="s">"</span><span class="s">Değişikliğin ne yaptığını tek cümleyle yaz.</span><span class="s">"</span>},
+<span class="ln">107</span>        <span class="s">"</span><span class="s">findings</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">array</span><span class="s">"</span>, <span class="s">"</span><span class="s">items</span><span class="s">"</span>: FINDING_SCHEMA, <span class="s">"</span><span class="s">description</span><span class="s">"</span>: <span class="s">"</span><span class="s">Bulunan sorunlar; sorun yoksa boş liste.</span><span class="s">"</span>},
+<span class="ln">108</span>        <span class="s">"</span><span class="s">verdict</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">string</span><span class="s">"</span>, <span class="s">"</span><span class="s">enum</span><span class="s">"</span>: <span class="nb">list</span>(VERDICT_LABELS), <span class="s">"</span><span class="s">description</span><span class="s">"</span>: <span class="s">"</span><span class="s">Bulgulara göre genel karar.</span><span class="s">"</span>},
+<span class="ln">109</span>    },
+<span class="ln">110</span>    <span class="s">"</span><span class="s">required</span><span class="s">"</span>: [<span class="s">"</span><span class="s">summary</span><span class="s">"</span>, <span class="s">"</span><span class="s">findings</span><span class="s">"</span>, <span class="s">"</span><span class="s">verdict</span><span class="s">"</span>],
+<span class="ln">111</span>    <span class="s">"</span><span class="s">additionalProperties</span><span class="s">"</span>: <span class="k">False</span>,
+<span class="ln">112</span>}</code></pre></div><div class="note"><div class="rng">satır 101–112</div><h3>İnceleme şeması</h3><p>Yanıtın tamamı: özet, bulgu listesi ve karar. <code>findings</code> bir dizidir ve her elemanı bulgu şemasına uyar (<code>items</code>). Bu sözlük <code>output_config.format</code> ile API'ye gönderilir; model yalnızca bu şemaya uyan JSON üretebilir.</p></div></div>
+<div class="seg t-1 a"><div class="code"><pre><code><span class="ln">114</span><span class="c"># Her inceleme isteğinin user mesajı. {diff}, satır numaralı diff'le değiştirilir.</span>
+<span class="ln">115</span>REVIEW_REQUEST = <span class="s">"""</span><span class="s">&lt;diff&gt; etiketleri arasındaki pull request değişikliğini incele. Her satırın başındaki sayı, </span><span class="s">\</span>
+<span class="ln">116</span><span class="s">satırın yeni dosyadaki numarasıdır; + eklenen, - silinen satırı gösterir. Bulgularda bu numarayı kullan.</span>
+<span class="ln">117</span>
+<span class="ln">118</span><span class="s">&lt;diff&gt;</span>
+<span class="ln">119</span><span class="s">{diff}</span>
+<span class="ln">120</span><span class="s">&lt;/diff&gt;</span><span class="s">"""</span></code></pre></div><div class="note"><div class="rng">satır 114–120</div><h3>User mesajı kalıbı</h3><p>Diff, <code>&lt;diff&gt;</code> etiketleri arasına satır numaralı olarak yerleştirilir. Etiketler talimat ile veriyi ayırır: model diff'in içindeki bir yorumu talimat sanmaz. Satır sonundaki ters bölü, metni bir sonraki satırda kesintisiz sürdürür.</p></div></div>
+<div class="sec-head t-2" id="b-veri"><h2>Veri yükleme ve diff ayrıştırma</h2><p>Dosyaları okuyan, doğrulayan ve diff'i satır satır yürüyen fonksiyonlar.</p></div>
+<div class="seg t-2 a"><div class="code"><pre><code><span class="ln">123</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">124</span><span class="c"># Veri yükleme</span>
+<span class="ln">125</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">126</span>
+<span class="ln">127</span><span class="k">def</span> <span class="nf">load_pricing</span>(path: Path) -&gt; <span class="nb">dict</span>:
+<span class="ln">128</span>    <span class="sd">"""pricing.yaml dosyasını okur; zorunlu alanları ve varsayılan modeli doğrular."""</span>
+<span class="ln">129</span>    <span class="k">with</span> <span class="nb">open</span>(path, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+<span class="ln">130</span>        data = yaml.safe_load(f)
+<span class="ln">131</span>    <span class="k">for</span> model <span class="k">in</span> data[<span class="s">"</span><span class="s">models</span><span class="s">"</span>]:
+<span class="ln">132</span>        missing = [field <span class="k">for</span> field <span class="k">in</span> REQUIRED_MODEL_FIELDS <span class="k">if</span> field <span class="k">not</span> <span class="k">in</span> model]
+<span class="ln">133</span>        <span class="k">if</span> missing:
+<span class="ln">134</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">pricing.yaml: </span><span class="s">'</span><span class="s">{</span>model.get(<span class="s">'</span><span class="s">key</span><span class="s">'</span>, <span class="s">'</span><span class="s">?</span><span class="s">'</span>)<span class="s">}</span><span class="s">'</span><span class="s"> modelinde eksik alan: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(missing)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">135</span>    <span class="k">if</span> data.get(<span class="s">"</span><span class="s">varsayilan_model</span><span class="s">"</span>) <span class="k">not</span> <span class="k">in</span> {m[<span class="s">"</span><span class="s">key</span><span class="s">"</span>] <span class="k">for</span> m <span class="k">in</span> data[<span class="s">"</span><span class="s">models</span><span class="s">"</span>]}:
+<span class="ln">136</span>        <span class="k">raise</span> ValueError(<span class="s">"</span><span class="s">pricing.yaml: </span><span class="s">'</span><span class="s">varsayilan_model</span><span class="s">'</span><span class="s"> tanımlı modellerden biri olmalı.</span><span class="s">"</span>)
+<span class="ln">137</span>    <span class="k">return</span> data</code></pre></div><div class="note"><div class="rng">satır 123–137</div><h3>Fiyat dosyasını yükle</h3><p><code>with open(...)</code> dosyayı açar ve blok bitince kendiliğinden kapatır. <code>yaml.safe_load</code> YAML'ı Python sözlüğüne çevirir. Her modelde zorunlu alanlar ve <code>varsayilan_model</code>'in tanımlı bir model olduğu denetlenir; sorun varsa <code>ValueError</code> fırlatılır.</p></div></div>
+<div class="seg t-2 b"><div class="code"><pre><code><span class="ln">140</span><span class="k">def</span> <span class="nf">select_model</span>(pricing: <span class="nb">dict</span>, key: <span class="nb">str</span> | <span class="k">None</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">141</span>    <span class="sd">"""Komut satırında verilen anahtarı, verilmediyse pricing.yaml'daki varsayılanı kullanarak modeli seçer."""</span>
+<span class="ln">142</span>    key = key <span class="k">or</span> pricing[<span class="s">"</span><span class="s">varsayilan_model</span><span class="s">"</span>]
+<span class="ln">143</span>    by_key = {m[<span class="s">"</span><span class="s">key</span><span class="s">"</span>]: m <span class="k">for</span> m <span class="k">in</span> pricing[<span class="s">"</span><span class="s">models</span><span class="s">"</span>]}
+<span class="ln">144</span>    <span class="k">if</span> key <span class="k">not</span> <span class="k">in</span> by_key:
+<span class="ln">145</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">Bilinmeyen model anahtarı: </span><span class="s">'</span><span class="s">{</span>key<span class="s">}</span><span class="s">'</span><span class="s">. Geçerli anahtarlar: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(by_key)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">146</span>    <span class="k">return</span> by_key[key]</code></pre></div><div class="note"><div class="rng">satır 140–146</div><h3>Modeli seç</h3><p><code>key or ...</code>: anahtar verilmediyse (None) varsayılan kullanılır. <code>{m["key"]: m for m in ...}</code> bir <b>sözlük üreteci</b>dir (dict comprehension): listeden anahtara göre aranabilen bir sözlük kurar.</p></div></div>
+<div class="seg t-2 a"><div class="code"><pre><code><span class="ln">149</span><span class="k">def</span> <span class="nf">read_diff</span>(path: <span class="nb">str</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">150</span>    <span class="sd">"""Diff'i dosyadan ya da '-' verildiyse standart girdiden okur; boşsa ya da unified diff değilse hata verir."""</span>
+<span class="ln">151</span>    <span class="k">if</span> path == <span class="s">"</span><span class="s">-</span><span class="s">"</span>:
+<span class="ln">152</span>        <span class="c"># Standart girdi bayt olarak okunup UTF-8 çözülür; Windows'ta terminal kodlaması Türkçe karakterleri bozmasın.</span>
+<span class="ln">153</span>        text = sys.stdin.buffer.read().decode(<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="ln">154</span>    <span class="k">else</span>:
+<span class="ln">155</span>        text = Path(path).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="ln">156</span>    <span class="k">if</span> <span class="k">not</span> text.strip():
+<span class="ln">157</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: diff boş; incelenecek değişiklik yok.</span><span class="s">"</span>)
+<span class="ln">158</span>    <span class="k">if</span> <span class="s">"</span><span class="s">@@</span><span class="s">"</span> <span class="k">not</span> <span class="k">in</span> text:
+<span class="ln">159</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: unified diff biçiminde değil (git diff çıktısı bekleniyor).</span><span class="s">"</span>)
+<span class="ln">160</span>    <span class="k">return</span> text</code></pre></div><div class="note"><div class="rng">satır 149–160</div><h3>Diff&#x27;i oku</h3><p><code>-</code> verilirse diff standart girdiden okunur; <code>sys.stdin.buffer</code> ham baytları verir ve <code>decode("utf-8")</code> Türkçe karakterleri doğru çözer. Boş girdi ve hunk başlığı içermeyen girdi API'ye gitmeden reddedilir.</p></div></div>
+<div class="seg t-2 b"><div class="code"><pre><code><span class="ln">163</span><span class="k">def</span> <span class="nf">load_standards</span>(path: <span class="nb">str</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">164</span>    <span class="sd">"""Ekibin inceleme standartlarını okur; metin Bağlam katmanına olduğu gibi girer."""</span>
+<span class="ln">165</span>    text = Path(path).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>).strip()
+<span class="ln">166</span>    <span class="k">if</span> <span class="k">not</span> text:
+<span class="ln">167</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: standartlar dosyası boş.</span><span class="s">"</span>)
+<span class="ln">168</span>    <span class="k">return</span> text</code></pre></div><div class="note"><div class="rng">satır 163–168</div><h3>Standartları oku</h3><p>Standartlar dosyası olduğu gibi okunur; <code>.strip()</code> baştaki ve sondaki boşlukları atar. Boş dosya bir yapılandırma hatasıdır.</p></div></div>
+<div class="seg t-2 a"><div class="code"><pre><code><span class="ln">171</span><span class="k">def</span> <span class="nf">load_examples</span>(path: <span class="nb">str</span>) -&gt; <span class="nb">list</span>[<span class="nb">dict</span>]:
+<span class="ln">172</span>    <span class="sd">"""Few-shot örneklerini okur; her örneğin şemaya ve iş kurallarına uyduğunu doğrular.</span>
+<span class="ln">173</span>
+<span class="ln">174</span><span class="sd">    Örnekteki bir hata modele doğrudan öğretilir (Ders 2.2 §2). Bu yüzden örnekler, canlı yanıtın geçtiği</span>
+<span class="ln">175</span><span class="sd">    kontrollerden geçer: alanlar şemadaki sırayla yazılmış olmalı, her bulgu diff'te eklenen bir satırı göstermeli.</span>
+<span class="ln">176</span><span class="sd">    """</span>
+<span class="ln">177</span>    <span class="k">with</span> <span class="nb">open</span>(path, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+<span class="ln">178</span>        data = yaml.safe_load(f) <span class="k">or</span> {}
+<span class="ln">179</span>    examples = data.get(<span class="s">"</span><span class="s">ornekler</span><span class="s">"</span>) <span class="k">or</span> []
+<span class="ln">180</span>    <span class="k">if</span> <span class="k">not</span> examples:
+<span class="ln">181</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">'</span><span class="s">ornekler</span><span class="s">'</span><span class="s"> listesi boş ya da yok.</span><span class="s">"</span>)
+<span class="ln">182</span>    <span class="k">for</span> i, example <span class="k">in</span> <span class="nb">enumerate</span>(examples, start=<span class="m">1</span>):
+<span class="ln">183</span>        <span class="k">if</span> <span class="s">"</span><span class="s">diff</span><span class="s">"</span> <span class="k">not</span> <span class="k">in</span> example <span class="k">or</span> <span class="s">"</span><span class="s">output</span><span class="s">"</span> <span class="k">not</span> <span class="k">in</span> example:
+<span class="ln">184</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">{</span>i<span class="s">}</span><span class="s">. örnekte </span><span class="s">'</span><span class="s">diff</span><span class="s">'</span><span class="s"> ve </span><span class="s">'</span><span class="s">output</span><span class="s">'</span><span class="s"> alanları olmalı.</span><span class="s">"</span>)
+<span class="ln">185</span>        example[<span class="s">"</span><span class="s">diff</span><span class="s">"</span>] = read_diff(<span class="nb">str</span>(Path(path).parent / example[<span class="s">"</span><span class="s">diff</span><span class="s">"</span>]))
+<span class="ln">186</span>        output = example[<span class="s">"</span><span class="s">output</span><span class="s">"</span>]
+<span class="ln">187</span>        <span class="k">if</span> <span class="nb">list</span>(output) != REVIEW_SCHEMA[<span class="s">"</span><span class="s">required</span><span class="s">"</span>]:
+<span class="ln">188</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">{</span>i<span class="s">}</span><span class="s">. örneğin çıktı alanları şu sırada olmalı: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(REVIEW_SCHEMA[<span class="s">'</span><span class="s">required</span><span class="s">'</span>])<span class="s">}</span><span class="s">"</span>)
+<span class="ln">189</span>        <span class="k">for</span> finding <span class="k">in</span> output[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>]:
+<span class="ln">190</span>            <span class="k">if</span> <span class="nb">list</span>(finding) != FINDING_SCHEMA[<span class="s">"</span><span class="s">required</span><span class="s">"</span>]:
+<span class="ln">191</span>                <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">{</span>i<span class="s">}</span><span class="s">. örnekteki bulgu alanları şu sırada olmalı: </span><span class="s">"</span>
+<span class="ln">192</span>                                 <span class="s">f</span><span class="s">"</span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(FINDING_SCHEMA[<span class="s">'</span><span class="s">required</span><span class="s">'</span>])<span class="s">}</span><span class="s">"</span>)
+<span class="ln">193</span>        _, rejected = apply_rules(output[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>], parse_diff(example[<span class="s">"</span><span class="s">diff</span><span class="s">"</span>]))
+<span class="ln">194</span>        <span class="k">if</span> rejected:
+<span class="ln">195</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: </span><span class="s">{</span>i<span class="s">}</span><span class="s">. örnekteki bir bulgu iş kurallarına uymuyor: </span><span class="s">{</span>rejected[<span class="m">0</span>][<span class="s">'</span><span class="s">reason</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">196</span>    <span class="k">return</span> examples</code></pre></div><div class="note"><div class="rng">satır 171–196</div><h3>Few-shot örneklerini yükle ve doğrula</h3><p>Her örneğin diff'i YAML dosyasının klasörüne göre okunur. <code>list(output)</code> sözlüğün anahtarlarını yazıldığı sırayla verir; bu sıra şemadakiyle aynı olmalı. Son olarak örnek bulgular canlı yanıtla aynı kapıdan (<code>apply_rules</code>) geçirilir: örnekteki bir hata modele öğretilir (Ders 2.2 §2).</p></div></div>
+<div class="seg t-2 b"><div class="code"><pre><code><span class="ln">199</span><span class="k">def</span> <span class="nf">load_record</span>(path: <span class="nb">str</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">200</span>    <span class="sd">"""review komutunun kaydettiği JSON dosyasını okur."""</span>
+<span class="ln">201</span>    <span class="k">with</span> <span class="nb">open</span>(path, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+<span class="ln">202</span>        record = json.load(f)
+<span class="ln">203</span>    <span class="k">if</span> <span class="k">not</span> <span class="nb">isinstance</span>(record, <span class="nb">dict</span>) <span class="k">or</span> <span class="s">"</span><span class="s">inceleme</span><span class="s">"</span> <span class="k">not</span> <span class="k">in</span> record:
+<span class="ln">204</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">: review komutunun yazdığı bir sonuç dosyası değil.</span><span class="s">"</span>)
+<span class="ln">205</span>    <span class="k">return</span> record</code></pre></div><div class="note"><div class="rng">satır 199–205</div><h3>Kayıtlı incelemeyi oku</h3><p><code>json.load</code> dosyadaki JSON'u sözlüğe çevirir. <code>isinstance</code> değerin bir sözlük olup olmadığına bakar; içinde <code>inceleme</code> yoksa dosya <code>review</code> komutunun çıktısı değildir.</p></div></div>
+<div class="seg t-2 a"><div class="code"><pre><code><span class="ln">208</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">209</span><span class="c"># Diff ayrıştırma</span>
+<span class="ln">210</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">211</span>
+<span class="ln">212</span><span class="k">def</span> <span class="nf">walk_diff</span>(diff_text: <span class="nb">str</span>):
+<span class="ln">213</span>    <span class="sd">"""Diff'i satır satır yürür; her satır için (tür, dosya, yeni satır no, metin) üretir.</span>
+<span class="ln">214</span>
+<span class="ln">215</span><span class="sd">    Tür: header, hunk, added, context, removed ya da meta. Yeni satır numarası yalnızca yeni dosyada</span>
+<span class="ln">216</span><span class="sd">    var olan satırlarda (added, context) bulunur; silinen satırın yeni dosyada numarası yoktur.</span>
+<span class="ln">217</span><span class="sd">    """</span>
+<span class="ln">218</span>    path, new_no, in_hunk = <span class="k">None</span>, <span class="m">0</span>, <span class="k">False</span>
+<span class="ln">219</span>    <span class="k">for</span> line <span class="k">in</span> diff_text.splitlines():
+<span class="ln">220</span>        <span class="k">if</span> line.startswith(<span class="s">"</span><span class="s">diff --git</span><span class="s">"</span>):
+<span class="ln">221</span>            path, in_hunk = <span class="k">None</span>, <span class="k">False</span>
+<span class="ln">222</span>            <span class="k">yield</span> <span class="s">"</span><span class="s">header</span><span class="s">"</span>, <span class="k">None</span>, <span class="k">None</span>, line
+<span class="ln">223</span>        <span class="k">elif</span> <span class="k">not</span> in_hunk <span class="k">and</span> line.startswith(<span class="s">"</span><span class="s">+++ </span><span class="s">"</span>):
+<span class="ln">224</span>            target = line[<span class="m">4</span>:].strip()
+<span class="ln">225</span>            path = <span class="k">None</span> <span class="k">if</span> target == <span class="s">"</span><span class="s">/dev/null</span><span class="s">"</span> <span class="k">else</span> target.removeprefix(<span class="s">"</span><span class="s">b/</span><span class="s">"</span>)
+<span class="ln">226</span>            <span class="k">yield</span> <span class="s">"</span><span class="s">header</span><span class="s">"</span>, path, <span class="k">None</span>, line
+<span class="ln">227</span>        <span class="k">elif</span> line.startswith(<span class="s">"</span><span class="s">@@</span><span class="s">"</span>):
+<span class="ln">228</span>            match = HUNK_RE.match(line)
+<span class="ln">229</span>            <span class="k">if</span> <span class="k">not</span> match:
+<span class="ln">230</span>                <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">Hatalı hunk başlığı: </span><span class="s">{</span>line[:<span class="m">60</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">231</span>            new_no, in_hunk = <span class="nb">int</span>(match.group(<span class="m">1</span>)), <span class="k">True</span>
+<span class="ln">232</span>            <span class="k">yield</span> <span class="s">"</span><span class="s">hunk</span><span class="s">"</span>, path, <span class="k">None</span>, line
+<span class="ln">233</span>        <span class="k">elif</span> <span class="k">not</span> in_hunk:
+<span class="ln">234</span>            <span class="k">yield</span> <span class="s">"</span><span class="s">header</span><span class="s">"</span>, path, <span class="k">None</span>, line
+<span class="ln">235</span>        <span class="k">elif</span> line.startswith(<span class="s">"</span><span class="s">+</span><span class="s">"</span>):
+<span class="ln">236</span>            <span class="k">yield</span> <span class="s">"</span><span class="s">added</span><span class="s">"</span>, path, new_no, line
+<span class="ln">237</span>            new_no += <span class="m">1</span>
+<span class="ln">238</span>        <span class="k">elif</span> line.startswith(<span class="s">"</span><span class="s">-</span><span class="s">"</span>):
+<span class="ln">239</span>            <span class="k">yield</span> <span class="s">"</span><span class="s">removed</span><span class="s">"</span>, path, <span class="k">None</span>, line
+<span class="ln">240</span>        <span class="k">elif</span> line.startswith(<span class="s">"</span><span class="s">\\</span><span class="s">"</span>):
+<span class="ln">241</span>            <span class="k">yield</span> <span class="s">"</span><span class="s">meta</span><span class="s">"</span>, path, <span class="k">None</span>, line
+<span class="ln">242</span>        <span class="k">else</span>:
+<span class="ln">243</span>            <span class="k">yield</span> <span class="s">"</span><span class="s">context</span><span class="s">"</span>, path, new_no, line
+<span class="ln">244</span>            new_no += <span class="m">1</span></code></pre></div><div class="note"><div class="rng">satır 208–244</div><h3>Diff&#x27;i satır satır yürü</h3><p>Bu bir <b>generator</b>: <code>return</code> yerine <code>yield</code> kullanır ve her satır için bir sonuç üretip bir sonrakine geçer. Hunk başlığı yeni satır sayacını başlatır; sayaç eklenen ve bağlam satırlarında artar, silinen satırlarda artmaz. <code>removeprefix("b/")</code> git'in <code>b/</code> önekini atar.</p></div></div>
+<div class="seg t-2 b"><div class="code"><pre><code><span class="ln">247</span><span class="k">def</span> <span class="nf">number_diff</span>(diff_text: <span class="nb">str</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">248</span>    <span class="sd">"""Diff'i modele gönderilecek biçime çevirir: yeni dosyada var olan her satırın başına numarasını yazar."""</span>
+<span class="ln">249</span>    lines = []
+<span class="ln">250</span>    <span class="k">for</span> kind, _, number, line <span class="k">in</span> walk_diff(diff_text):
+<span class="ln">251</span>        <span class="k">if</span> kind <span class="k">in</span> (<span class="s">"</span><span class="s">added</span><span class="s">"</span>, <span class="s">"</span><span class="s">context</span><span class="s">"</span>):
+<span class="ln">252</span>            lines.append(<span class="s">f</span><span class="s">"</span><span class="s">{</span>number<span class="s">:</span><span class="s">&gt;4</span><span class="s">}</span><span class="s"> </span><span class="s">{</span>line<span class="s">}</span><span class="s">"</span>)
+<span class="ln">253</span>        <span class="k">elif</span> kind <span class="k">in</span> (<span class="s">"</span><span class="s">removed</span><span class="s">"</span>, <span class="s">"</span><span class="s">meta</span><span class="s">"</span>):
+<span class="ln">254</span>            lines.append(<span class="s">f</span><span class="s">"</span><span class="s">     </span><span class="s">{</span>line<span class="s">}</span><span class="s">"</span>)
+<span class="ln">255</span>        <span class="k">else</span>:
+<span class="ln">256</span>            lines.append(line)
+<span class="ln">257</span>    <span class="k">return</span> <span class="s">"</span><span class="s">\n</span><span class="s">"</span>.join(lines)</code></pre></div><div class="note"><div class="rng">satır 247–257</div><h3>Modele gidecek numaralı diff</h3><p>Aynı yürüyüşten yeni bir metin kurulur. <code>f"{number:>4}"</code> sayıyı dört karakterlik alana sağa yaslar; silinen satırlar aynı genişlikte boşlukla hizalanır ve numara almaz.</p></div></div>
+<div class="seg t-2 a"><div class="code"><pre><code><span class="ln">260</span><span class="k">def</span> <span class="nf">parse_diff</span>(diff_text: <span class="nb">str</span>) -&gt; <span class="nb">dict</span>[<span class="nb">str</span>, <span class="nb">set</span>[<span class="nb">int</span>]]:
+<span class="ln">261</span>    <span class="sd">"""Her dosya için yeni sürümde eklenen satır numaralarını döndürür: {dosya: {satır, ...}}."""</span>
+<span class="ln">262</span>    files = {}
+<span class="ln">263</span>    <span class="k">for</span> kind, path, number, _ <span class="k">in</span> walk_diff(diff_text):
+<span class="ln">264</span>        <span class="k">if</span> path <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+<span class="ln">265</span>            files.setdefault(path, <span class="nb">set</span>())
+<span class="ln">266</span>        <span class="k">if</span> kind == <span class="s">"</span><span class="s">added</span><span class="s">"</span> <span class="k">and</span> path <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:
+<span class="ln">267</span>            files[path].add(number)
+<span class="ln">268</span>    <span class="k">if</span> <span class="k">not</span> files:
+<span class="ln">269</span>        <span class="k">raise</span> ValueError(<span class="s">"</span><span class="s">Diff</span><span class="s">'</span><span class="s">te değişen dosya bulunamadı.</span><span class="s">"</span>)
+<span class="ln">270</span>    <span class="k">return</span> files</code></pre></div><div class="note"><div class="rng">satır 260–270</div><h3>Eklenen satır haritası</h3><p>Her dosya için eklenen satır numaralarından bir <b>set</b> (tekrarsız küme) kurulur. <code>setdefault</code>, anahtar yoksa boş bir küme ekler. Bu harita iş kuralı kapısının dayanağıdır.</p></div></div>
+<div class="sec-head t-3" id="b-api"><h2>Prompt kurma ve API çağrısı</h2><p>System prompt'u birleştirir, şemalı isteği gönderir ve yanıtı çözer. API ile konuşan tek yer.</p></div>
+<div class="seg t-3 a"><div class="code"><pre><code><span class="ln">273</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">274</span><span class="c"># Prompt kurma</span>
+<span class="ln">275</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">276</span>
+<span class="ln">277</span><span class="k">def</span> <span class="nf">build_system_prompt</span>(standards: <span class="nb">str</span>, examples: <span class="nb">list</span>[<span class="nb">dict</span>] | <span class="k">None</span> = <span class="k">None</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">278</span>    <span class="sd">"""Beş katmanı başlıklarıyla birleştirir; varsa few-shot örneklerini en sona ekler."""</span>
+<span class="ln">279</span>    parts = [<span class="s">f</span><span class="s">"</span><span class="s"># </span><span class="s">{</span>name<span class="s">}</span><span class="s">\n</span><span class="s">{</span>text.replace(<span class="s">'</span><span class="s">{standards}</span><span class="s">'</span>, standards)<span class="s">}</span><span class="s">"</span> <span class="k">for</span> name, text <span class="k">in</span> SYSTEM_LAYERS]
+<span class="ln">280</span>    <span class="k">if</span> examples:
+<span class="ln">281</span>        parts.append(<span class="s">"</span><span class="s"># Örnekler</span><span class="s">\n</span><span class="s">"</span> + format_examples(examples))
+<span class="ln">282</span>    <span class="k">return</span> <span class="s">"</span><span class="s">\n</span><span class="s">\n</span><span class="s">"</span>.join(parts)</code></pre></div><div class="note"><div class="rng">satır 273–282</div><h3>Katmanları birleştir</h3><p>Liste üreteci her katmanı <code># Başlık</code> satırıyla yazar. Standartlar <code>format()</code> ile değil <code>replace()</code> ile yerleştirilir; standartlar metninde süslü parantez geçebilir. Örnek varsa en sona eklenir.</p></div></div>
+<div class="seg t-3 b"><div class="code"><pre><code><span class="ln">285</span><span class="k">def</span> <span class="nf">format_examples</span>(examples: <span class="nb">list</span>[<span class="nb">dict</span>]) -&gt; <span class="nb">str</span>:
+<span class="ln">286</span>    <span class="sd">"""Few-shot örneklerini &lt;examples&gt; bloğuna çevirir (Ders 2.2 §1). Diff'ler canlı girdiyle aynı biçimde numaralanır."""</span>
+<span class="ln">287</span>    blocks = []
+<span class="ln">288</span>    <span class="k">for</span> example <span class="k">in</span> examples:
+<span class="ln">289</span>        output = json.dumps(example[<span class="s">"</span><span class="s">output</span><span class="s">"</span>], ensure_ascii=<span class="k">False</span>, indent=<span class="m">2</span>)
+<span class="ln">290</span>        blocks.append(<span class="s">f</span><span class="s">"</span><span class="s">&lt;example&gt;</span><span class="s">\n</span><span class="s">&lt;diff&gt;</span><span class="s">\n</span><span class="s">{</span>number_diff(example[<span class="s">'</span><span class="s">diff</span><span class="s">'</span>])<span class="s">}</span><span class="s">\n</span><span class="s">&lt;/diff&gt;</span><span class="s">\n</span><span class="s">&lt;output&gt;</span><span class="s">\n</span><span class="s">{</span>output<span class="s">}</span><span class="s">\n</span><span class="s">&lt;/output&gt;</span><span class="s">\n</span><span class="s">&lt;/example&gt;</span><span class="s">"</span>)
+<span class="ln">291</span>    <span class="k">return</span> <span class="s">"</span><span class="s">&lt;examples&gt;</span><span class="s">\n</span><span class="s">"</span> + <span class="s">"</span><span class="s">\n</span><span class="s">"</span>.join(blocks) + <span class="s">"</span><span class="s">\n</span><span class="s">&lt;/examples&gt;</span><span class="s">"</span></code></pre></div><div class="note"><div class="rng">satır 285–291</div><h3>Örnekleri &lt;examples&gt; bloğuna çevir</h3><p>Her örnek, diff'i canlı girdiyle aynı <code>number_diff</code> biçiminde ve beklenen çıktısı JSON olarak yazılmış bir <code>&lt;example&gt;</code> bloğu olur (Ders 2.2 §1). <code>ensure_ascii=False</code> Türkçe karakterleri kaçış dizisine çevirmeden yazar.</p></div></div>
+<div class="seg t-3 a"><div class="code"><pre><code><span class="ln">294</span><span class="k">def</span> <span class="nf">system_prompt_for</span>(args) -&gt; <span class="nb">str</span>:
+<span class="ln">295</span>    <span class="sd">"""Komut satırı seçeneklerine göre system prompt'u kurar: standartlar ve (istenmediyse) örnekler."""</span>
+<span class="ln">296</span>    examples = <span class="k">None</span> <span class="k">if</span> args.no_examples <span class="k">else</span> load_examples(args.examples)
+<span class="ln">297</span>    <span class="k">return</span> build_system_prompt(load_standards(args.standards), examples)</code></pre></div><div class="note"><div class="rng">satır 294–297</div><h3>Komut satırına göre system prompt</h3><p><code>--no-examples</code> verildiyse örnekler yüklenmez. Üç komut system prompt'u bu tek fonksiyondan alır.</p></div></div>
+<div class="seg t-3 b"><div class="code"><pre><code><span class="ln">300</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">301</span><span class="c"># API çağrısı</span>
+<span class="ln">302</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">303</span>
+<span class="ln">304</span><span class="k">def</span> <span class="nf">call_model</span>(client, model: <span class="nb">dict</span>, system: <span class="nb">str</span> | <span class="k">None</span>, user: <span class="nb">str</span>, max_tokens: <span class="nb">int</span>, schema: <span class="nb">dict</span> | <span class="k">None</span> = <span class="k">None</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">305</span>    <span class="sd">"""Tek bir non-streaming çağrı yapar; metni, token sayılarını ve durma nedenini döndürür.</span>
+<span class="ln">306</span>
+<span class="ln">307</span><span class="sd">    Modelin `cagri_ayarlari` sözlüğü (pricing.yaml) isteğe eklenir. Şema verilirse output_config.format</span>
+<span class="ln">308</span><span class="sd">    olarak gönderilir; output_config altındaki diğer ayarlar (ör. effort) korunur.</span>
+<span class="ln">309</span><span class="sd">    """</span>
+<span class="ln">310</span>    kwargs = {<span class="s">"</span><span class="s">model</span><span class="s">"</span>: model[<span class="s">"</span><span class="s">id</span><span class="s">"</span>], <span class="s">"</span><span class="s">max_tokens</span><span class="s">"</span>: max_tokens, <span class="s">"</span><span class="s">messages</span><span class="s">"</span>: [{<span class="s">"</span><span class="s">role</span><span class="s">"</span>: <span class="s">"</span><span class="s">user</span><span class="s">"</span>, <span class="s">"</span><span class="s">content</span><span class="s">"</span>: user}]}
+<span class="ln">311</span>    <span class="k">if</span> system:
+<span class="ln">312</span>        kwargs[<span class="s">"</span><span class="s">system</span><span class="s">"</span>] = system
+<span class="ln">313</span>    settings = <span class="nb">dict</span>(model.get(<span class="s">"</span><span class="s">cagri_ayarlari</span><span class="s">"</span>) <span class="k">or</span> {})
+<span class="ln">314</span>    <span class="k">if</span> schema:
+<span class="ln">315</span>        settings[<span class="s">"</span><span class="s">output_config</span><span class="s">"</span>] = {**settings.get(<span class="s">"</span><span class="s">output_config</span><span class="s">"</span>, {}),
+<span class="ln">316</span>                                     <span class="s">"</span><span class="s">format</span><span class="s">"</span>: {<span class="s">"</span><span class="s">type</span><span class="s">"</span>: <span class="s">"</span><span class="s">json_schema</span><span class="s">"</span>, <span class="s">"</span><span class="s">schema</span><span class="s">"</span>: schema}}
+<span class="ln">317</span>    kwargs.update(settings)
+<span class="ln">318</span>    message = client.messages.create(**kwargs)
+<span class="ln">319</span>    text = <span class="s">"</span><span class="s">"</span>.join(block.text <span class="k">for</span> block <span class="k">in</span> message.content <span class="k">if</span> <span class="nb">getattr</span>(block, <span class="s">"</span><span class="s">type</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>) == <span class="s">"</span><span class="s">text</span><span class="s">"</span>)
+<span class="ln">320</span>    <span class="k">return</span> {
+<span class="ln">321</span>        <span class="s">"</span><span class="s">text</span><span class="s">"</span>: text.strip(),
+<span class="ln">322</span>        <span class="s">"</span><span class="s">input_tokens</span><span class="s">"</span>: message.usage.input_tokens,
+<span class="ln">323</span>        <span class="s">"</span><span class="s">output_tokens</span><span class="s">"</span>: message.usage.output_tokens,
+<span class="ln">324</span>        <span class="s">"</span><span class="s">stop_reason</span><span class="s">"</span>: message.stop_reason,
+<span class="ln">325</span>    }</code></pre></div><div class="note"><div class="rng">satır 300–325</div><h3>Çağrıyı yap</h3><p>Modelin <code>cagri_ayarlari</code> sözlüğü kopyalanır. Şema verilmişse <code>output_config</code> sözlüğü <code>**</code> ile açılıp <code>format</code> anahtarıyla birleştirilir; Haiku'nun <code>effort</code> ayarı böylece korunur. <code>client.messages.create(**kwargs)</code> sözlüğü isimli parametrelere açar. Yanıttaki metin blokları birleştirilir.</p></div></div>
+<div class="seg t-3 a"><div class="code"><pre><code><span class="ln">328</span><span class="k">def</span> <span class="nf">request_review</span>(client, model: <span class="nb">dict</span>, system: <span class="nb">str</span>, diff_text: <span class="nb">str</span>) -&gt; <span class="nb">tuple</span>[<span class="nb">dict</span>, <span class="nb">dict</span>]:
+<span class="ln">329</span>    <span class="sd">"""İncelemeyi şemaya bağlı JSON olarak ister; çözülmüş incelemeyi ve çağrı bilgisini döndürür."""</span>
+<span class="ln">330</span>    user = REVIEW_REQUEST.replace(<span class="s">"</span><span class="s">{diff}</span><span class="s">"</span>, number_diff(diff_text))
+<span class="ln">331</span>    result = call_model(client, model, system, user, MAX_TOKENS, REVIEW_SCHEMA)
+<span class="ln">332</span>    <span class="k">return</span> parse_review(result), result</code></pre></div><div class="note"><div class="rng">satır 328–332</div><h3>İncelemeyi iste</h3><p>Diff numaralanıp user mesajına yerleştirilir, istek inceleme şemasıyla gönderilir ve yanıt çözülür. İki değer döner: çözülmüş inceleme ve token bilgisini taşıyan çağrı sonucu.</p></div></div>
+<div class="seg t-3 b"><div class="code"><pre><code><span class="ln">335</span><span class="k">def</span> <span class="nf">parse_review</span>(result: <span class="nb">dict</span>) -&gt; <span class="nb">dict</span>:
+<span class="ln">336</span>    <span class="sd">"""Şemaya bağlı yanıtı çözer ve enum değerlerini denetler (Ders 2.3 §3).</span>
+<span class="ln">337</span>
+<span class="ln">338</span><span class="sd">    Şema biçimi garanti eder ama iki durumda yanıt şemaya uymayabilir: model reddederse (refusal) ve</span>
+<span class="ln">339</span><span class="sd">    yanıt max_tokens sınırında kesilirse. Enum değerleri farklı büyük/küçük harfle gelebilir; küçük harfe çevrilir.</span>
+<span class="ln">340</span><span class="sd">    """</span>
+<span class="ln">341</span>    <span class="k">if</span> result[<span class="s">"</span><span class="s">stop_reason</span><span class="s">"</span>] == <span class="s">"</span><span class="s">refusal</span><span class="s">"</span>:
+<span class="ln">342</span>        <span class="k">raise</span> ValueError(<span class="s">"</span><span class="s">Model incelemeyi reddetti (stop_reason: refusal); yanıt şemaya uymayabilir.</span><span class="s">"</span>)
+<span class="ln">343</span>    <span class="k">if</span> result[<span class="s">"</span><span class="s">stop_reason</span><span class="s">"</span>] == <span class="s">"</span><span class="s">max_tokens</span><span class="s">"</span>:
+<span class="ln">344</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">Yanıt </span><span class="s">{</span>MAX_TOKENS<span class="s">}</span><span class="s"> token sınırında kesildi; JSON eksik. Diff</span><span class="s">'</span><span class="s">i küçültüp yeniden dene.</span><span class="s">"</span>)
+<span class="ln">345</span>    review = json.loads(result[<span class="s">"</span><span class="s">text</span><span class="s">"</span>])
+<span class="ln">346</span>    review[<span class="s">"</span><span class="s">verdict</span><span class="s">"</span>] = review[<span class="s">"</span><span class="s">verdict</span><span class="s">"</span>].lower()
+<span class="ln">347</span>    <span class="k">for</span> finding <span class="k">in</span> review[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>]:
+<span class="ln">348</span>        finding[<span class="s">"</span><span class="s">category</span><span class="s">"</span>] = finding[<span class="s">"</span><span class="s">category</span><span class="s">"</span>].lower()
+<span class="ln">349</span>        finding[<span class="s">"</span><span class="s">severity</span><span class="s">"</span>] = finding[<span class="s">"</span><span class="s">severity</span><span class="s">"</span>].lower()
+<span class="ln">350</span>        <span class="k">if</span> finding[<span class="s">"</span><span class="s">category</span><span class="s">"</span>] <span class="k">not</span> <span class="k">in</span> CATEGORY_LABELS <span class="k">or</span> finding[<span class="s">"</span><span class="s">severity</span><span class="s">"</span>] <span class="k">not</span> <span class="k">in</span> SEVERITY_LABELS:
+<span class="ln">351</span>            <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">Şemada olmayan değer: </span><span class="s">{</span>finding[<span class="s">'</span><span class="s">category</span><span class="s">'</span>]<span class="s">}</span><span class="s"> / </span><span class="s">{</span>finding[<span class="s">'</span><span class="s">severity</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">352</span>    <span class="k">if</span> review[<span class="s">"</span><span class="s">verdict</span><span class="s">"</span>] <span class="k">not</span> <span class="k">in</span> VERDICT_LABELS:
+<span class="ln">353</span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">"</span><span class="s">Şemada olmayan karar: </span><span class="s">{</span>review[<span class="s">'</span><span class="s">verdict</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">354</span>    <span class="k">return</span> review</code></pre></div><div class="note"><div class="rng">satır 335–354</div><h3>Yanıtı çöz ve denetle</h3><p><code>stop_reason</code> önce denetlenir: reddedilen ya da kesilen yanıt şemaya uymayabilir. <code>json.loads</code> metni sözlüğe çevirir; hatalı JSON bir <code>ValueError</code> türüdür ve <code>main</code> onu tek satırlık mesaja çevirir. Enum değerleri küçük harfe çevrilip listede olup olmadıkları denetlenir.</p></div></div>
+<div class="sec-head t-4" id="b-kural"><h2>İş kuralları ve hesaplamalar</h2><p>API'ye dokunmayan kurallar; kapı, karar kuralı, sıralama, tutarlılık gruplaması ve maliyet.</p></div>
+<div class="seg t-4 a"><div class="code"><pre><code><span class="ln">357</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">358</span><span class="c"># İş kuralları</span>
+<span class="ln">359</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">360</span>
+<span class="ln">361</span><span class="k">def</span> <span class="nf">apply_rules</span>(findings: <span class="nb">list</span>[<span class="nb">dict</span>], files: <span class="nb">dict</span>[<span class="nb">str</span>, <span class="nb">set</span>[<span class="nb">int</span>]]) -&gt; <span class="nb">tuple</span>[<span class="nb">list</span>[<span class="nb">dict</span>], <span class="nb">list</span>[<span class="nb">dict</span>]]:
+<span class="ln">362</span>    <span class="sd">"""İş kuralı kapısı (Ders 2.4 §1, 3. katman): şemaya uyan ama diff'e uymayan bulguları eler.</span>
+<span class="ln">363</span>
+<span class="ln">364</span><span class="sd">    Şema bir satır numarasının tam sayı olduğunu garanti eder, o satırın bu diff'te eklenmiş olduğunu</span>
+<span class="ln">365</span><span class="sd">    bilemez. Elenen her bulgu nedeniyle birlikte döner; sessizce kaybolmaz.</span>
+<span class="ln">366</span><span class="sd">    """</span>
+<span class="ln">367</span>    kept, rejected, seen = [], [], <span class="nb">set</span>()
+<span class="ln">368</span>    <span class="k">for</span> finding <span class="k">in</span> findings:
+<span class="ln">369</span>        path = finding[<span class="s">"</span><span class="s">file</span><span class="s">"</span>].removeprefix(<span class="s">"</span><span class="s">b/</span><span class="s">"</span>).removeprefix(<span class="s">"</span><span class="s">./</span><span class="s">"</span>)
+<span class="ln">370</span>        key = (path, finding[<span class="s">"</span><span class="s">line</span><span class="s">"</span>], finding[<span class="s">"</span><span class="s">category</span><span class="s">"</span>])
+<span class="ln">371</span>        <span class="k">if</span> path <span class="k">not</span> <span class="k">in</span> files:
+<span class="ln">372</span>            reason = <span class="s">"</span><span class="s">dosya bu diff</span><span class="s">'</span><span class="s">te yok</span><span class="s">"</span>
+<span class="ln">373</span>        <span class="k">elif</span> finding[<span class="s">"</span><span class="s">line</span><span class="s">"</span>] <span class="k">not</span> <span class="k">in</span> files[path]:
+<span class="ln">374</span>            reason = <span class="s">f</span><span class="s">"</span><span class="s">{</span>finding[<span class="s">'</span><span class="s">line</span><span class="s">'</span>]<span class="s">}</span><span class="s">. satır bu diff</span><span class="s">'</span><span class="s">te eklenmiş bir satır değil</span><span class="s">"</span>
+<span class="ln">375</span>        <span class="k">elif</span> key <span class="k">in</span> seen:
+<span class="ln">376</span>            reason = <span class="s">"</span><span class="s">aynı satır ve kategoride tekrar eden bulgu</span><span class="s">"</span>
+<span class="ln">377</span>        <span class="k">else</span>:
+<span class="ln">378</span>            seen.add(key)
+<span class="ln">379</span>            kept.append({**finding, <span class="s">"</span><span class="s">file</span><span class="s">"</span>: path})
+<span class="ln">380</span>            <span class="k">continue</span>
+<span class="ln">381</span>        rejected.append({<span class="s">"</span><span class="s">finding</span><span class="s">"</span>: finding, <span class="s">"</span><span class="s">reason</span><span class="s">"</span>: reason})
+<span class="ln">382</span>    <span class="k">return</span> kept, rejected</code></pre></div><div class="note"><div class="rng">satır 357–382</div><h3>İş kuralı kapısı</h3><p>Her bulgu için bir red nedeni aranır; neden bulunmazsa <code>continue</code> döngünün geri kalanını atlar ve bulgu korunur. <code>{**finding, "file": path}</code> bulgunun kopyasını normalize edilmiş yolla kurar. Kimlik <code>(dosya, satır, kategori)</code> üçlüsüdür (Ders 2.4 §1, iş kuralı katmanı).</p></div></div>
+<div class="seg t-4 b"><div class="code"><pre><code><span class="ln">385</span><span class="k">def</span> <span class="nf">enforce_verdict</span>(review: <span class="nb">dict</span>) -&gt; <span class="nb">str</span> | <span class="k">None</span>:
+<span class="ln">386</span>    <span class="sd">"""Alanlar arası kural: kritik ya da yüksek bulgu varken inceleme onaylanamaz. Düzeltme yapılırsa uyarı döner."""</span>
+<span class="ln">387</span>    serious = [f <span class="k">for</span> f <span class="k">in</span> review[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>] <span class="k">if</span> f[<span class="s">"</span><span class="s">severity</span><span class="s">"</span>] <span class="k">in</span> (<span class="s">"</span><span class="s">critical</span><span class="s">"</span>, <span class="s">"</span><span class="s">high</span><span class="s">"</span>)]
+<span class="ln">388</span>    <span class="k">if</span> review[<span class="s">"</span><span class="s">verdict</span><span class="s">"</span>] == <span class="s">"</span><span class="s">approve</span><span class="s">"</span> <span class="k">and</span> serious:
+<span class="ln">389</span>        review[<span class="s">"</span><span class="s">verdict</span><span class="s">"</span>] = <span class="s">"</span><span class="s">request_changes</span><span class="s">"</span>
+<span class="ln">390</span>        <span class="k">return</span> <span class="s">f</span><span class="s">"</span><span class="s">Model onay verdi ama </span><span class="s">{</span><span class="nb">len</span>(serious)<span class="s">}</span><span class="s"> kritik/yüksek bulgu var; karar DEĞİŞİKLİK İSTE yapıldı.</span><span class="s">"</span>
+<span class="ln">391</span>    <span class="k">return</span> <span class="k">None</span></code></pre></div><div class="note"><div class="rng">satır 385–391</div><h3>Alanlar arası karar kuralı</h3><p>Kritik ya da yüksek bulgu varken onay verilemez. Karar düzeltilir ve uyarı metni döner; düzeltme yapılmadıysa fonksiyon <code>None</code> döner (Ders 2.4 §4.3: düzelt mi, reddet mi?).</p></div></div>
+<div class="seg t-4 a"><div class="code"><pre><code><span class="ln">394</span><span class="k">def</span> <span class="nf">severity_rank</span>(severity: <span class="nb">str</span>) -&gt; <span class="nb">int</span>:
+<span class="ln">395</span>    <span class="sd">"""Önem derecesinin sırası: 0 = critical, 3 = low."""</span>
+<span class="ln">396</span>    <span class="k">return</span> <span class="nb">list</span>(SEVERITY_LABELS).index(severity)</code></pre></div><div class="note"><div class="rng">satır 394–396</div><h3>Önem sırası</h3><p><code>list(SEVERITY_LABELS)</code> anahtarları sırayla verir; <code>.index</code> bir değerin sırasını bulur: critical 0, low 3.</p></div></div>
+<div class="seg t-4 b"><div class="code"><pre><code><span class="ln">399</span><span class="k">def</span> <span class="nf">sort_findings</span>(findings: <span class="nb">list</span>[<span class="nb">dict</span>]) -&gt; <span class="nb">list</span>[<span class="nb">dict</span>]:
+<span class="ln">400</span>    <span class="sd">"""Bulguları önem derecesine, sonra dosya ve satıra göre sıralar."""</span>
+<span class="ln">401</span>    <span class="k">return</span> <span class="nb">sorted</span>(findings, key=<span class="k">lambda</span> f: (severity_rank(f[<span class="s">"</span><span class="s">severity</span><span class="s">"</span>]), f[<span class="s">"</span><span class="s">file</span><span class="s">"</span>], f[<span class="s">"</span><span class="s">line</span><span class="s">"</span>]))</code></pre></div><div class="note"><div class="rng">satır 399–401</div><h3>Bulguları sırala</h3><p><code>sorted</code>, <code>key</code> fonksiyonunun döndürdüğü değere göre sıralar. <code>lambda</code> tek satırlık isimsiz fonksiyondur; burada önce önem sırasını, eşitlikte dosya ve satırı veren bir tuple döndürür.</p></div></div>
+<div class="seg t-4 a"><div class="code"><pre><code><span class="ln">404</span><span class="k">def</span> <span class="nf">blocking_findings</span>(findings: <span class="nb">list</span>[<span class="nb">dict</span>], threshold: <span class="nb">str</span>) -&gt; <span class="nb">list</span>[<span class="nb">dict</span>]:
+<span class="ln">405</span>    <span class="sd">"""Eşik önem derecesinde ya da daha ciddi olan bulgular (report --fail-on)."""</span>
+<span class="ln">406</span>    <span class="k">return</span> [f <span class="k">for</span> f <span class="k">in</span> findings <span class="k">if</span> severity_rank(f[<span class="s">"</span><span class="s">severity</span><span class="s">"</span>]) &lt;= severity_rank(threshold)]</code></pre></div><div class="note"><div class="rng">satır 404–406</div><h3>Eşiği aşan bulgular</h3><p>Kalite kapısının hesabı. Sıra küçüldükçe ciddiyet arttığı için "eşikte ya da daha ciddi" koşulu <code>&lt;=</code> ile yazılır.</p></div></div>
+<div class="seg t-4 b"><div class="code"><pre><code><span class="ln">409</span><span class="k">def</span> <span class="nf">group_findings</span>(runs: <span class="nb">list</span>[<span class="nb">dict</span>]) -&gt; <span class="nb">list</span>[<span class="nb">tuple</span>[<span class="nb">tuple</span>[<span class="nb">str</span>, <span class="nb">int</span>, <span class="nb">str</span>], <span class="nb">dict</span>]]:
+<span class="ln">410</span>    <span class="sd">"""Birden fazla incelemenin bulgularını kimliğe (dosya, satır, kategori) göre gruplar.</span>
+<span class="ln">411</span>
+<span class="ln">412</span><span class="sd">    Kimlik, iş kuralı kapısındaki tekrar kuralıyla aynıdır. Her bulgu için kaç çalıştırmada bulunduğu ve</span>
+<span class="ln">413</span><span class="sd">    hangi önem derecelerinin verildiği döner; en sık bulunanlar önce gelir.</span>
+<span class="ln">414</span><span class="sd">    """</span>
+<span class="ln">415</span>    groups = {}
+<span class="ln">416</span>    <span class="k">for</span> review <span class="k">in</span> runs:
+<span class="ln">417</span>        <span class="k">for</span> finding <span class="k">in</span> review[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>]:
+<span class="ln">418</span>            key = (finding[<span class="s">"</span><span class="s">file</span><span class="s">"</span>], finding[<span class="s">"</span><span class="s">line</span><span class="s">"</span>], finding[<span class="s">"</span><span class="s">category</span><span class="s">"</span>])
+<span class="ln">419</span>            group = groups.setdefault(key, {<span class="s">"</span><span class="s">count</span><span class="s">"</span>: <span class="m">0</span>, <span class="s">"</span><span class="s">severities</span><span class="s">"</span>: []})
+<span class="ln">420</span>            group[<span class="s">"</span><span class="s">count</span><span class="s">"</span>] += <span class="m">1</span>
+<span class="ln">421</span>            group[<span class="s">"</span><span class="s">severities</span><span class="s">"</span>].append(finding[<span class="s">"</span><span class="s">severity</span><span class="s">"</span>])
+<span class="ln">422</span>    <span class="k">return</span> <span class="nb">sorted</span>(groups.items(), key=<span class="k">lambda</span> item: (-item[<span class="m">1</span>][<span class="s">"</span><span class="s">count</span><span class="s">"</span>], item[<span class="m">0</span>]))</code></pre></div><div class="note"><div class="rng">satır 409–422</div><h3>Tutarlılık için grupla</h3><p>Tüm çalıştırmaların bulguları kimliklerine göre gruplanır; her kimlik için bulunma sayısı ve verilen önem dereceleri toplanır. Sıralama anahtarındaki eksi işareti en sık bulunanları öne alır.</p></div></div>
+<div class="seg t-4 a"><div class="code"><pre><code><span class="ln">425</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">426</span><span class="c"># Hesaplamalar</span>
+<span class="ln">427</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">428</span>
+<span class="ln">429</span><span class="k">def</span> <span class="nf">estimate_cost</span>(model: <span class="nb">dict</span>, input_tokens: <span class="nb">int</span>, output_tokens: <span class="nb">int</span>) -&gt; <span class="nb">float</span>:
+<span class="ln">430</span>    <span class="sd">"""Tek çağrının USD maliyeti. Fiyatlar 1M token başına (Ders 1.4 §6.2)."""</span>
+<span class="ln">431</span>    <span class="k">return</span> (input_tokens * model[<span class="s">"</span><span class="s">input_per_mtok</span><span class="s">"</span>] + output_tokens * model[<span class="s">"</span><span class="s">output_per_mtok</span><span class="s">"</span>]) / <span class="m">1_000_000</span></code></pre></div><div class="note"><div class="rng">satır 425–431</div><h3>Çağrı maliyeti</h3><p>Fiyatlar milyon token başına verildiği için toplam 1.000.000'a bölünür (Ders 1.4 §6.2). Sayılardaki alt çizgi (<code>1_000_000</code>) yalnızca okunabilirlik içindir.</p></div></div>
+<div class="sec-head t-5" id="b-bicim"><h2>Biçimlendirme ve kayıt</h2><p>Türkçe sayılar, terminal görünümü, PR yorumu, tablolar ve JSON dosyaları.</p></div>
+<div class="seg t-5 a"><div class="code"><pre><code><span class="ln">434</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">435</span><span class="c"># Biçimlendirme (Türkçe sayı yazımı: binlik ayırıcı nokta, ondalık virgül)</span>
+<span class="ln">436</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">437</span>
+<span class="ln">438</span><span class="k">def</span> <span class="nf">_tr_number</span>(formatted: <span class="nb">str</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">439</span>    <span class="k">return</span> formatted.replace(<span class="s">"</span><span class="s">,</span><span class="s">"</span>, <span class="s">"</span><span class="s">§</span><span class="s">"</span>).replace(<span class="s">"</span><span class="s">.</span><span class="s">"</span>, <span class="s">"</span><span class="s">,</span><span class="s">"</span>).replace(<span class="s">"</span><span class="s">§</span><span class="s">"</span>, <span class="s">"</span><span class="s">.</span><span class="s">"</span>)
+<span class="ln">440</span>
+<span class="ln">441</span>
+<span class="ln">442</span><span class="k">def</span> <span class="nf">fmt_int</span>(n: <span class="nb">int</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">443</span>    <span class="k">return</span> _tr_number(<span class="s">f</span><span class="s">"</span><span class="s">{</span>n<span class="s">:</span><span class="s">,</span><span class="s">}</span><span class="s">"</span>)</code></pre></div><div class="note"><div class="rng">satır 434–443</div><h3>Türkçe sayı yazımı</h3><p>Python sayıları <code>1,234.5</code> biçiminde yazar. <code>_tr_number</code> virgül ile noktayı yer değiştirir: önce virgülü geçici bir işarete (<code>§</code>) çevirir, sonra noktayı virgüle, en son işareti noktaya.</p></div></div>
+<div class="seg t-5 b"><div class="code"><pre><code><span class="ln">446</span><span class="k">def</span> <span class="nf">fmt_usd</span>(x: <span class="nb">float</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">447</span>    <span class="k">if</span> x == <span class="m">0</span>:
+<span class="ln">448</span>        <span class="k">return</span> <span class="s">"</span><span class="s">$0</span><span class="s">"</span>
+<span class="ln">449</span>    <span class="c"># 1 doların altındaki tutarlarda ilk anlamlı basamaktan sonra bir basamak daha göster: 0,0035 → $0,0035</span>
+<span class="ln">450</span>    decimals = <span class="m">2</span> <span class="k">if</span> x &gt;= <span class="m">1</span> <span class="k">else</span> <span class="nb">min</span>(<span class="m">8</span>, -math.floor(math.log10(x)) + <span class="m">1</span>)
+<span class="ln">451</span>    <span class="k">return</span> <span class="s">"</span><span class="s">$</span><span class="s">"</span> + _tr_number(<span class="s">f</span><span class="s">"</span><span class="s">{</span>x<span class="s">:</span><span class="s">,.</span><span class="s">{</span>decimals<span class="s">}</span><span class="s">f</span><span class="s">}</span><span class="s">"</span>)
+<span class="ln">452</span>
+<span class="ln">453</span>
+<span class="ln">454</span><span class="k">def</span> <span class="nf">fmt_pct</span>(ratio: <span class="nb">float</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">455</span>    <span class="k">return</span> <span class="s">f</span><span class="s">"</span><span class="s">%</span><span class="s">{</span><span class="nb">round</span>(ratio * <span class="m">100</span>)<span class="s">}</span><span class="s">"</span></code></pre></div><div class="note"><div class="rng">satır 446–455</div><h3>Dolar ve yüzde</h3><p>Küçük tutarlarda basamak sayısı logaritmayla hesaplanır: <code>0,0035</code> gibi bir tutar <code>$0,00</code> olarak kaybolmaz. Türkçede yüzde işareti sayıdan önce yazılır: <code>%67</code>.</p></div></div>
+<div class="seg t-5 a"><div class="code"><pre><code><span class="ln">458</span><span class="k">def</span> <span class="nf">fmt_usage</span>(result: <span class="nb">dict</span>, model: <span class="nb">dict</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">459</span>    <span class="sd">"""Bir çağrının özet satırı: model, token sayıları, maliyet ve durma nedeni."""</span>
+<span class="ln">460</span>    cost = estimate_cost(model, result[<span class="s">"</span><span class="s">input_tokens</span><span class="s">"</span>], result[<span class="s">"</span><span class="s">output_tokens</span><span class="s">"</span>])
+<span class="ln">461</span>    cut = <span class="s">"</span><span class="s">  |  UYARI: yanıt max_tokens sınırında kesildi</span><span class="s">"</span> <span class="k">if</span> result[<span class="s">"</span><span class="s">stop_reason</span><span class="s">"</span>] == <span class="s">"</span><span class="s">max_tokens</span><span class="s">"</span> <span class="k">else</span> <span class="s">"</span><span class="s">"</span>
+<span class="ln">462</span>    <span class="k">return</span> (<span class="s">f</span><span class="s">"</span><span class="s">{</span>model[<span class="s">'</span><span class="s">name</span><span class="s">'</span>]<span class="s">}</span><span class="s">  |  girdi </span><span class="s">{</span>fmt_int(result[<span class="s">'</span><span class="s">input_tokens</span><span class="s">'</span>])<span class="s">}</span><span class="s"> token, çıktı </span><span class="s">"</span>
+<span class="ln">463</span>            <span class="s">f</span><span class="s">"</span><span class="s">{</span>fmt_int(result[<span class="s">'</span><span class="s">output_tokens</span><span class="s">'</span>])<span class="s">}</span><span class="s"> token  |  </span><span class="s">{</span>fmt_usd(cost)<span class="s">}</span><span class="s">{</span>cut<span class="s">}</span><span class="s">"</span>)</code></pre></div><div class="note"><div class="rng">satır 458–463</div><h3>Maliyet satırı</h3><p>Model adı, token sayıları ve maliyet tek satırda. Yanıt <code>max_tokens</code> sınırında kesildiyse satırın sonuna uyarı eklenir.</p></div></div>
+<div class="seg t-5 b"><div class="code"><pre><code><span class="ln">466</span><span class="k">def</span> <span class="nf">wrap_text</span>(text: <span class="nb">str</span>, indent: <span class="nb">str</span> = <span class="s">"</span><span class="s">"</span>, width: <span class="nb">int</span> = <span class="m">100</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">467</span>    <span class="sd">"""Metni terminalde okunur satırlara böler; kod satırlarının girintisi korunur."""</span>
+<span class="ln">468</span>    <span class="k">return</span> <span class="s">"</span><span class="s">\n</span><span class="s">"</span>.join(textwrap.fill(line, width, initial_indent=indent, subsequent_indent=indent) <span class="k">if</span> line.strip() <span class="k">else</span> <span class="s">"</span><span class="s">"</span>
+<span class="ln">469</span>                     <span class="k">for</span> line <span class="k">in</span> text.strip().splitlines())</code></pre></div><div class="note"><div class="rng">satır 466–469</div><h3>Uzun metni kır</h3><p>Her satır ayrı ayrı <code>textwrap.fill</code> ile kırılır; böylece önerideki kod satırlarının girintisi korunur. <code>indent</code> bulguların altındaki satırları hizalar.</p></div></div>
+<div class="seg t-5 a"><div class="code"><pre><code><span class="ln">472</span><span class="k">def</span> <span class="nf">print_table</span>(headers: <span class="nb">list</span>[<span class="nb">str</span>], rows: <span class="nb">list</span>[<span class="nb">list</span>[<span class="nb">str</span>]]) -&gt; <span class="k">None</span>:
+<span class="ln">473</span>    widths = [<span class="nb">max</span>(<span class="nb">len</span>(<span class="nb">str</span>(cell)) <span class="k">for</span> cell <span class="k">in</span> column) <span class="k">for</span> column <span class="k">in</span> <span class="nb">zip</span>(headers, *rows)]
+<span class="ln">474</span>    <span class="k">for</span> cells <span class="k">in</span> [headers, [<span class="s">"</span><span class="s">-</span><span class="s">"</span> * w <span class="k">for</span> w <span class="k">in</span> widths], *rows]:
+<span class="ln">475</span>        <span class="nb">print</span>(<span class="s">"</span><span class="s">  </span><span class="s">"</span>.join(<span class="nb">str</span>(cell).ljust(widths[i]) <span class="k">for</span> i, cell <span class="k">in</span> <span class="nb">enumerate</span>(cells)).rstrip())</code></pre></div><div class="note"><div class="rng">satır 472–475</div><h3>Hizalı tablo</h3><p><code>zip(headers, *rows)</code> tabloyu sütunlara çevirir; her sütunun genişliği en uzun hücresine göre hesaplanır. <code>ljust</code> metni sağdan boşlukla doldurur.</p></div></div>
+<div class="seg t-5 b"><div class="code"><pre><code><span class="ln">478</span><span class="k">def</span> <span class="nf">print_review</span>(record: <span class="nb">dict</span>) -&gt; <span class="k">None</span>:
+<span class="ln">479</span>    <span class="sd">"""Kaydedilmiş ya da yeni yapılmış bir incelemeyi terminale basar."""</span>
+<span class="ln">480</span>    review = record[<span class="s">"</span><span class="s">inceleme</span><span class="s">"</span>]
+<span class="ln">481</span>    findings = sort_findings(review[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>])
+<span class="ln">482</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Diff: </span><span class="s">{</span>record[<span class="s">'</span><span class="s">diff</span><span class="s">'</span>]<span class="s">}</span><span class="s">  |  Model: </span><span class="s">{</span>record[<span class="s">'</span><span class="s">model</span><span class="s">'</span>][<span class="s">'</span><span class="s">name</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">483</span>    <span class="nb">print</span>()
+<span class="ln">484</span>    <span class="nb">print</span>(wrap_text(<span class="s">"</span><span class="s">Özet: </span><span class="s">"</span> + review[<span class="s">"</span><span class="s">summary</span><span class="s">"</span>]))
+<span class="ln">485</span>    <span class="nb">print</span>()
+<span class="ln">486</span>    <span class="k">for</span> i, finding <span class="k">in</span> <span class="nb">enumerate</span>(findings, start=<span class="m">1</span>):
+<span class="ln">487</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>i<span class="s">}</span><span class="s">. [</span><span class="s">{</span>SEVERITY_LABELS[finding[<span class="s">'</span><span class="s">severity</span><span class="s">'</span>]]<span class="s">}</span><span class="s">] </span><span class="s">{</span>CATEGORY_LABELS[finding[<span class="s">'</span><span class="s">category</span><span class="s">'</span>]]<span class="s">}</span><span class="s">  ·  </span><span class="s">"</span>
+<span class="ln">488</span>              <span class="s">f</span><span class="s">"</span><span class="s">{</span>finding[<span class="s">'</span><span class="s">file</span><span class="s">'</span>]<span class="s">}</span><span class="s">:</span><span class="s">{</span>finding[<span class="s">'</span><span class="s">line</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">489</span>        <span class="nb">print</span>(wrap_text(finding[<span class="s">"</span><span class="s">message</span><span class="s">"</span>], indent=<span class="s">"</span><span class="s">   </span><span class="s">"</span>))
+<span class="ln">490</span>        <span class="nb">print</span>(wrap_text(<span class="s">"</span><span class="s">Öneri: </span><span class="s">"</span> + finding[<span class="s">"</span><span class="s">suggestion</span><span class="s">"</span>], indent=<span class="s">"</span><span class="s">   </span><span class="s">"</span>))
+<span class="ln">491</span>        <span class="nb">print</span>()
+<span class="ln">492</span>    counts = [<span class="s">f</span><span class="s">"</span><span class="s">{</span><span class="nb">sum</span>(f[<span class="s">'</span><span class="s">severity</span><span class="s">'</span>] == s <span class="k">for</span> f <span class="k">in</span> findings)<span class="s">}</span><span class="s"> </span><span class="s">{</span>label<span class="s">}</span><span class="s">"</span> <span class="k">for</span> s, label <span class="k">in</span> SEVERITY_LABELS.items()
+<span class="ln">493</span>              <span class="k">if</span> <span class="nb">any</span>(f[<span class="s">"</span><span class="s">severity</span><span class="s">"</span>] == s <span class="k">for</span> f <span class="k">in</span> findings)]
+<span class="ln">494</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Karar: </span><span class="s">{</span>VERDICT_LABELS[review[<span class="s">'</span><span class="s">verdict</span><span class="s">'</span>]]<span class="s">}</span><span class="s">  |  </span><span class="s">"</span>
+<span class="ln">495</span>          + (<span class="s">f</span><span class="s">"</span><span class="s">{</span><span class="nb">len</span>(findings)<span class="s">}</span><span class="s"> bulgu: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(counts)<span class="s">}</span><span class="s">"</span> <span class="k">if</span> findings <span class="k">else</span> <span class="s">"</span><span class="s">bulgu yok</span><span class="s">"</span>))
+<span class="ln">496</span>    rejected = record.get(<span class="s">"</span><span class="s">elenen</span><span class="s">"</span>, [])
+<span class="ln">497</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">İş kuralları: </span><span class="s">{</span><span class="nb">len</span>(rejected)<span class="s">}</span><span class="s"> bulgu elendi</span><span class="s">"</span> <span class="k">if</span> rejected <span class="k">else</span> <span class="s">"</span><span class="s">İş kuralları: elenen bulgu yok</span><span class="s">"</span>)
+<span class="ln">498</span>    <span class="k">for</span> row <span class="k">in</span> rejected:
+<span class="ln">499</span>        finding = row[<span class="s">"</span><span class="s">finding</span><span class="s">"</span>]
+<span class="ln">500</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  - </span><span class="s">{</span>finding[<span class="s">'</span><span class="s">file</span><span class="s">'</span>]<span class="s">}</span><span class="s">:</span><span class="s">{</span>finding[<span class="s">'</span><span class="s">line</span><span class="s">'</span>]<span class="s">}</span><span class="s"> (</span><span class="s">{</span>CATEGORY_LABELS[finding[<span class="s">'</span><span class="s">category</span><span class="s">'</span>]]<span class="s">}</span><span class="s">): </span><span class="s">{</span>row[<span class="s">'</span><span class="s">reason</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">501</span>    <span class="k">if</span> record.get(<span class="s">"</span><span class="s">uyari</span><span class="s">"</span>):
+<span class="ln">502</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Uyarı: </span><span class="s">{</span>record[<span class="s">'</span><span class="s">uyari</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">503</span>    <span class="nb">print</span>(fmt_usage(record[<span class="s">"</span><span class="s">kullanim</span><span class="s">"</span>], record[<span class="s">"</span><span class="s">model</span><span class="s">"</span>]))</code></pre></div><div class="note"><div class="rng">satır 478–503</div><h3>İncelemeyi bas</h3><p>Bulgular önem sırasıyla numaralanır. <code>sum(f["severity"] == s for f in findings)</code> bir sayımdır: Python'da <code>True</code> 1, <code>False</code> 0 sayılır. <code>record.get("elenen", [])</code> anahtar yoksa boş liste verir; eski kayıtlarla da çalışır.</p></div></div>
+<div class="seg t-5 a"><div class="code"><pre><code><span class="ln">506</span><span class="k">def</span> <span class="nf">render_markdown</span>(record: <span class="nb">dict</span>) -&gt; <span class="nb">str</span>:
+<span class="ln">507</span>    <span class="sd">"""İncelemeyi bir PR'a yorum olarak yapıştırılabilecek Markdown'a çevirir."""</span>
+<span class="ln">508</span>    review = record[<span class="s">"</span><span class="s">inceleme</span><span class="s">"</span>]
+<span class="ln">509</span>    lines = [<span class="s">f</span><span class="s">"</span><span class="s">### Otomatik code review: </span><span class="s">{</span>VERDICT_LABELS[review[<span class="s">'</span><span class="s">verdict</span><span class="s">'</span>]]<span class="s">}</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>, review[<span class="s">"</span><span class="s">summary</span><span class="s">"</span>], <span class="s">"</span><span class="s">"</span>]
+<span class="ln">510</span>    <span class="k">for</span> i, finding <span class="k">in</span> <span class="nb">enumerate</span>(sort_findings(review[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>]), start=<span class="m">1</span>):
+<span class="ln">511</span>        lines += [<span class="s">f</span><span class="s">"</span><span class="s">**</span><span class="s">{</span>i<span class="s">}</span><span class="s">. </span><span class="s">{</span>SEVERITY_LABELS[finding[<span class="s">'</span><span class="s">severity</span><span class="s">'</span>]]<span class="s">}</span><span class="s"> · </span><span class="s">{</span>CATEGORY_LABELS[finding[<span class="s">'</span><span class="s">category</span><span class="s">'</span>]]<span class="s">}</span><span class="s">** · </span><span class="s">"</span>
+<span class="ln">512</span>                  <span class="s">f</span><span class="s">"</span><span class="s">`</span><span class="s">{</span>finding[<span class="s">'</span><span class="s">file</span><span class="s">'</span>]<span class="s">}</span><span class="s">:</span><span class="s">{</span>finding[<span class="s">'</span><span class="s">line</span><span class="s">'</span>]<span class="s">}</span><span class="s">`</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>, finding[<span class="s">"</span><span class="s">message</span><span class="s">"</span>], <span class="s">"</span><span class="s">"</span>,
+<span class="ln">513</span>                  <span class="s">f</span><span class="s">"</span><span class="s">Öneri: </span><span class="s">{</span>finding[<span class="s">'</span><span class="s">suggestion</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>]
+<span class="ln">514</span>    <span class="k">if</span> <span class="k">not</span> review[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>]:
+<span class="ln">515</span>        lines += [<span class="s">"</span><span class="s">Bulgu yok.</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>]
+<span class="ln">516</span>    usage = record[<span class="s">"</span><span class="s">kullanim</span><span class="s">"</span>]
+<span class="ln">517</span>    cost = estimate_cost(record[<span class="s">"</span><span class="s">model</span><span class="s">"</span>], usage[<span class="s">"</span><span class="s">input_tokens</span><span class="s">"</span>], usage[<span class="s">"</span><span class="s">output_tokens</span><span class="s">"</span>])
+<span class="ln">518</span>    lines.append(<span class="s">f</span><span class="s">"</span><span class="s">&lt;sub&gt;</span><span class="s">{</span>record[<span class="s">'</span><span class="s">model</span><span class="s">'</span>][<span class="s">'</span><span class="s">name</span><span class="s">'</span>]<span class="s">}</span><span class="s"> · </span><span class="s">{</span>fmt_usd(cost)<span class="s">}</span><span class="s"> · iş kurallarıyla elenen bulgu: </span><span class="s">"</span>
+<span class="ln">519</span>                 <span class="s">f</span><span class="s">"</span><span class="s">{</span><span class="nb">len</span>(record.get(<span class="s">'</span><span class="s">elenen</span><span class="s">'</span>, []))<span class="s">}</span><span class="s">&lt;/sub&gt;</span><span class="s">"</span>)
+<span class="ln">520</span>    <span class="k">return</span> <span class="s">"</span><span class="s">\n</span><span class="s">"</span>.join(lines)</code></pre></div><div class="note"><div class="rng">satır 506–520</div><h3>PR yorumu</h3><p>Satırlar bir listede toplanıp <code>"\n".join</code> ile birleştirilir. Kalın yazı (<code>**</code>), satır içi kod (<code>`</code>) ve küçük yazı (<code>&lt;sub&gt;</code>) GitHub'ın PR yorumlarında desteklediği Markdown öğeleridir.</p></div></div>
+<div class="seg t-5 b"><div class="code"><pre><code><span class="ln">523</span><span class="k">def</span> <span class="nf">print_consistency</span>(runs: <span class="nb">list</span>[<span class="nb">dict</span>]) -&gt; <span class="k">None</span>:
+<span class="ln">524</span>    <span class="sd">"""Tutarlılık tablosu: her bulgu kaç çalıştırmada bulundu, önem derecesi değişti mi?"""</span>
+<span class="ln">525</span>    groups = group_findings(runs)
+<span class="ln">526</span>    rows = []
+<span class="ln">527</span>    <span class="k">for</span> (path, line, category), group <span class="k">in</span> groups:
+<span class="ln">528</span>        severities = <span class="s">"</span><span class="s"> / </span><span class="s">"</span>.join(SEVERITY_LABELS[s] <span class="k">for</span> s <span class="k">in</span> <span class="nb">sorted</span>(<span class="nb">set</span>(group[<span class="s">"</span><span class="s">severities</span><span class="s">"</span>]), key=severity_rank))
+<span class="ln">529</span>        rows.append([<span class="s">f</span><span class="s">"</span><span class="s">{</span>path<span class="s">}</span><span class="s">:</span><span class="s">{</span>line<span class="s">}</span><span class="s">"</span>, CATEGORY_LABELS[category], <span class="s">f</span><span class="s">"</span><span class="s">{</span>group[<span class="s">'</span><span class="s">count</span><span class="s">'</span>]<span class="s">}</span><span class="s">/</span><span class="s">{</span><span class="nb">len</span>(runs)<span class="s">}</span><span class="s">"</span>, severities])
+<span class="ln">530</span>    <span class="k">if</span> rows:
+<span class="ln">531</span>        print_table([<span class="s">"</span><span class="s">Konum</span><span class="s">"</span>, <span class="s">"</span><span class="s">Kategori</span><span class="s">"</span>, <span class="s">"</span><span class="s">Bulundu</span><span class="s">"</span>, <span class="s">"</span><span class="s">Önem</span><span class="s">"</span>], rows)
+<span class="ln">532</span>        <span class="nb">print</span>()
+<span class="ln">533</span>        stable = <span class="nb">sum</span>(<span class="m">1</span> <span class="k">for</span> _, g <span class="k">in</span> groups <span class="k">if</span> g[<span class="s">"</span><span class="s">count</span><span class="s">"</span>] == <span class="nb">len</span>(runs))
+<span class="ln">534</span>        drift = <span class="nb">sum</span>(<span class="m">1</span> <span class="k">for</span> _, g <span class="k">in</span> groups <span class="k">if</span> <span class="nb">len</span>(<span class="nb">set</span>(g[<span class="s">"</span><span class="s">severities</span><span class="s">"</span>])) &gt; <span class="m">1</span>)
+<span class="ln">535</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Kararlı bulgu: </span><span class="s">{</span>stable<span class="s">}</span><span class="s">/</span><span class="s">{</span><span class="nb">len</span>(groups)<span class="s">}</span><span class="s"> (</span><span class="s">{</span>fmt_pct(stable / <span class="nb">len</span>(groups))<span class="s">}</span><span class="s">) her çalıştırmada bulundu  |  </span><span class="s">"</span>
+<span class="ln">536</span>              <span class="s">f</span><span class="s">"</span><span class="s">önem derecesi değişen bulgu: </span><span class="s">{</span>drift<span class="s">}</span><span class="s">"</span>)
+<span class="ln">537</span>    verdicts = [VERDICT_LABELS[r[<span class="s">"</span><span class="s">verdict</span><span class="s">"</span>]] <span class="k">for</span> r <span class="k">in</span> runs]
+<span class="ln">538</span>    <span class="nb">print</span>(<span class="s">"</span><span class="s">Karar: </span><span class="s">"</span> + <span class="s">"</span><span class="s">, </span><span class="s">"</span>.join(<span class="s">f</span><span class="s">"</span><span class="s">{</span>v<span class="s">}</span><span class="s"> </span><span class="s">{</span>verdicts.count(v)<span class="s">}</span><span class="s">/</span><span class="s">{</span><span class="nb">len</span>(runs)<span class="s">}</span><span class="s">"</span> <span class="k">for</span> v <span class="k">in</span> <span class="nb">dict</span>.fromkeys(verdicts)))</code></pre></div><div class="note"><div class="rng">satır 523–538</div><h3>Tutarlılık tablosu</h3><p><code>dict.fromkeys(...)</code> tekrarları atıp ilk görülme sırasını koruyan pratik bir yoldur. Kararlı bulgu, her çalıştırmada bulunan bulgudur; önem sapması bir bulguya farklı çalıştırmalarda farklı önem derecesi verilmesidir.</p></div></div>
+<div class="seg t-5 a"><div class="code"><pre><code><span class="ln">541</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">542</span><span class="c"># Kayıt</span>
+<span class="ln">543</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">544</span>
+<span class="ln">545</span><span class="k">def</span> <span class="nf">result_path</span>(diff_path: <span class="nb">str</span>) -&gt; Path:
+<span class="ln">546</span>    <span class="sd">"""Varsayılan sonuç dosyası: sonuclar/&lt;diff dosyasının adı&gt;.json; standart girdi için sonuclar/stdin.json."""</span>
+<span class="ln">547</span>    stem = <span class="s">"</span><span class="s">stdin</span><span class="s">"</span> <span class="k">if</span> diff_path == <span class="s">"</span><span class="s">-</span><span class="s">"</span> <span class="k">else</span> Path(diff_path).stem
+<span class="ln">548</span>    <span class="k">return</span> DEFAULT_RESULTS_DIR / <span class="s">f</span><span class="s">"</span><span class="s">{</span>stem<span class="s">}</span><span class="s">.json</span><span class="s">"</span></code></pre></div><div class="note"><div class="rng">satır 541–548</div><h3>Sonuç dosyasının yolu</h3><p><code>Path(diff_path).stem</code> dosya adını uzantısız verir: <code>01_sql_injection</code>. Standart girdi için <code>stdin</code> adı kullanılır.</p></div></div>
+<div class="seg t-5 b"><div class="code"><pre><code><span class="ln">551</span><span class="k">def</span> <span class="nf">save_record</span>(path: Path, record: <span class="nb">dict</span>) -&gt; <span class="k">None</span>:
+<span class="ln">552</span>    path.parent.mkdir(parents=<span class="k">True</span>, exist_ok=<span class="k">True</span>)
+<span class="ln">553</span>    path.write_text(json.dumps(record, ensure_ascii=<span class="k">False</span>, indent=<span class="m">2</span>) + <span class="s">"</span><span class="s">\n</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="ln">554</span>
+<span class="ln">555</span>
+<span class="ln">556</span><span class="k">def</span> <span class="nf">shown</span>(path: Path) -&gt; <span class="nb">str</span>:
+<span class="ln">557</span>    <span class="sd">"""Yolu proje klasörüne göre, ters bölü kullanmadan yazar."""</span>
+<span class="ln">558</span>    <span class="k">return</span> (path.relative_to(PROJECT_DIR) <span class="k">if</span> path.is_relative_to(PROJECT_DIR) <span class="k">else</span> path).as_posix()</code></pre></div><div class="note"><div class="rng">satır 551–558</div><h3>Kaydet ve göster</h3><p><code>mkdir(parents=True, exist_ok=True)</code> klasör yoksa oluşturur, varsa hata vermez. <code>shown</code>, yolu proje klasörüne göre ve her işletim sisteminde aynı (<code>/</code> ile) yazar.</p></div></div>
+<div class="sec-head t-6" id="b-komut"><h2>Komutlar ve giriş noktası</h2><p>Program buradan başlar: komut satırını okur, dört komutun akışını yönetir.</p></div>
+<div class="seg t-6 a"><div class="code"><pre><code><span class="ln">561</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">562</span><span class="c"># Komutlar</span>
+<span class="ln">563</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">564</span>
+<span class="ln">565</span><span class="k">def</span> <span class="nf">cmd_prompt</span>(args) -&gt; <span class="nb">int</span>:
+<span class="ln">566</span>    system = system_prompt_for(args)
+<span class="ln">567</span>    <span class="nb">print</span>(system)
+<span class="ln">568</span>    <span class="k">if</span> args.diff:
+<span class="ln">569</span>        <span class="nb">print</span>()
+<span class="ln">570</span>        <span class="nb">print</span>(<span class="s">"</span><span class="s">-</span><span class="s">"</span> * <span class="m">30</span> + <span class="s">"</span><span class="s"> user mesajı </span><span class="s">"</span> + <span class="s">"</span><span class="s">-</span><span class="s">"</span> * <span class="m">30</span>)
+<span class="ln">571</span>        <span class="nb">print</span>(REVIEW_REQUEST.replace(<span class="s">"</span><span class="s">{diff}</span><span class="s">"</span>, number_diff(read_diff(args.diff))))
+<span class="ln">572</span>    <span class="nb">print</span>()
+<span class="ln">573</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">System prompt: </span><span class="s">{</span><span class="nb">len</span>(SYSTEM_LAYERS)<span class="s">}</span><span class="s"> katman, </span><span class="s">{</span>system.count(<span class="s">'</span><span class="s">&lt;example&gt;</span><span class="s">'</span>)<span class="s">}</span><span class="s"> few-shot örneği, </span><span class="s">"</span>
+<span class="ln">574</span>          <span class="s">f</span><span class="s">"</span><span class="s">{</span>fmt_int(<span class="nb">len</span>(system))<span class="s">}</span><span class="s"> karakter</span><span class="s">"</span>)
+<span class="ln">575</span>    <span class="k">return</span> <span class="m">0</span></code></pre></div><div class="note"><div class="rng">satır 561–575</div><h3>prompt komutu</h3><p>System prompt'u ve istenirse user mesajını basar; API'ye gitmez. Son satırdaki örnek sayısı, metindeki <code>&lt;example&gt;</code> etiketleri sayılarak bulunur.</p></div></div>
+<div class="seg t-6 b"><div class="code"><pre><code><span class="ln">578</span><span class="k">def</span> <span class="nf">cmd_review</span>(args, client, pricing: <span class="nb">dict</span>) -&gt; <span class="nb">int</span>:
+<span class="ln">579</span>    model = select_model(pricing, args.model)
+<span class="ln">580</span>    diff_text = read_diff(args.diff)
+<span class="ln">581</span>    files = parse_diff(diff_text)
+<span class="ln">582</span>    review, result = request_review(client, model, system_prompt_for(args), diff_text)
+<span class="ln">583</span>    review[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>], rejected = apply_rules(review[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>], files)
+<span class="ln">584</span>    warning = enforce_verdict(review)
+<span class="ln">585</span>    record = {
+<span class="ln">586</span>        <span class="s">"</span><span class="s">zaman</span><span class="s">"</span>: datetime.now().isoformat(timespec=<span class="s">"</span><span class="s">seconds</span><span class="s">"</span>),
+<span class="ln">587</span>        <span class="s">"</span><span class="s">diff</span><span class="s">"</span>: args.diff,
+<span class="ln">588</span>        <span class="s">"</span><span class="s">model</span><span class="s">"</span>: {field: model[field] <span class="k">for</span> field <span class="k">in</span> REQUIRED_MODEL_FIELDS},
+<span class="ln">589</span>        <span class="s">"</span><span class="s">inceleme</span><span class="s">"</span>: review,
+<span class="ln">590</span>        <span class="s">"</span><span class="s">elenen</span><span class="s">"</span>: rejected,
+<span class="ln">591</span>        <span class="s">"</span><span class="s">uyari</span><span class="s">"</span>: warning,
+<span class="ln">592</span>        <span class="s">"</span><span class="s">kullanim</span><span class="s">"</span>: {k: result[k] <span class="k">for</span> k <span class="k">in</span> (<span class="s">"</span><span class="s">input_tokens</span><span class="s">"</span>, <span class="s">"</span><span class="s">output_tokens</span><span class="s">"</span>, <span class="s">"</span><span class="s">stop_reason</span><span class="s">"</span>)},
+<span class="ln">593</span>    }
+<span class="ln">594</span>    print_review(record)
+<span class="ln">595</span>    out = Path(args.out) <span class="k">if</span> args.out <span class="k">else</span> result_path(args.diff)
+<span class="ln">596</span>    save_record(out, record)
+<span class="ln">597</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Kaydedildi: </span><span class="s">{</span>shown(out)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">598</span>    <span class="k">return</span> <span class="m">0</span></code></pre></div><div class="note"><div class="rng">satır 578–598</div><h3>review komutu</h3><p>Akışın tamamı: model seç, diff'i oku ve haritasını çıkar, incelemeyi iste, kapıdan geçir, karar kuralını uygula, kaydı kur, bas ve yaz. Kayıt modelin o anki fiyatlarını da içerir; rapor fiyat dosyası değişse bile aynı tutarı gösterir. <code>datetime.now().isoformat()</code> zamanı standart biçimde yazar.</p></div></div>
+<div class="seg t-6 a"><div class="code"><pre><code><span class="ln">601</span><span class="k">def</span> <span class="nf">cmd_report</span>(args) -&gt; <span class="nb">int</span>:
+<span class="ln">602</span>    record = load_record(args.result)
+<span class="ln">603</span>    <span class="k">if</span> args.format == <span class="s">"</span><span class="s">md</span><span class="s">"</span>:
+<span class="ln">604</span>        <span class="nb">print</span>(render_markdown(record))
+<span class="ln">605</span>    <span class="k">elif</span> args.format == <span class="s">"</span><span class="s">json</span><span class="s">"</span>:
+<span class="ln">606</span>        <span class="nb">print</span>(json.dumps(record[<span class="s">"</span><span class="s">inceleme</span><span class="s">"</span>], ensure_ascii=<span class="k">False</span>, indent=<span class="m">2</span>))
+<span class="ln">607</span>    <span class="k">else</span>:
+<span class="ln">608</span>        print_review(record)
+<span class="ln">609</span>    <span class="k">if</span> <span class="k">not</span> args.fail_on:
+<span class="ln">610</span>        <span class="k">return</span> <span class="m">0</span>
+<span class="ln">611</span>    blocking = blocking_findings(record[<span class="s">"</span><span class="s">inceleme</span><span class="s">"</span>][<span class="s">"</span><span class="s">findings</span><span class="s">"</span>], args.fail_on)
+<span class="ln">612</span>    code = <span class="m">1</span> <span class="k">if</span> blocking <span class="k">else</span> <span class="m">0</span>
+<span class="ln">613</span>    <span class="c"># Kapı satırı stderr'e yazılır; --format json çıktısı başka bir araca borulanabilir.</span>
+<span class="ln">614</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Kalite kapısı (--fail-on </span><span class="s">{</span>args.fail_on<span class="s">}</span><span class="s">): </span><span class="s">{</span><span class="nb">len</span>(blocking)<span class="s">}</span><span class="s"> bulgu bu eşikte ya da üstünde, </span><span class="s">"</span>
+<span class="ln">615</span>          <span class="s">f</span><span class="s">"</span><span class="s">çıkış kodu </span><span class="s">{</span>code<span class="s">}</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">616</span>    <span class="k">return</span> code</code></pre></div><div class="note"><div class="rng">satır 601–616</div><h3>report komutu</h3><p>Kaydı üç biçimden birinde basar. <code>--fail-on</code> verildiyse eşiği aşan bulgu sayısına göre 1 ya da 0 döner; kapı satırı <code>file=sys.stderr</code> ile standart hataya yazılır.</p></div></div>
+<div class="seg t-6 b"><div class="code"><pre><code><span class="ln">619</span><span class="k">def</span> <span class="nf">cmd_consistency</span>(args, client, pricing: <span class="nb">dict</span>) -&gt; <span class="nb">int</span>:
+<span class="ln">620</span>    <span class="k">if</span> args.repeat &lt; <span class="m">2</span>:
+<span class="ln">621</span>        <span class="k">raise</span> ValueError(<span class="s">"</span><span class="s">--repeat en az 2 olmalı; tutarlılık aynı diff</span><span class="s">'</span><span class="s">in birden fazla incelenmesiyle ölçülür.</span><span class="s">"</span>)
+<span class="ln">622</span>    model = select_model(pricing, args.model)
+<span class="ln">623</span>    diff_text = read_diff(args.diff)
+<span class="ln">624</span>    files = parse_diff(diff_text)
+<span class="ln">625</span>    system = system_prompt_for(args)
+<span class="ln">626</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Diff: </span><span class="s">{</span>args.diff<span class="s">}</span><span class="s">  |  Model: </span><span class="s">{</span>model[<span class="s">'</span><span class="s">name</span><span class="s">'</span>]<span class="s">}</span><span class="s">  |  </span><span class="s">{</span>args.repeat<span class="s">}</span><span class="s"> çalıştırma</span><span class="s">"</span>)
+<span class="ln">627</span>    <span class="nb">print</span>()
+<span class="ln">628</span>    runs, cost = [], <span class="m">0.0</span>
+<span class="ln">629</span>    <span class="k">for</span> i <span class="k">in</span> <span class="nb">range</span>(<span class="m">1</span>, args.repeat + <span class="m">1</span>):
+<span class="ln">630</span>        review, result = request_review(client, model, system, diff_text)
+<span class="ln">631</span>        review[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>], _ = apply_rules(review[<span class="s">"</span><span class="s">findings</span><span class="s">"</span>], files)
+<span class="ln">632</span>        enforce_verdict(review)
+<span class="ln">633</span>        runs.append(review)
+<span class="ln">634</span>        cost += estimate_cost(model, result[<span class="s">"</span><span class="s">input_tokens</span><span class="s">"</span>], result[<span class="s">"</span><span class="s">output_tokens</span><span class="s">"</span>])
+<span class="ln">635</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Çalıştırma </span><span class="s">{</span>i<span class="s">}</span><span class="s">: </span><span class="s">{</span><span class="nb">len</span>(review[<span class="s">'</span><span class="s">findings</span><span class="s">'</span>])<span class="s">}</span><span class="s"> bulgu, karar </span><span class="s">{</span>VERDICT_LABELS[review[<span class="s">'</span><span class="s">verdict</span><span class="s">'</span>]]<span class="s">}</span><span class="s">"</span>)
+<span class="ln">636</span>    <span class="nb">print</span>()
+<span class="ln">637</span>    print_consistency(runs)
+<span class="ln">638</span>    <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>args.repeat<span class="s">}</span><span class="s"> çağrı, toplam </span><span class="s">{</span>fmt_usd(cost)<span class="s">}</span><span class="s">"</span>)
+<span class="ln">639</span>    <span class="k">return</span> <span class="m">0</span></code></pre></div><div class="note"><div class="rng">satır 619–639</div><h3>consistency komutu</h3><p>System prompt bir kez kurulur, diff <code>--repeat</code> kadar incelenir. Her çalıştırmanın bulguları kapıdan geçer; <code>_</code> değişkeni kullanılmayacak bir değeri (elenenler) almak için gelenekseldir.</p></div></div>
+<div class="seg t-6 a"><div class="code"><pre><code><span class="ln">642</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">643</span><span class="c"># Giriş noktası</span>
+<span class="ln">644</span><span class="c"># ---------------------------------------------------------------------------</span>
+<span class="ln">645</span>
+<span class="ln">646</span><span class="k">def</span> <span class="nf">build_parser</span>() -&gt; argparse.ArgumentParser:
+<span class="ln">647</span>    parser = argparse.ArgumentParser(prog=<span class="s">"</span><span class="s">reviewer</span><span class="s">"</span>, description=<span class="s">"</span><span class="s">Git diff</span><span class="s">'</span><span class="s">ini Claude</span><span class="s">'</span><span class="s">a inceleten ve bulguları raporlayan code review aracı.</span><span class="s">"</span>)
+<span class="ln">648</span>    parser.add_argument(<span class="s">"</span><span class="s">--pricing</span><span class="s">"</span>, default=<span class="nb">str</span>(DEFAULT_PRICING_PATH), help=<span class="s">"</span><span class="s">Fiyat ve model dosyası (varsayılan: pricing.yaml)</span><span class="s">"</span>)
+<span class="ln">649</span>    parser.add_argument(<span class="s">"</span><span class="s">--standards</span><span class="s">"</span>, default=<span class="nb">str</span>(DEFAULT_STANDARDS_PATH), help=<span class="s">"</span><span class="s">Ekibin inceleme standartları (varsayılan: standartlar.md)</span><span class="s">"</span>)
+<span class="ln">650</span>    parser.add_argument(<span class="s">"</span><span class="s">--examples</span><span class="s">"</span>, default=<span class="nb">str</span>(DEFAULT_EXAMPLES_PATH), help=<span class="s">"</span><span class="s">Few-shot örnek dosyası (varsayılan: ornekler/inceleme_ornekleri.yaml)</span><span class="s">"</span>)
+<span class="ln">651</span>    sub = parser.add_subparsers(dest=<span class="s">"</span><span class="s">command</span><span class="s">"</span>, required=<span class="k">True</span>)
+<span class="ln">652</span>
+<span class="ln">653</span>    p_prompt = sub.add_parser(<span class="s">"</span><span class="s">prompt</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Modele gidecek system prompt</span><span class="s">'</span><span class="s">u katmanlarıyla göster (çağrı yapmaz)</span><span class="s">"</span>)
+<span class="ln">654</span>    p_prompt.add_argument(<span class="s">"</span><span class="s">--diff</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Verilirse user mesajını da satır numaralı diff</span><span class="s">'</span><span class="s">le göster</span><span class="s">"</span>)
+<span class="ln">655</span>    p_prompt.add_argument(<span class="s">"</span><span class="s">--no-examples</span><span class="s">"</span>, action=<span class="s">"</span><span class="s">store_true</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Few-shot örneklerini system prompt</span><span class="s">'</span><span class="s">a ekleme</span><span class="s">"</span>)
+<span class="ln">656</span>
+<span class="ln">657</span>    p_review = sub.add_parser(<span class="s">"</span><span class="s">review</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Diff</span><span class="s">'</span><span class="s">i Claude</span><span class="s">'</span><span class="s">a inceletir (ücretli)</span><span class="s">"</span>)
+<span class="ln">658</span>    p_review.add_argument(<span class="s">"</span><span class="s">diff</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Unified diff dosyası (git diff çıktısı); </span><span class="s">'</span><span class="s">-</span><span class="s">'</span><span class="s"> verilirse standart girdiden okunur</span><span class="s">"</span>)
+<span class="ln">659</span>    p_review.add_argument(<span class="s">"</span><span class="s">--model</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Model anahtarı (varsayılan: pricing.yaml &gt; varsayilan_model)</span><span class="s">"</span>)
+<span class="ln">660</span>    p_review.add_argument(<span class="s">"</span><span class="s">--no-examples</span><span class="s">"</span>, action=<span class="s">"</span><span class="s">store_true</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Few-shot örneklerini system prompt</span><span class="s">'</span><span class="s">a ekleme</span><span class="s">"</span>)
+<span class="ln">661</span>    p_review.add_argument(<span class="s">"</span><span class="s">--out</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Sonuç dosyası (varsayılan: sonuclar/&lt;diff adı&gt;.json)</span><span class="s">"</span>)
+<span class="ln">662</span>
+<span class="ln">663</span>    p_report = sub.add_parser(<span class="s">"</span><span class="s">report</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Kayıtlı incelemeyi terminal, PR yorumu ya da JSON olarak göster (çağrı yapmaz)</span><span class="s">"</span>)
+<span class="ln">664</span>    p_report.add_argument(<span class="s">"</span><span class="s">result</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">review komutunun yazdığı JSON dosyası</span><span class="s">"</span>)
+<span class="ln">665</span>    p_report.add_argument(<span class="s">"</span><span class="s">--format</span><span class="s">"</span>, choices=[<span class="s">"</span><span class="s">text</span><span class="s">"</span>, <span class="s">"</span><span class="s">md</span><span class="s">"</span>, <span class="s">"</span><span class="s">json</span><span class="s">"</span>], default=<span class="s">"</span><span class="s">text</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Çıktı biçimi (varsayılan: text)</span><span class="s">"</span>)
+<span class="ln">666</span>    p_report.add_argument(<span class="s">"</span><span class="s">--fail-on</span><span class="s">"</span>, choices=<span class="nb">list</span>(SEVERITY_LABELS), help=<span class="s">"</span><span class="s">Bu önem derecesinde ya da üstünde bulgu varsa çıkış kodu 1</span><span class="s">"</span>)
+<span class="ln">667</span>
+<span class="ln">668</span>    p_consistency = sub.add_parser(<span class="s">"</span><span class="s">consistency</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Aynı diff</span><span class="s">'</span><span class="s">i birkaç kez inceleyip bulguların kararlılığını ölç (ücretli)</span><span class="s">"</span>)
+<span class="ln">669</span>    p_consistency.add_argument(<span class="s">"</span><span class="s">diff</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Unified diff dosyası</span><span class="s">"</span>)
+<span class="ln">670</span>    p_consistency.add_argument(<span class="s">"</span><span class="s">--repeat</span><span class="s">"</span>, <span class="nb">type</span>=<span class="nb">int</span>, default=<span class="m">3</span>, help=<span class="s">"</span><span class="s">İnceleme sayısı (varsayılan: 3)</span><span class="s">"</span>)
+<span class="ln">671</span>    p_consistency.add_argument(<span class="s">"</span><span class="s">--model</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Model anahtarı (varsayılan: pricing.yaml &gt; varsayilan_model)</span><span class="s">"</span>)
+<span class="ln">672</span>    p_consistency.add_argument(<span class="s">"</span><span class="s">--no-examples</span><span class="s">"</span>, action=<span class="s">"</span><span class="s">store_true</span><span class="s">"</span>, help=<span class="s">"</span><span class="s">Few-shot örneklerini system prompt</span><span class="s">'</span><span class="s">a ekleme</span><span class="s">"</span>)
+<span class="ln">673</span>    <span class="k">return</span> parser</code></pre></div><div class="note"><div class="rng">satır 642–673</div><h3>Komut satırının tarifi</h3><p>Genel seçenekler alt komuttan önce yazılır. <code>action="store_true"</code> değer almayan bir bayraktır; <code>choices</code> izin verilen değerleri sınırlar ve yanlış değerde argparse kendi hatasını basar.</p></div></div>
+<div class="seg t-6 b"><div class="code"><pre><code><span class="ln">676</span><span class="k">def</span> <span class="nf">main</span>(argv: <span class="nb">list</span>[<span class="nb">str</span>] | <span class="k">None</span> = <span class="k">None</span>, client=<span class="k">None</span>) -&gt; <span class="nb">int</span>:
+<span class="ln">677</span>    args = build_parser().parse_args(argv)
+<span class="ln">678</span>
+<span class="ln">679</span>    <span class="k">try</span>:
+<span class="ln">680</span>        offline = {<span class="s">"</span><span class="s">prompt</span><span class="s">"</span>: cmd_prompt, <span class="s">"</span><span class="s">report</span><span class="s">"</span>: cmd_report}
+<span class="ln">681</span>        <span class="k">if</span> args.command <span class="k">in</span> offline:
+<span class="ln">682</span>            <span class="k">return</span> offline[args.command](args)
+<span class="ln">683</span>
+<span class="ln">684</span>        pricing = load_pricing(Path(args.pricing))
+<span class="ln">685</span>        <span class="k">if</span> client <span class="k">is</span> <span class="k">None</span>:
+<span class="ln">686</span>            <span class="k">if</span> <span class="k">not</span> os.environ.get(<span class="s">"</span><span class="s">ANTHROPIC_API_KEY</span><span class="s">"</span>):
+<span class="ln">687</span>                <span class="nb">print</span>(<span class="s">"</span><span class="s">Hata: ANTHROPIC_API_KEY ortam değişkeni tanımlı değil.</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">688</span>                <span class="k">return</span> <span class="m">2</span>
+<span class="ln">689</span>            client = anthropic.Anthropic()
+<span class="ln">690</span>        paid = {<span class="s">"</span><span class="s">review</span><span class="s">"</span>: cmd_review, <span class="s">"</span><span class="s">consistency</span><span class="s">"</span>: cmd_consistency}
+<span class="ln">691</span>        <span class="k">return</span> paid[args.command](args, client, pricing)
+<span class="ln">692</span>
+<span class="ln">693</span>    <span class="k">except</span> (ValueError, FileNotFoundError, yaml.YAMLError) <span class="k">as</span> e:
+<span class="ln">694</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Hata: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">695</span>        <span class="k">return</span> <span class="m">2</span>
+<span class="ln">696</span>    <span class="k">except</span> anthropic.AuthenticationError:
+<span class="ln">697</span>        <span class="nb">print</span>(<span class="s">"</span><span class="s">Hata: API anahtarı geçersiz. ANTHROPIC_API_KEY değerini kontrol et.</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">698</span>        <span class="k">return</span> <span class="m">2</span>
+<span class="ln">699</span>    <span class="k">except</span> anthropic.APIStatusError <span class="k">as</span> e:
+<span class="ln">700</span>        <span class="nb">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Hata: API isteği reddedildi (HTTP </span><span class="s">{</span>e.status_code<span class="s">}</span><span class="s">): </span><span class="s">{</span><span class="nb">getattr</span>(e, <span class="s">'</span><span class="s">message</span><span class="s">'</span>, e)<span class="s">}</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">701</span>        <span class="k">return</span> <span class="m">2</span>
+<span class="ln">702</span>    <span class="k">except</span> anthropic.APIConnectionError:
+<span class="ln">703</span>        <span class="nb">print</span>(<span class="s">"</span><span class="s">Hata: API</span><span class="s">'</span><span class="s">ye bağlanılamadı. Ağ bağlantını kontrol et.</span><span class="s">"</span>, file=sys.stderr)
+<span class="ln">704</span>        <span class="k">return</span> <span class="m">2</span></code></pre></div><div class="note"><div class="rng">satır 676–704</div><h3>main ve hata yönetimi</h3><p>Çağrı yapmayan komutlar anahtar kontrolünden önce çalışır. <code>try/except</code> beklenen hataları yakalayıp tek satırlık mesaja ve çıkış kodu 2'ye çevirir; traceback kullanıcıya gösterilmez. <code>client=None</code> parametresi testlerin sahte istemci vermesini sağlar.</p></div></div>
+<div class="seg t-6 a"><div class="code"><pre><code><span class="ln">707</span><span class="k">if</span> __name__ == <span class="s">"</span><span class="s">__main__</span><span class="s">"</span>:
+<span class="ln">708</span>    sys.exit(main())</code></pre></div><div class="note"><div class="rng">satır 707–708</div><h3>Programın başladığı yer</h3><p>Dosya doğrudan çalıştırıldığında <code>main()</code> çağrılır ve dönen sayı çıkış kodu olur. Dosya testlerden import edildiğinde bu satırlar çalışmaz.</p></div></div>
+</main>
+<footer>Kodu ilk kez okuyorsan en alttaki "Komutlar ve giriş noktası" bölümünden başlayıp yukarı doğru, çağrılan fonksiyonları takip ederek ilerlemeyi de deneyebilirsin. Model ve fiyat değerleri pricing.yaml, ekip kuralları standartlar.md, few-shot örnekleri ornekler/ klasöründen okunur.</footer>
+</div>
+</body>
+</html>

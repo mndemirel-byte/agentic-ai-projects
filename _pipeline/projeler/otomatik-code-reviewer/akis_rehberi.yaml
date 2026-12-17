@@ -1,0 +1,362 @@
+# Akış kod rehberi (kod-rehberi.html) girdisi.
+# konum: {fn: fonksiyon_adı} fonksiyonun satır aralığını, {capa: metin, uzunluk: n} çapadan başlayan n satırı gösterir.
+# kod alanı öğretici kısaltılmış koddur; birebir kaynak değildir.
+
+baslik: reviewer.py kod rehberi
+giris: Bir komutu terminale yazdığın andan incelemenin ekrana basılmasına kadar kodun hangi fonksiyonlardan, hangi
+  sırayla geçtiğini adım adım izle. Üç akış var; review ücretli tek çağrıyı yapar, report kaydedilmiş sonuçla çalışır,
+  consistency aynı incelemeyi birkaç kez tekrarlar. Her adımda kodun ne yaptığını, ilgili kod parçasını ve neden öyle
+  yazıldığını bulacaksın.
+bloklar:
+- anahtar: prompt
+  bolum: Prompt'lar ve şema
+  aciklama: Beş katman, iki JSON şeması ve user mesajı kalıbı.
+- anahtar: veri
+  bolum: Veri yükleme
+  aciklama: Fiyat, diff, standartlar, örnekler ve kayıtları okur ve doğrular.
+- anahtar: diff
+  bolum: Diff ayrıştırma
+  aciklama: Diff'i yürür; numaralı diff'i ve eklenen satır haritasını üretir.
+- anahtar: kurma
+  bolum: Prompt kurma
+  aciklama: Katmanları ve örnekleri tek bir system prompt'ta birleştirir.
+- anahtar: api
+  bolum: API çağrısı
+  aciklama: Şemalı isteği gönderir, yanıtı çözer ve denetler.
+- anahtar: kural
+  bolum: İş kuralları
+  aciklama: Kapı, karar kuralı, sıralama ve tutarlılık gruplaması.
+- anahtar: hesap
+  bolum: Hesaplamalar
+  aciklama: Çağrı maliyeti.
+- anahtar: bicim
+  bolum: Biçimlendirme
+  aciklama: Türkçe sayılar, terminal görünümü, Markdown ve tablolar.
+- anahtar: kayit
+  bolum: Kayıt
+  aciklama: Sonuç dosyasının yolu ve yazımı.
+- anahtar: komut
+  bolum: Komutlar
+  aciklama: prompt, review, report ve consistency akışları.
+- anahtar: giris
+  bolum: Giriş noktası
+  aciklama: Komut satırını okur, işi doğru komuta yollar.
+ortak_adimlar:
+- blok: giris
+  etiket: __main__
+  konum:
+    capa: if __name__
+    uzunluk: 2
+  baslik: Komutu yazarsın
+  ne: >-
+    Terminale komutu yazdığında Python dosyayı yukarıdan aşağıya okur; fonksiyonları yalnızca tanımlar, hiçbirini
+    çalıştırmaz. Dosyanın en altındaki iki satıra gelince asıl iş başlar: main() fonksiyonu çağrılır.
+  kod: |-
+    $ python cozum/reviewer.py review diffler/01_sql_injection.diff
+
+    if __name__ == "__main__":
+        sys.exit(main())
+  neden: >-
+    Dosya doğrudan çalıştırıldığında main() başlar; testler dosyayı import ettiğinde hiçbir şey kendiliğinden çalışmaz.
+    sys.exit, main()'in döndürdüğü sayıyı terminale çıkış kodu olarak iletir: 0 başarılı, 1 kalite kapısı durdurdu,
+    2 kullanıcı hatası. CI bu sayıya bakar.
+- blok: giris
+  etiket: main()
+  konum:
+    fn: main
+  baslik: İşi doğru komuta yolla
+  ne: >-
+    build_parser() komut satırını parçalar. Çağrı yapmayan komutlar (prompt, report) hemen çalıştırılır; ücretli
+    komutlar (review, consistency) için önce fiyat dosyası yüklenir ve API istemcisi kurulur.
+  kod: |-
+    args = build_parser().parse_args(argv)
+    offline = {"prompt": cmd_prompt, "report": cmd_report}
+    if args.command in offline:
+        return offline[args.command](args)      # anahtar gerekmez
+
+    pricing = load_pricing(Path(args.pricing))
+    client = anthropic.Anthropic()               # anahtar yoksa önce uyarı
+    paid = {"review": cmd_review, "consistency": cmd_consistency}
+    return paid[args.command](args, client, pricing)
+  neden: >-
+    Ayrım, anahtarı olmayan birinin de prompt'u görebilmesini ve kayıtlı bir incelemeyi raporlayabilmesini sağlar.
+    Tüm komutlar aynı try bloğunun içinde çalışır; ValueError gibi kullanıcı hataları tek satırlık bir mesaja ve çıkış
+    kodu 2'ye çevrilir, traceback görünmez.
+akislar:
+- ad: review
+  adimlar:
+  - blok: veri
+    etiket: select_model()
+    konum:
+      fn: select_model
+    baslik: Modeli seç
+    ne: >-
+      --model verilmediyse pricing.yaml'daki varsayilan_model kullanılır. Model kaydı kimliği, fiyatları ve
+      cagri_ayarlari sözlüğünü taşır.
+    kod: |-
+      key = key or pricing["varsayilan_model"]   # "sonnet-5-5"
+      model = by_key[key]
+      model["cagri_ayarlari"]   # {"thinking": {"type": "between_tools"}}
+    neden: >-
+      Model seçimi veri dosyasında durduğu için ekip varsayılanı tek satırla değiştirebilir. Bilinmeyen bir anahtar,
+      geçerli anahtarları listeleyen bir hata verir.
+  - blok: veri
+    etiket: read_diff()
+    konum:
+      fn: read_diff
+    baslik: Diff'i oku
+    ne: >-
+      Diff dosyadan ya da "-" verildiyse standart girdiden okunur. Boşsa ya da hiç hunk başlığı (@@) içermiyorsa
+      tek satırlık bir hatayla durulur.
+    kod: |-
+      if path == "-":
+          text = sys.stdin.buffer.read().decode("utf-8")
+      else:
+          text = Path(path).read_text(encoding="utf-8")
+      if "@@" not in text:
+          raise ValueError("unified diff biçiminde değil")
+    neden: >-
+      Standart girdi bayt olarak okunup UTF-8 çözülür; Windows terminalinin kodlaması Türkçe karakterleri bozmaz.
+      Yanlış girdiyi API'ye göndermeden yakalamak hem ücreti hem kafa karışıklığını önler.
+  - blok: diff
+    etiket: parse_diff()
+    konum:
+      fn: parse_diff
+    baslik: Eklenen satırların haritasını çıkar
+    ne: >-
+      walk_diff() diff'i satır satır yürür; parse_diff() bu yürüyüşten her dosya için yeni sürümde eklenen satır
+      numaralarını toplar. Bu harita, modelden dönen bulguları doğrulamak için saklanır.
+    kod: |-
+      files = parse_diff(diff_text)
+      # {"kargo/gonderi_arama.py": {4, 14, 15, ..., 26}}
+    neden: >-
+      Şema bir satır numarasının tam sayı olduğunu garanti eder ama o satırın bu PR'da eklenmiş olduğunu bilemez.
+      Bu bilgi yalnızca diff'te var; harita onu kodun kullanabileceği bir yapıya çevirir.
+  - blok: kurma
+    etiket: system_prompt_for()
+    konum:
+      fn: system_prompt_for
+    baslik: System prompt'u kur
+    ne: >-
+      Standartlar dosyası okunur, few-shot örnekleri (istenmediyse atlanır) yüklenip doğrulanır, beş katman ve
+      örnekler build_system_prompt() ile tek metinde birleştirilir.
+    kod: |-
+      examples = None if args.no_examples else load_examples(args.examples)
+      system = build_system_prompt(load_standards(args.standards), examples)
+      # "# Persona ... # Goal ... # Bağlam ... # Kısıtlar ... # Format ... # Örnekler <examples>..."
+    neden: >-
+      prompt, review ve consistency komutları system prompt'u aynı fonksiyondan alır; modelin gördüğü ile prompt
+      komutunun gösterdiği her zaman aynıdır.
+  - blok: api
+    etiket: request_review()
+    konum:
+      fn: request_review
+    baslik: Diff'i numaralayıp gönder
+    ne: >-
+      Diff number_diff() ile her satırın başına yeni dosyadaki numarası yazılarak user mesajına yerleştirilir ve
+      inceleme şemasıyla birlikte call_model()'e verilir.
+    kod: |-
+      user = REVIEW_REQUEST.replace("{diff}", number_diff(diff_text))
+      #   21 +        f"WHERE musteri_id = {musteri_id} AND ..."
+      result = call_model(client, model, system, user, MAX_TOKENS, REVIEW_SCHEMA)
+    neden: >-
+      Numaralar, modelin hunk başlığından satır sayma yükünü kaldırır. Aynı yürüyüş girdiyi yapılandırırken haritayı
+      da üretir; girdi ve doğrulama aynı numaralandırmayı kullanır.
+  - blok: api
+    etiket: call_model()
+    konum:
+      fn: call_model
+    baslik: Şemayı ayarlarla birleştir ve çağır
+    ne: >-
+      Modelin cagri_ayarlari sözlüğü isteğe eklenir. Şema output_config.format olarak konur; output_config altında
+      başka ayar varsa (ör. Haiku 5.5'in effort değeri) korunur.
+    kod: |-
+      settings = dict(model.get("cagri_ayarlari") or {})
+      settings["output_config"] = {**settings.get("output_config", {}),
+                                   "format": {"type": "json_schema", "schema": schema}}
+      message = client.messages.create(model=..., system=system, messages=[...], **settings)
+    neden: >-
+      Structured outputs, modelin şemaya uymayan token üretmesini engeller (constrained decoding). Sözlüğü üzerine
+      yazmak yerine birleştirmek, modele özgü ayarların sessizce kaybolmasını önler.
+  - blok: api
+    etiket: parse_review()
+    konum:
+      fn: parse_review
+    baslik: Yanıtı çöz ve denetle
+    ne: >-
+      Model reddettiyse ya da yanıt max_tokens sınırında kesildiyse hata verilir. Aksi hâlde JSON çözülür, enum
+      değerleri küçük harfe çevrilir ve listede olup olmadıkları denetlenir.
+    kod: |-
+      if result["stop_reason"] in ("refusal", "max_tokens"):
+          raise ValueError(...)
+      review = json.loads(result["text"])
+      finding["severity"] = finding["severity"].lower()   # "HIGH" → "high"
+    neden: >-
+      Şema biçimi garanti eder ama reddedilen ya da kesilen yanıtta garanti geçerli değildir. Bilinen ve zararsız bir
+      sapma (harf büyüklüğü) düzeltilir, bilinmeyen bir değer reddedilir.
+  - blok: kural
+    etiket: apply_rules()
+    konum:
+      fn: apply_rules
+    baslik: İş kuralı kapısından geçir
+    ne: >-
+      Her bulgu haritaya karşı denetlenir: dosya diff'te mi, satır eklenen satırlardan biri mi, aynı dosya, satır ve
+      kategoride daha önce bir bulgu var mı? Geçemeyen bulgu nedeniyle birlikte elenenler listesine yazılır.
+    kod: |-
+      if path not in files:              reason = "dosya bu diff'te yok"
+      elif line not in files[path]:      reason = "... eklenmiş bir satır değil"
+      elif (path, line, cat) in seen:    reason = "tekrar eden bulgu"
+      else:                              kept.append(finding)
+    neden: >-
+      Bu, doğrulamanın üçüncü katmanı: şemaya uyan ama diff'e uymayan bulgular. Elenen bulgular kayda da yazılır;
+      bir kapı sessizce veri kaybetmemeli.
+  - blok: kural
+    etiket: enforce_verdict()
+    konum:
+      fn: enforce_verdict
+    baslik: Kararı kurala uydur
+    ne: >-
+      Kritik ya da yüksek bulgu varken model approve dediyse karar request_changes yapılır ve bir uyarı döner.
+    kod: |-
+      if review["verdict"] == "approve" and serious:
+          review["verdict"] = "request_changes"
+          return "Model onay verdi ama ... karar DEĞİŞİKLİK İSTE yapıldı."
+    neden: >-
+      Alanlar arası bir kural: iki alan ayrı ayrı şemaya uyar ama birlikte tutarsızdır. Burada düzeltmek güvenli,
+      çünkü kuralın sonucu tek ve belirsizlik yok; düzeltme uyarıyla görünür kılınır.
+  - blok: bicim
+    etiket: print_review()
+    konum:
+      fn: print_review
+    baslik: İncelemeyi bas
+    ne: >-
+      Özet, önem sırasına göre dizilmiş bulgular, karar satırı, iş kuralı kapısının sonucu, varsa uyarı ve maliyet
+      satırı basılır.
+    kod: |-
+      1. [KRİTİK] güvenlik  ·  kargo/gonderi_arama.py:21
+         ...
+      Karar: DEĞİŞİKLİK İSTE  |  3 bulgu: 1 KRİTİK, 1 ORTA, 1 DÜŞÜK
+      İş kuralları: elenen bulgu yok
+    neden: >-
+      Görünüm kayıttan üretilir; report komutu aynı fonksiyonu aynı kayıtla çağırır ve aynı görüntüyü API'ye gitmeden
+      verir.
+  - blok: kayit
+    etiket: save_record()
+    konum:
+      fn: save_record
+    baslik: Sonucu kaydet
+    ne: >-
+      Kayıt zamanı, diff yolu, modelin kimliği ve o anki fiyatları, inceleme, elenen bulgular, uyarı ve token
+      kullanımıyla birlikte JSON dosyasına yazılır.
+    kod: |-
+      save_record(Path("sonuclar/01_sql_injection.json"), record)
+    neden: >-
+      Fiyatların kayda yazılması, pricing.yaml değişse bile raporun incelemenin yapıldığı andaki maliyeti
+      göstermesini sağlar.
+- ad: report
+  adimlar:
+  - blok: veri
+    etiket: load_record()
+    konum:
+      fn: load_record
+    baslik: Kaydı oku
+    ne: >-
+      review komutunun yazdığı JSON dosyası okunur; içinde inceleme yoksa tek satırlık bir hata verilir. API'ye
+      gidilmez.
+    kod: |-
+      $ python cozum/reviewer.py report sonuclar/01_sql_injection.json --format md --fail-on high
+
+      record = load_record(args.result)
+    neden: >-
+      İnceleme bir kez ücretlenir; PR yorumu, JSON ve kalite kapısı istendiği kadar ücretsiz üretilir.
+  - blok: bicim
+    etiket: render_markdown()
+    konum:
+      fn: render_markdown
+    baslik: PR yorumu üret
+    ne: >-
+      Başlıkta karar, altında özet ve önem sırasıyla her bulgunun konumu, mesajı ve önerisi; en altta model, maliyet ve
+      elenen bulgu sayısı yazılır.
+    kod: |-
+      ### Otomatik code review: DEĞİŞİKLİK İSTE
+      **1. KRİTİK · güvenlik** · `kargo/gonderi_arama.py:21`
+      Öneri: ...
+    neden: >-
+      Yapılandırılmış veri bir kez üretilip farklı tüketicilere gider: terminal insana, Markdown PR'a, JSON başka
+      araçlara.
+  - blok: kural
+    etiket: blocking_findings()
+    konum:
+      fn: blocking_findings
+    baslik: Eşiği aşan bulguları say
+    ne: >-
+      Önem sırası severity_rank() ile hesaplanır (0 = critical). Eşik ya da daha ciddi bulgular seçilir.
+    kod: |-
+      [f for f in findings if severity_rank(f["severity"]) <= severity_rank("high")]
+    neden: >-
+      Sıra küçüldükçe ciddiyet arttığı için "eşikte ya da daha ciddi" koşulu küçük eşittir ile yazılır.
+  - blok: komut
+    etiket: cmd_report()
+    konum:
+      fn: cmd_report
+    baslik: Çıkış kodunu döndür
+    ne: >-
+      Eşiği aşan bulgu varsa çıkış kodu 1, yoksa 0 döner. Kapı satırı standart hataya yazılır.
+    kod: |-
+      print(f"Kalite kapısı (--fail-on high): 2 bulgu ..., çıkış kodu 1", file=sys.stderr)
+      return 1
+    neden: >-
+      CI yalnızca çıkış koduna bakar. Kapı satırının stderr'e yazılması, --format json çıktısının başka bir araca
+      bozulmadan borulanmasını sağlar.
+- ad: consistency
+  adimlar:
+  - blok: komut
+    etiket: cmd_consistency()
+    konum:
+      fn: cmd_consistency
+    baslik: Aynı incelemeyi tekrarla
+    ne: >-
+      System prompt bir kez kurulur; diff --repeat kadar incelenir. Her çalıştırmanın bulguları kapıdan geçirilir,
+      karar kuralı uygulanır ve maliyet toplanır.
+    kod: |-
+      $ python cozum/reviewer.py consistency diffler/03_karisik.diff --repeat 3 --model haiku-5-5
+
+      for i in range(1, args.repeat + 1):
+          review, result = request_review(client, model, system, diff_text)
+          review["findings"], _ = apply_rules(review["findings"], files)
+          runs.append(review)
+    neden: >-
+      Diff dışı bir bulgu kararsızlık sayılmamalı; zaten elenecektir. Bu yüzden tutarlılık, kapıdan geçen bulgular
+      üzerinden ölçülür.
+  - blok: kural
+    etiket: group_findings()
+    konum:
+      fn: group_findings
+    baslik: Bulguları kimliğe göre grupla
+    ne: >-
+      Her bulgunun kimliği dosya, satır ve kategori üçlüsüdür. Her kimlik için kaç çalıştırmada bulunduğu ve hangi önem
+      derecelerinin verildiği toplanır.
+    kod: |-
+      key = (finding["file"], finding["line"], finding["category"])
+      groups[key]["count"] += 1
+      groups[key]["severities"].append(finding["severity"])
+    neden: >-
+      Kimlik, iş kuralı kapısındaki tekrar kuralıyla aynı; projede "aynı bulgu" için tek bir tanım var.
+  - blok: bicim
+    etiket: print_consistency()
+    konum:
+      fn: print_consistency
+    baslik: Tutarlılığı raporla
+    ne: >-
+      Her kimlik için bulunma sayısı ve önem dereceleri tabloya yazılır; altında kararlı bulgu oranı, önem derecesi
+      değişen bulgu sayısı ve karar dağılımı yer alır.
+    kod: |-
+      kargo/webhook.py:12   güvenlik   3/3   KRİTİK
+      kargo/raporlar.py:25  performans 2/3   YÜKSEK / ORTA
+      Kararlı bulgu: 1/2 (%50) her çalıştırmada bulundu
+    neden: >-
+      Bir prompt değişikliğinden sonra bir bulgunun kaybolması, o bulgu zaten her seferinde çıkmıyorsa değişikliğin
+      etkisi olmayabilir. Önce bu dalgalanmayı bilmek gerekir.
+ekstra: akis_ekstra.html
+dipnot: Bulgu ve maliyet örnekleri temsilidir; gerçek değerler her çalıştırmada değişir. Fiyatlar pricing.yaml dosyasından
+  okunur.

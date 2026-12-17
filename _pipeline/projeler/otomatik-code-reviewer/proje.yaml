@@ -1,0 +1,202 @@
+# Proje hazırlama pipeline'ı: otomatik-code-reviewer
+# Bu dosya pipeline'ın projeye özgü tek ayar dosyasıdır. Ayrıntı: _pipeline/README.md
+
+slug: otomatik-code-reviewer
+baslik: Otomatik code reviewer
+yazim_modu: manuel          # manuel: öğrenci kodu kendisi yazar
+demo_kind: terminal
+
+# Tam çözüm ve ara sürümler (proje klasörüne göre). Ara sürümler ara_surum_uret.py ile türetilir.
+cozum: cozum/reviewer.py
+ara_surumler:
+  - cozum/adim_1.py
+  - cozum/adim_2.py
+  - cozum/adim_3.py
+  - cozum/adim_4.py
+  - cozum/adim_5.py
+  - cozum/adim_6.py
+
+# Ölçüm: gerçek API ile çalıştırılan komutlar. Rehber ölçümleri ara sürümleri, demo ölçümleri tam
+# çözümü çalıştırır. Sıra önemlidir: report komutları, kendilerinden önce çalışan review komutunun
+# yazdığı sonuç dosyasını okur. Rehber ölçümleri --out ile ayrı dosyalara yazar; demo ölçümleri
+# varsayılan dosyalara yazar ve repoda kalan sonuclar/01_sql_injection.json tam çözümün çıktısıdır.
+# --fail-on ile kalite kapısı bilerek 1 döndürebilir: beklenen_kod bunu belirtir.
+# Ücretli çağrılar: 8 Sonnet 5.5 incelemesi + 3 Haiku 5.5 incelemesi (tahmini toplam < $0,30).
+olcum:
+  hazirlik: []
+  calistirmalar:
+    - {ad: rehber-1,  komut: "python cozum/adim_1.py review diffler/01_sql_injection.diff"}
+    - {ad: rehber-2a, komut: "python cozum/adim_2.py prompt"}
+    - {ad: rehber-2b, komut: "python cozum/adim_2.py review diffler/01_sql_injection.diff"}
+    - {ad: rehber-3,  komut: "python cozum/adim_3.py review diffler/03_karisik.diff --out sonuclar/adim_3.json"}
+    - {ad: rehber-4,  komut: "python cozum/adim_4.py review diffler/03_karisik.diff --out sonuclar/adim_4.json"}
+    - {ad: rehber-5,  komut: "python cozum/adim_5.py review diffler/03_karisik.diff --out sonuclar/adim_5.json"}
+    - {ad: rehber-6a, komut: "python cozum/adim_6.py report sonuclar/adim_5.json --format md"}
+    - {ad: rehber-6b, komut: "python cozum/adim_6.py report sonuclar/adim_5.json --fail-on high", beklenen_kod: 1}
+    - {ad: rehber-7,  komut: "python cozum/reviewer.py consistency diffler/03_karisik.diff --repeat 3 --model haiku-5-5"}
+    - {ad: demo-review-sql,    komut: "python cozum/reviewer.py review diffler/01_sql_injection.diff"}
+    - {ad: demo-md,            komut: "python cozum/reviewer.py report sonuclar/01_sql_injection.json --format md"}
+    - {ad: demo-kapi-kirmizi,  komut: "python cozum/reviewer.py report sonuclar/01_sql_injection.json --fail-on high", beklenen_kod: 1}
+    - {ad: demo-review-karisik, komut: "python cozum/reviewer.py review diffler/03_karisik.diff"}
+    - {ad: demo-review-temiz,  komut: "python cozum/reviewer.py review diffler/02_temiz.diff"}
+    - {ad: demo-kapi-yesil,    komut: "python cozum/reviewer.py report sonuclar/02_temiz.json --fail-on high"}
+    - {ad: demo-prompt,        komut: "python cozum/reviewer.py prompt --diff diffler/01_sql_injection.diff --no-examples"}
+  # Rehberde komutlar öğrencinin dosyasıyla ve varsayılan sonuç dosyalarıyla gösterilir
+  gosterim:
+    cozum/adim_1.py: calisma/reviewer.py
+    cozum/adim_2.py: calisma/reviewer.py
+    cozum/adim_3.py: calisma/reviewer.py
+    cozum/adim_4.py: calisma/reviewer.py
+    cozum/adim_5.py: calisma/reviewer.py
+    cozum/adim_6.py: calisma/reviewer.py
+    cozum/reviewer.py: calisma/reviewer.py
+    " --out sonuclar/adim_3.json": ""
+    " --out sonuclar/adim_4.json": ""
+    " --out sonuclar/adim_5.json": ""
+    sonuclar/adim_3.json: sonuclar/03_karisik.json
+    sonuclar/adim_4.json: sonuclar/03_karisik.json
+    sonuclar/adim_5.json: sonuclar/03_karisik.json
+  # Önizleme ölçümü (API anahtarı olmadan): bu dosyadaki SahteIstemci kullanılır
+  sahte_istemci: sahte_istemci.py
+
+# Üretilecek içerik: platform → _pipeline/cikti/{slug}/, repo → proje klasörü
+icerik:
+  - {sablon: project.template.mdx, hedef: project.mdx, yer: platform}
+  - {sablon: guide.template.md, hedef: Step-by-Step-GUIDE.md, yer: repo}
+
+demo:
+  baslik: "Otomatik code reviewer"
+  parser_fonksiyonu: build_parser
+  dosya_alanlari: [pricing, standards, examples, diff, out, result]
+  varsayilan_etiketleri:
+    pricing: pricing.yaml
+    standards: standartlar.md
+    examples: ornekler/inceleme_ornekleri.yaml
+    out: "sonuclar/<diff adı>.json"
+    model: "pricing.yaml > varsayilan_model"
+  sahneler:
+    - olcum: demo-review-sql
+      baslik: SQL injection içeren PR
+      aciklama: "Alıcı adına göre arama ekleyen diff incelenir: SQL injection, doğrulanmayan sayfa parametresi ve eksik test. Bulgular şemaya bağlı JSON olarak gelir, önem derecesine göre sıralanır ve sonuclar/ klasörüne kaydedilir."
+    - olcum: demo-md
+      baslik: PR yorumu
+      aciklama: "Aynı inceleme, API'ye yeniden gitmeden, bir pull request'e yapıştırılabilecek Markdown yorumuna çevrilir."
+    - olcum: demo-kapi-kirmizi
+      baslik: "Kalite kapısı: kırmızı"
+      aciklama: "--fail-on high, yüksek ya da kritik bulgu varsa çıkış kodu 1 verir; CI bu kodla birleştirmeyi durdurur. Burada bir kritik ve bir yüksek bulgu var."
+    - olcum: demo-review-karisik
+      baslik: İki dosyalı karışık PR
+      aciklama: "Koda yazılmış anahtar, zaman aşımsız dış çağrı, yutulan hata, döngü içinde sorgu ve eksik test. Bu çalıştırmada beş bulgunun hepsi kapıdan geçti; rehberdeki bir ölçümde model değişmeyen bir log satırı için bulgu yazmış, kapı onu elemişti."
+    - olcum: demo-review-temiz
+      baslik: Temiz PR
+      aciklama: "Girdi doğrulaması ve testleriyle gelen bir değişiklik: bulgu yok, karar ONAYLA. Kısıtlar katmanındaki bulgu uydurmama kuralı ve bulgusuz bir few-shot örneği tam bu durum için var."
+    - olcum: demo-kapi-yesil
+      baslik: "Kalite kapısı: yeşil"
+      aciklama: "Aynı kapı temiz PR'da çıkış kodu 0 verir."
+    - olcum: rehber-7
+      baslik: Tutarlılık ölçümü
+      aciklama: "Aynı diff, Haiku 5.5 ile üç kez: beş bulgu her seferinde çıkıyor, N+1 bulgusunun önem derecesi değişiyor, dört bulgu yalnızca bir kez görünüyor."
+    - olcum: demo-prompt
+      baslik: "Perde arkası: modele ne gidiyor?"
+      aciklama: "Beş katmanlı system prompt ve satır numaralı diff. Kısalık için few-shot örnekleri bu görünümde çıkarıldı (--no-examples)."
+  parametreler:
+    genel --pricing:
+      aciklama: >-
+        Model kimliklerinin, fiyatların ve modele özgü çağrı ayarlarının okunacağı YAML dosyası. Verilmezse proje
+        klasöründeki pricing.yaml kullanılır. Alt komuttan önce yazılır.
+      ornek: python cozum/reviewer.py --pricing fiyatlar_2027.yaml review diffler/01_sql_injection.diff
+    genel --standards:
+      aciklama: >-
+        Ekibin inceleme standartlarını içeren Markdown dosyası. İçeriği system prompt'un Bağlam katmanına olduğu gibi
+        girer: önem derecesi tanımları, ekip kuralları ve kapsam dışı konular. Kendi ekibinin kurallarını denemek için
+        başka bir dosya ver. Alt komuttan önce yazılır.
+      ornek: python cozum/reviewer.py --standards bizim_standartlar.md review diffler/03_karisik.diff
+    genel --examples:
+      aciklama: >-
+        Few-shot örneklerinin bulunduğu YAML dosyası. Her örnekte bir diff dosyası ve modelden beklenen çıktı vardır.
+        Araç örnekleri yüklerken doğrular: alanlar şemadaki sırayla yazılmış olmalı, her bulgu diff'te eklenen bir
+        satırı göstermeli. Alt komuttan önce yazılır.
+      ornek: python cozum/reviewer.py --examples ornekler/benim_orneklerim.yaml prompt
+    prompt prompt:
+      aciklama: >-
+        Modele gidecek system prompt'u beş katmanıyla (Persona, Goal, Bağlam, Kısıtlar, Format) ve few-shot
+        örnekleriyle birlikte basar. API'ye gitmez, ücret yazmaz; prompt'u değiştirdiğinde etkisini görmek için kullan.
+      ornek: python cozum/reviewer.py prompt
+    prompt --diff:
+      aciklama: >-
+        Verilirse, system prompt'un ardından modele gidecek user mesajını da basar: diff'in her satırının başına yeni
+        dosyadaki satır numarası eklenmiş hâli. Modelin hangi numarayı göreceğini kontrol etmek için kullanılır.
+      ornek: --diff diffler/01_sql_injection.diff
+    prompt --no-examples:
+      aciklama: >-
+        Değer almayan bir açma-kapama seçeneğidir. Verilirse few-shot örnekleri system prompt'a eklenmez; prompt
+        kısalır ve yalnızca beş katman kalır.
+      ornek: --no-examples
+    review review:
+      aciklama: >-
+        Diff'i Claude'a inceletir. Model bulguları API'de tanımlı JSON şemasına uyarak döndürür; araç bulguları diff'e
+        karşı doğrular, diff dışına taşanları nedeniyle birlikte eler, sonucu terminale basar ve JSON dosyasına
+        kaydeder. Ücretli çağrı yapan iki komuttan biridir.
+      ornek: python cozum/reviewer.py review diffler/01_sql_injection.diff
+    review diff:
+      aciklama: >-
+        İncelenecek unified diff dosyası (git diff çıktısı). Yerine - yazarsan diff standart girdiden okunur; böylece
+        git diff çıktısını doğrudan araca borulayabilirsin. Diff UTF-8 olmalı ve en az bir @@ hunk başlığı içermeli.
+      ornek: "git diff main | python cozum/reviewer.py review -"
+    review --model:
+      aciklama: >-
+        İncelemeyi yapacak model, pricing.yaml içindeki anahtarla: sonnet-5-5 ya da haiku-5-5. Verilmezse
+        pricing.yaml'daki varsayilan_model kullanılır. Yanlış bir anahtar yazarsan geçerli anahtarların listesi gösterilir.
+      ornek: --model haiku-5-5
+    review --no-examples:
+      aciklama: >-
+        Değer almayan bir açma-kapama seçeneğidir. Verilirse few-shot örnekleri gönderilmez; girdi token'ı azalır.
+        Örneklerin bulguları nasıl etkilediğini görmek için aynı diff'i bir kez örnekli, bir kez örneksiz inceleyebilirsin.
+      ornek: --no-examples
+    review --out:
+      aciklama: >-
+        Sonucun yazılacağı JSON dosyası. Verilmezse sonuclar/ klasöründe diff dosyasıyla aynı adlı bir dosya oluşturulur
+        (standart girdi için sonuclar/stdin.json) ve varsa üzerine yazılır.
+      ornek: --out sonuclar/sql_haiku.json
+    report report:
+      aciklama: >-
+        review komutunun kaydettiği incelemeyi API'ye gitmeden yeniden gösterir: terminal görünümü, PR'a yapıştırılacak
+        Markdown yorumu ya da başka bir aracın okuyacağı JSON. --fail-on ile CI'da kalite kapısı olarak çalışır.
+      ornek: python cozum/reviewer.py report sonuclar/01_sql_injection.json --format md
+    report result:
+      aciklama: review komutunun yazdığı JSON dosyası.
+      ornek: sonuclar/01_sql_injection.json
+    report --format:
+      aciklama: >-
+        Çıktı biçimi. text terminal görünümüdür; md, başlık, bulgular ve önerilerle bir PR yorumu üretir; json
+        yalnızca şemaya bağlı inceleme nesnesini (summary, findings, verdict) basar.
+      ornek: --format md
+    report --fail-on:
+      aciklama: >-
+        Kalite kapısı eşiği: critical, high, medium ya da low. Bu önem derecesinde ya da daha ciddi bir bulgu varsa
+        komut çıkış kodu 1 ile biter, yoksa 0 ile. Kapı satırı standart hataya yazılır; böylece --format json çıktısı
+        bozulmadan başka bir araca borulanabilir. Kullanıcı hatalarında çıkış kodu 2'dir.
+      ornek: --fail-on high
+    consistency consistency:
+      aciklama: >-
+        Aynı diff'i birkaç kez inceleyip bulguları dosya, satır ve kategoriye göre eşler. Her bulgunun kaç
+        çalıştırmada bulunduğunu, önem derecesinin değişip değişmediğini ve kararların dağılımını gösterir. Ücretli
+        çağrı yapan iki komuttan biridir; çağrı sayısı --repeat kadardır.
+      ornek: python cozum/reviewer.py consistency diffler/03_karisik.diff --repeat 3 --model haiku-5-5
+    consistency diff:
+      aciklama: Tutarlılığı ölçülecek unified diff dosyası.
+      ornek: diffler/03_karisik.diff
+    consistency --repeat:
+      aciklama: >-
+        İnceleme sayısı, en az 2. Sayı arttıkça ölçüm güvenilir olur, maliyet de aynı oranda artar.
+      ornek: --repeat 5
+    consistency --model:
+      aciklama: >-
+        İncelemeyi yapacak model anahtarı. Tekrarlı ölçümde ucuz model (haiku-5-5) maliyeti düşük tutar; aynı ölçümü
+        varsayılan modelle yapıp iki modelin kararlılığını karşılaştırabilirsin.
+      ornek: --model haiku-5-5
+    consistency --no-examples:
+      aciklama: >-
+        Değer almayan bir açma-kapama seçeneğidir. Verilirse few-shot örnekleri gönderilmez. Örneklerin tutarlılığa
+        etkisini ölçmek için aynı komutu bir kez bununla, bir kez onsuz çalıştır.
+      ornek: --no-examples

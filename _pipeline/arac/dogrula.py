@@ -51,6 +51,8 @@ def calistir(proje: Proje, onizleme: bool = False) -> None:
                 continue
             metin = md.read_text(encoding="utf-8")
             capalar = set(re.findall(r'<a id="([^"]+)"', metin))
+            # Çitli kod bloklarındaki `x[a](b)` gibi ifadeler bağlantı değildir
+            metin = re.sub(r"^(`{3,}).*?^\1", "", metin, flags=re.S | re.M)
             for hedef in re.findall(r"\]\(([^)\s]+)\)", metin):
                 if hedef.startswith("http"):
                     continue

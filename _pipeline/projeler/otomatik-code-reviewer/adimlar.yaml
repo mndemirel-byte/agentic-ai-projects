@@ -1,0 +1,94 @@
+# Step-by-Step-GUIDE.md talimatlarının makine tarafından okunabilir karşılığı.
+# Simülasyon, adım 1 dosyasından başlayıp bu işlemleri sırayla uygular ve her adımın
+# sonunda dosyanın hedef ara sürümle (AST düzeyinde) aynı olduğunu doğrular. Rehberdeki bir
+# talimat değişirse burası da aynı şekilde güncellenmelidir.
+#
+# Kod ve parser satırları kaynaktan okunur (fn, sabit, satirlar); elle yazılmış kod yoktur.
+# Ara sürümler tam çözümden ara_surum_uret.py ile türetilir; önce o çalıştırılır.
+
+baslangic: cozum/adim_1.py
+
+adimlar:
+  - ad: Adım 2
+    hedef: cozum/adim_2.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "DEFAULT_PRICING_PATH = ", icerik: {satirlar: [cozum/adim_2.py, ["DEFAULT_STANDARDS_PATH = "]]}}
+      - {islem: sabit_oncesi, sabit: REVIEW_REQUEST, icerik: {sabitler: [cozum/adim_2.py, [PERSONA, GOAL, CONTEXT, CONSTRAINTS, OUTPUT_FORMAT, SYSTEM_LAYERS]]}}
+      - {islem: fn_sonrasi, fn: read_diff, icerik: {fn: [cozum/adim_2.py, load_standards]}}
+      - {islem: fn_oncesi, fn: call_model, icerik: {fnler: [cozum/adim_2.py, [build_system_prompt, system_prompt_for]]}}
+      - {islem: fn_oncesi, fn: cmd_review, icerik: {fn: [cozum/adim_2.py, cmd_prompt]}}
+      - {islem: fn_degistir, fn: cmd_review, icerik: {fn: [cozum/adim_2.py, cmd_review]}}
+      - {islem: satir_sonrasi, capa: 'parser.add_argument("--pricing"', icerik: {satirlar: [cozum/adim_2.py, ['parser.add_argument("--standards"']]}}
+      - {islem: satir_sonrasi, capa: "sub = parser.add_subparsers", bosluk_once: true, icerik: {satirlar: [cozum/adim_2.py, ['sub.add_parser("prompt"']]}}
+      - {islem: fn_degistir, fn: main, icerik: {fn: [cozum/adim_2.py, main]}}
+
+  - ad: Adım 3
+    hedef: cozum/adim_3.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "import argparse", icerik: {metin: "import json"}}
+      - {islem: satir_sonrasi, capa: "import sys", icerik: {metin: "import textwrap\nfrom datetime import datetime"}}
+      - {islem: satir_sonrasi, capa: "DEFAULT_STANDARDS_PATH = ", icerik: {satirlar: [cozum/adim_3.py, ["DEFAULT_RESULTS_DIR = "]]}}
+      - {islem: sabit_sonrasi, sabit: MAX_TOKENS, icerik: {sabitler: [cozum/adim_3.py, [CATEGORY_LABELS, SEVERITY_LABELS, VERDICT_LABELS]]}}
+      - {islem: sabit_degistir, sabit: OUTPUT_FORMAT, icerik: {sabit: [cozum/adim_3.py, OUTPUT_FORMAT]}}
+      - {islem: sabit_sonrasi, sabit: SYSTEM_LAYERS, icerik: {sabitler: [cozum/adim_3.py, [FINDING_SCHEMA, REVIEW_SCHEMA]]}}
+      - {islem: fn_degistir, fn: call_model, icerik: {fn: [cozum/adim_3.py, call_model]}}
+      - {islem: fn_sonrasi, fn: call_model, icerik: {fnler: [cozum/adim_3.py, [request_review, parse_review]]}}
+      - {islem: fn_sonrasi, fn: parse_review, icerik: {fnler: [cozum/adim_3.py, [severity_rank, sort_findings]]}}
+      - {islem: fn_sonrasi, fn: fmt_usage, icerik: {fnler: [cozum/adim_3.py, [wrap_text, print_review]]}}
+      - {islem: fn_sonrasi, fn: print_review, icerik: {fnler: [cozum/adim_3.py, [result_path, save_record, shown]]}}
+      - {islem: fn_degistir, fn: cmd_review, icerik: {fn: [cozum/adim_3.py, cmd_review]}}
+      - {islem: satir_sonrasi, capa: 'p_review.add_argument("--model"', icerik: {satirlar: [cozum/adim_3.py, ['p_review.add_argument("--out"']]}}
+
+  - ad: Adım 4
+    hedef: cozum/adim_4.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "import os", icerik: {metin: "import re"}}
+      - {islem: sabit_sonrasi, sabit: VERDICT_LABELS, icerik: {sabit: [cozum/adim_4.py, HUNK_RE]}}
+      - {islem: sabit_degistir, sabit: REVIEW_REQUEST, icerik: {sabit: [cozum/adim_4.py, REVIEW_REQUEST]}}
+      - {islem: fn_sonrasi, fn: load_standards, icerik: {fnler: [cozum/adim_4.py, [walk_diff, number_diff, parse_diff]]}}
+      - {islem: fn_degistir, fn: request_review, icerik: {fn: [cozum/adim_4.py, request_review]}}
+      - {islem: fn_sonrasi, fn: parse_review, icerik: {fnler: [cozum/adim_4.py, [apply_rules, enforce_verdict]]}}
+      - {islem: fn_degistir, fn: print_review, icerik: {fn: [cozum/adim_4.py, print_review]}}
+      - {islem: fn_degistir, fn: cmd_prompt, icerik: {fn: [cozum/adim_4.py, cmd_prompt]}}
+      - {islem: fn_degistir, fn: cmd_review, icerik: {fn: [cozum/adim_4.py, cmd_review]}}
+      - {islem: satir_degistir, capa: 'sub.add_parser("prompt"', icerik: {satirlar: [cozum/adim_4.py, ['p_prompt = sub.add_parser("prompt"', 'p_prompt.add_argument("--diff"']]}}
+
+  - ad: Adım 5
+    hedef: cozum/adim_5.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "DEFAULT_STANDARDS_PATH = ", icerik: {satirlar: [cozum/adim_5.py, ["DEFAULT_EXAMPLES_PATH = "]]}}
+      - {islem: fn_sonrasi, fn: load_standards, icerik: {fn: [cozum/adim_5.py, load_examples]}}
+      - {islem: fn_degistir, fn: build_system_prompt, icerik: {fn: [cozum/adim_5.py, build_system_prompt]}}
+      - {islem: fn_sonrasi, fn: build_system_prompt, icerik: {fn: [cozum/adim_5.py, format_examples]}}
+      - {islem: fn_degistir, fn: system_prompt_for, icerik: {fn: [cozum/adim_5.py, system_prompt_for]}}
+      - {islem: fn_degistir, fn: cmd_prompt, icerik: {fn: [cozum/adim_5.py, cmd_prompt]}}
+      - {islem: satir_sonrasi, capa: 'parser.add_argument("--standards"', icerik: {satirlar: [cozum/adim_5.py, ['parser.add_argument("--examples"']]}}
+      - {islem: satir_sonrasi, capa: 'p_prompt.add_argument("--diff"', icerik: {satirlar: [cozum/adim_5.py, ['p_prompt.add_argument("--no-examples"']]}}
+      - {islem: satir_sonrasi, capa: 'p_review.add_argument("--model"', icerik: {satirlar: [cozum/adim_5.py, ['p_review.add_argument("--no-examples"']]}}
+
+  - ad: Adım 6
+    hedef: cozum/adim_6.py
+    islemler:
+      - {islem: fn_sonrasi, fn: load_examples, icerik: {fn: [cozum/adim_6.py, load_record]}}
+      - {islem: fn_sonrasi, fn: sort_findings, icerik: {fn: [cozum/adim_6.py, blocking_findings]}}
+      - {islem: fn_sonrasi, fn: print_review, icerik: {fn: [cozum/adim_6.py, render_markdown]}}
+      - {islem: fn_sonrasi, fn: cmd_review, icerik: {fn: [cozum/adim_6.py, cmd_report]}}
+      - islem: fn_icinde_once
+        fn: build_parser
+        satir: "    return parser"
+        icerik: {satirlar: [cozum/adim_6.py, ["", 'p_report = sub.add_parser("report"', 'p_report.add_argument("result"', 'p_report.add_argument("--format"', 'p_report.add_argument("--fail-on"']]}
+      - {islem: fn_degistir, fn: main, icerik: {fn: [cozum/adim_6.py, main]}}
+
+  - ad: Adım 7
+    hedef: cozum/reviewer.py
+    islemler:
+      - {islem: fn_sonrasi, fn: blocking_findings, icerik: {fn: [cozum/reviewer.py, group_findings]}}
+      - {islem: fn_sonrasi, fn: fmt_usd, icerik: {fn: [cozum/reviewer.py, fmt_pct]}}
+      - {islem: fn_sonrasi, fn: wrap_text, icerik: {fn: [cozum/reviewer.py, print_table]}}
+      - {islem: fn_sonrasi, fn: render_markdown, icerik: {fn: [cozum/reviewer.py, print_consistency]}}
+      - {islem: fn_sonrasi, fn: cmd_report, icerik: {fn: [cozum/reviewer.py, cmd_consistency]}}
+      - islem: fn_icinde_once
+        fn: build_parser
+        satir: "    return parser"
+        icerik: {satirlar: [cozum/reviewer.py, ["", 'p_consistency = sub.add_parser("consistency"', 'p_consistency.add_argument("diff"', 'p_consistency.add_argument("--repeat"', 'p_consistency.add_argument("--model"', 'p_consistency.add_argument("--no-examples"']]}
+      - {islem: fn_degistir, fn: main, icerik: {fn: [cozum/reviewer.py, main]}}

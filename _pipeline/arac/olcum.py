@@ -1,5 +1,8 @@
 """Ölçüm aşaması: proje.yaml'daki komutları gerçek API ile çalıştırır ve çıktıyı kaydeder.
 
+Her çalıştırma {ad, komut} biçimindedir; bilerek sıfırdan farklı kodla biten komut için
+beklenen_kod verilir (varsayılan 0). Beklenenden farklı kodla biten ölçüm hatalı sayılır.
+
 Çıktı dosyası (_pipeline/projeler/{slug}/olcum_cikti.txt) repoya eklenir; rehberdeki
 beklenen çıktılar ve demo bu dosyadan üretilir. Pipeline'da yapay sayı kullanılmaz.
 """
@@ -84,8 +87,9 @@ def calistir(proje: Proje, onizleme: bool = False) -> None:
                                    text=True, encoding="utf-8", errors="replace", env=UTF8_ORTAM)
             cikti, kod = sonuc.stdout + sonuc.stderr, sonuc.returncode
         cikti = cikti.replace("\r\n", "\n").rstrip("\n")
-        if kod != 0:
-            hatali.append(kayit["ad"])
+        # Bazı komutlar bilerek sıfırdan farklı kodla biter (ör. CI kapısı: --fail-on → 1).
+        if kod != kayit.get("beklenen_kod", 0):
+            hatali.append(f"{kayit['ad']} (çıkış kodu {kod})")
         parcalar += [AYIRICI, f"## {kayit['ad']}", f"$ {kayit['komut']}", "-" * 66, cikti, ""]
 
     hedef = olcum_dosyasi(proje, onizleme)

@@ -1,0 +1,640 @@
+# Ölçüm tarihi: 2026-12-09
+
+==================================================================
+## rehber-1
+$ python cozum/adim_1.py review diffler/01_sql_injection.diff
+------------------------------------------------------------------
+# Pull Request İncelemesi: `alici_adi_ile_ara`
+
+## 🔴 Kritik: SQL Injection açığı
+
+Yeni fonksiyonda sorgu f-string ile oluşturuluyor ve kullanıcı girdisi (`alici_adi`) doğrudan SQL'e gömülüyor. Aynı dosyadaki `takip_no_ile_bul` fonksiyonu parametreli sorgu kullanırken (`%s` + tuple) bu fonksiyonda tutarlılık bozulmuş.
+
+**Örnek saldırı:**
+```python
+alici_adi_ile_ara("%' OR musteri_id <> 0 --")
+```
+Bu girdi `musteri_id = ...` filtresini devre dışı bırakır ve başka müşterilerin gönderilerini döndürür. Ayrıca `UNION SELECT` ile veritabanındaki diğer tablolara (kullanıcılar, şifre özetleri vb.) erişim, hatta yığılmış sorgularla veri değiştirme/silme de mümkün olabilir. Bu bir **yetki aşımı + veri sızıntısı** riskidir.
+
+**Düzeltme:** Tüm değerleri parametre olarak geçirin:
+
+```python
+def alici_adi_ile_ara(alici_adi: str, sayfa: int = 1) -> list[dict]:
+    """Oturumdaki müşterinin gönderilerini alıcı adına göre arar."""
+    musteri_id = oturum_musteri_id()
+    sayfa = max(1, sayfa)
+    sorgu = """
+        SELECT takip_no, alici_adi, durum
+        FROM gonderiler
+        WHERE musteri_id = %s AND alici_adi ILIKE %s
+        ORDER BY olusturma_tarihi DESC
+        LIMIT %s OFFSET %s
+    """
+    parametreler = (
+        musteri_id,
+        f"%{alici_adi}%",
+        SAYFA_BOYUTU,
+        (sayfa - 1) * SAYFA_BOYUTU,
+    )
+    with baglanti_al() as db:
+        satirlar = db.execute(sorgu, parametreler).fetchall()
+    return [dict(s) for s in satirlar]
+```
+
+`musteri_id`, `LIMIT` ve `OFFSET` değerleri de parametreleştirilmeli. Şu an `musteri_id` oturumdan geliyor olsa da, savunma derinliği açısından ve ileride kaynağı değişirse risk oluşmaması için bunları da bind etmek en doğrusu.
+
+## 🟡 Orta öncelikli noktalar
+
+**1. LIKE joker karakterleri kaçırılmıyor.** Parametreli sorguya geçseniz bile kullanıcı `%` veya `_` girerek beklenmedik eşleşmeler üretebilir (örn. sadece `%` girmek tüm kayıtları listeler). Bu güvenlik açığı değil ama davranış sürprizi. İsterseniz kaçırın:
+
+```python
+kacirilmis = alici_adi.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
+```
+
+**2. `sayfa` doğrulaması yok.** `sayfa=0` veya negatif değer negatif `OFFSET` üretir ve PostgreSQL'de hata verir. Yukarıdaki `max(1, sayfa)` bunu çözer.
+
+**3. Sayfalama için sabit bir sıralama garantisi yok.** `olusturma_tarihi` aynı olan kayıtlarda sayfalar arası tekrar/atlama olabilir. İkincil sıralama anahtarı ekleyin: `ORDER BY olusturma_tarihi DESC, takip_no`.
+
+## 🟢 Küçük öneriler
+
+- **Boş/aşırı uzun girdi:** `alici_adi` boşsa tüm gönderiler dönüyor; bu istenen davranış mı netleştirin. Uzunluk için makul bir üst sınır da düşünülebilir.
+- **Performans:** `ILIKE '%...%'` baştaki joker nedeniyle indeks kullanamaz. Veri büyürse `pg_trgm` + GIN indeksi değerlendirilebilir.
+- **Testler:** PR'da test yok. En azından şunlar eklenmeli: (a) başka müşterinin gönderisinin dönmediği, (b) `'` ve `%` içeren girdilerin güvenli işlendiği, (c) sayfalama sınır durumları.
+
+## Sonuç
+
+**Merge edilmemeli (Request changes).** SQL injection düzeltilmeden bu kod production'a çıkmamalı. Parametreli sorguya geçiş küçük bir değişiklik; sonrasında diğer noktalar hızlıca ele alınabilir. Ayrıca kod tabanında benzer f-string ile SQL kurulan başka yerler olup olmadığını taramanızı (`grep -rn 'execute(f"\|SELECT.*{' .`) öneririm.
+
+Claude Sonnet 5.5  |  girdi 658 token, çıktı 1.756 token  |  $0,019
+
+==================================================================
+## rehber-2a
+$ python cozum/adim_2.py prompt
+------------------------------------------------------------------
+# Persona
+Sen Kuzey Lojistik'in kargo API ekibinde çalışan, Python ve PostgreSQL konusunda deneyimli bir kıdemli backend mühendisisin. Kod incelemelerinde kısa, net ve somut yazarsın.
+
+# Goal
+Amacın, sana verilen pull request diff'indeki değişikliklerde üretime çıkmadan önce düzeltilmesi gereken sorunları bulmak: güvenlik açıkları, hatalı davranış, yutulan hatalar, performans sorunları ve eksik testler. Biçimlendirme ve stil tercihleri kapsamının dışında.
+
+# Bağlam
+İncelediğin kod, kurumsal müşterilerin gönderi oluşturup takip ettiği kargo API'sine ait. Diff'i ekipten bir geliştirici yazdı; yorumların PR'da ona gösterilecek. Ekibin inceleme standartları:
+
+# Kargo API ekibi kod inceleme standartları
+
+Kuzey Lojistik kargo API'si (Python 3.12, PostgreSQL) için pull request incelemelerinde uygulanan kurallar.
+
+## Önem dereceleri
+
+- **critical:** Üretime çıkarsa doğrudan istismar edilebilir ya da veri kaybına yol açar. Örnek: SQL injection, koda yazılmış gizli anahtar, yetki kontrolünün atlanması.
+- **high:** Belirli koşullarda hatalı davranış ya da kesinti üretir. Örnek: yutulan hata, zaman aşımı verilmemiş dış çağrı, yanlış hesap.
+- **medium:** Ölçek büyüdükçe sorun çıkarır ya da bakımı zorlaştırır. Örnek: döngü içinde sorgu (N+1), doğrulanmayan girdi aralığı, testi olmayan yeni public fonksiyon.
+- **low:** Okunabilirlik ve küçük iyileştirmeler. Örnek: anlamı bulanık isim, gereksiz tekrar.
+
+## Ekip kuralları
+
+1. SQL yalnızca parametreli sorguyla yazılır; sorgu metni f-string, `%` biçimlendirme ya da `+` ile birleştirilmez.
+2. Gizli anahtar, parola ve token koda yazılmaz; `kargo.ayarlar.gizli("AD")` ile ortam değişkeninden okunur.
+3. Dış servis çağrılarında (`requests`, `httpx`) her zaman `timeout` verilir.
+4. Hata `except Exception` ya da çıplak `except` ile yutulmaz; ya loglanıp yeniden fırlatılır ya da anlamlı bir hataya çevrilir.
+5. Döngü içinde veritabanı sorgusu yapılmaz; toplu sorgu ya da JOIN kullanılır.
+6. Kişisel veri (alıcı adı, telefon, adres) loglara yazılmaz.
+7. Yeni bir public fonksiyon `tests/` altında en az bir testle gelir.
+8. Sayfalama parametreleri doğrulanır: `sayfa >= 1`, sayfa boyutu en fazla 100.
+
+## Kapsam dışı
+
+- Biçimlendirme, satır uzunluğu ve import sırası: `ruff format` düzeltir; bulgu yazılmaz.
+- İsimlendirme tercihleri: yalnızca anlamı bulanıklaştırıyorsa `low` olarak yazılır.
+
+# Kısıtlar
+- Yalnızca diff'te eklenen satırları (+ ile başlayanlar) incele; değişmeyen bağlam satırlarındaki mevcut kod bu PR'ın kapsamında değil.
+- Her bulguyu diff'te gördüğün somut bir satıra dayandır; diff'te görmediğin dosya ya da fonksiyonlar hakkında varsayımda bulunma.
+- Emin olmadığın bir riski "olası" diye yaz ve önem derecesini buna göre düşük tut.
+- Sorun bulamazsan bulgu uydurma; temiz bir değişikliği onaylamak da geçerli bir sonuçtur.
+- Aynı satırdaki aynı sorunu bir kez yaz.
+
+# Format
+Yanıtını Türkçe ve şu yapıda ver; giriş ya da kapanış cümlesi ekleme:
+Özet: <değişikliğin ne yaptığı, tek cümle>
+Bulgular:
+- [ÖNEM] dosya:satır (kategori) — sorun. Öneri: düzeltme.
+Karar: ONAYLA, DEĞİŞİKLİK İSTE ya da TARTIŞ
+ÖNEM şunlardan biri olmalı: KRİTİK, YÜKSEK, ORTA, DÜŞÜK. Kategori: güvenlik, hata yönetimi, performans, doğruluk, okunabilirlik ya da test. Sorun yoksa "Bulgular: yok" yaz.
+
+System prompt: 5 katman, 3.249 karakter
+
+==================================================================
+## rehber-2b
+$ python cozum/adim_2.py review diffler/01_sql_injection.diff
+------------------------------------------------------------------
+Özet: Oturumdaki müşterinin gönderilerini alıcı adına göre sayfalı arayan `alici_adi_ile_ara` fonksiyonu eklendi.
+
+Bulgular:
+- [KRİTİK] kargo/gonderi_arama.py:19-23 (güvenlik) — `alici_adi` kullanıcı girdisi sorgu metnine f-string ile doğrudan gömülüyor; SQL injection mümkün. Girdiye `' OR '1'='1` gibi bir ifade verilirse `musteri_id` filtresi atlanıp başka müşterilerin gönderileri okunabilir, `UNION` ile başka tablolar da sızdırılabilir. Öneri: sorguyu parametreli yaz: `WHERE musteri_id = %s AND alici_adi ILIKE %s ... LIMIT %s OFFSET %s` ve değerleri `db.execute(sorgu, (musteri_id, f"%{alici_adi}%", SAYFA_BOYUTU, offset))` ile geçir. Alıcı adındaki `%` ve `_` karakterlerini de kaçırmak istersen kaçış işlemini parametre değerinde yap.
+- [ORTA] kargo/gonderi_arama.py:16 (doğruluk) — `sayfa` doğrulanmıyor; `sayfa=0` ya da negatif değer negatif `OFFSET` üretir ve PostgreSQL hata verir (500). Ekip kuralı gereği `sayfa >= 1` kontrol edilmeli. Öneri: fonksiyonun başında `if sayfa < 1: raise ValueError("sayfa 1 veya daha büyük olmalı")` ya da API katmanında 400'e çevrilen eşdeğer bir doğrulama ekle.
+- [ORTA] kargo/gonderi_arama.py:15 (test) — Yeni public fonksiyon `alici_adi_ile_ara` için diff'te `tests/` altında test yok. Öneri: en azından şu senaryoları kapsayan test ekle: başka müşterinin gönderisinin dönmemesi, enjeksiyon denemesi içeren girdi, geçersiz sayfa numarası, sayfalama sınırı.
+- [DÜŞÜK] kargo/gonderi_arama.py:21 (doğruluk) — `ILIKE '%...%'` başında joker olan bir kalıp olduğu için `alici_adi` üzerindeki normal B-tree indeksi kullanılamaz; gönderi sayısı arttıkça müşteri bazında tarama yavaşlayabilir. Olası bir sorun; mevcut indeksleri diff'te görmediğim için kesin değil. Öneri: `musteri_id` üzerinde indeks olduğunu doğrula, gerekirse `pg_trgm` GIN indeksi düşün.
+
+Karar: DEĞİŞİKLİK İSTE
+
+Claude Sonnet 5.5  |  girdi 2.415 token, çıktı 1.017 token  |  $0,015
+
+==================================================================
+## rehber-3
+$ python cozum/adim_3.py review diffler/03_karisik.diff --out sonuclar/adim_3.json
+------------------------------------------------------------------
+Diff: diffler/03_karisik.diff  |  Model: Claude Sonnet 5.5
+
+Özet: Gecikmiş gönderiler için rapor fonksiyonu ve müşteri webhook'larına imzalı bildirim gönderen
+bir fonksiyon ekleniyor.
+
+1. [KRİTİK] güvenlik  ·  kargo/webhook.py:11
+   HMAC imza anahtarı koda sabit olarak yazılmış (kural 2).
+   Öneri: Anahtarı kargo.ayarlar.gizli("WEBHOOK_IMZA_ANAHTARI") ile okuyun ve koda yazılmış mevcut
+   anahtarı değiştirin (rotate edin), çünkü artık git geçmişinde.
+
+2. [YÜKSEK] hata yönetimi  ·  kargo/webhook.py:32
+   requests.post çağrısında timeout verilmemiş (kural 3).
+   Öneri: requests.post(url, data=govde, headers=..., timeout=(3, 10)) şeklinde bağlantı ve okuma
+   zaman aşımı verin.
+
+3. [YÜKSEK] hata yönetimi  ·  kargo/webhook.py:34
+   except Exception hatayı loglamadan yutuyor (kural 4).
+   Öneri: Yalnızca requests.RequestException yakalayın, logger.exception("Webhook gönderilemedi:
+   %s", olay) ile loglayıp False dönün veya anlamlı bir hataya çevirip fırlatın.
+
+4. [ORTA] test  ·  kargo/raporlar.py:15
+   Yeni public fonksiyon gecikme_raporu için test eklenmemiş (kural 7).
+   Öneri: tests/ altına en az bir test ekleyin: geciken ve teslim edilmiş gönderi içeren veriyle
+   yalnızca gecikenin döndüğünü ve gecikme_gun değerinin doğruluğunu doğrulayın.
+
+5. [ORTA] performans  ·  kargo/raporlar.py:25
+   Döngü içinde her gönderi için müşteri sorgusu yapılıyor (N+1); ekip kuralı 5'e aykırı.
+   Öneri: Gönderiler sorgusunu musteriler ile JOIN edin: SELECT g.takip_no, g.tahmini_teslim,
+   m.unvan FROM gonderiler g JOIN musteriler m ON m.id = g.musteri_id WHERE g.tahmini_teslim < %s
+   AND g.durum != 'teslim_edildi'
+
+Karar: DEĞİŞİKLİK İSTE  |  5 bulgu: 1 KRİTİK, 2 YÜKSEK, 2 ORTA
+Claude Sonnet 5.5  |  girdi 4.017 token, çıktı 1.370 token  |  $0,022
+Kaydedildi: sonuclar/adim_3.json
+
+==================================================================
+## rehber-4
+$ python cozum/adim_4.py review diffler/03_karisik.diff --out sonuclar/adim_4.json
+------------------------------------------------------------------
+Diff: diffler/03_karisik.diff  |  Model: Claude Sonnet 5.5
+
+Özet: Gecikmiş gönderiler için müşteri unvanlı gecikme raporu ve müşteri webhook adresine imzalı
+bildirim gönderen yeni fonksiyonlar eklenir.
+
+1. [KRİTİK] güvenlik  ·  kargo/webhook.py:12
+   Webhook imza anahtarı koda yazılmış.
+   Öneri: Anahtarı koddan çıkarıp `kargo.ayarlar.gizli("WEBHOOK_IMZA_ANAHTARI")` ile oku; mevcut
+   anahtar depoya girdiği için sızmış sayılıp değiştirilmeli.
+
+2. [YÜKSEK] hata yönetimi  ·  kargo/webhook.py:32
+   Dış servis çağrısında timeout yok.
+   Öneri: `requests.post(url, data=govde, headers=..., timeout=5)` şeklinde timeout ekle.
+
+3. [YÜKSEK] hata yönetimi  ·  kargo/webhook.py:34
+   Hata `except Exception` ile loglanmadan yutuluyor.
+   Öneri: Yalnızca `requests.RequestException` yakala, `logger.warning("Webhook gönderilemedi: %s",
+   takip_no)` ile logla ve False dön; diğer hatalar yukarı çıksın.
+
+4. [ORTA] test  ·  kargo/raporlar.py:15
+   Yeni `gecikme_raporu` fonksiyonu için test eklenmemiş.
+   Öneri: En az bir test yaz: geciken, zamanında ve teslim edilmiş gönderi içeren veriyle
+   `gecikme_gun` ve müşteri unvanını doğrula.
+
+5. [ORTA] performans  ·  kargo/raporlar.py:25
+   Döngü içinde veritabanı sorgusu (N+1).
+   Öneri: İlk sorguyu `FROM gonderiler g JOIN musteriler m ON m.id = g.musteri_id` ile birleştirip
+   `m.unvan`'ı tek sorguda çek, döngüdeki sorguyu kaldır.
+
+6. [ORTA] doğruluk  ·  kargo/raporlar.py:28
+   Müşteri kaydı bulunamazsa rapor TypeError ile çöker.
+   Öneri: JOIN'e geçerken müşterisiz gönderileri raporda tutmak istiyorsan LEFT JOIN kullan ve
+   unvanı `None` ise varsayılan bir değerle göster.
+
+7. [ORTA] test  ·  kargo/webhook.py:27
+   Yeni `bildirim_gonder` fonksiyonu için test eklenmemiş.
+   Öneri: `requests.post`'u mock'layıp 2xx, 5xx ve bağlantı hatası durumlarında dönüş değerini ve
+   `X-Kuzey-Imza` başlığını doğrulayan testler ekle.
+
+Karar: DEĞİŞİKLİK İSTE  |  7 bulgu: 1 KRİTİK, 2 YÜKSEK, 4 ORTA
+İş kuralları: elenen bulgu yok
+Claude Sonnet 5.5  |  girdi 4.213 token, çıktı 1.642 token  |  $0,025
+Kaydedildi: sonuclar/adim_4.json
+
+==================================================================
+## rehber-5
+$ python cozum/adim_5.py review diffler/03_karisik.diff --out sonuclar/adim_5.json
+------------------------------------------------------------------
+Diff: diffler/03_karisik.diff  |  Model: Claude Sonnet 5.5
+
+Özet: Geciken gönderileri müşteri unvanıyla listeleyen bir rapor fonksiyonu ve olayları imzalı
+olarak müşteri webhook adresine gönderen bir bildirim fonksiyonu ekleniyor.
+
+1. [KRİTİK] güvenlik  ·  kargo/webhook.py:12
+   WEBHOOK_IMZA_ANAHTARI koda yazılmış; depo erişimi olan herkes imzaları taklit edebilir.
+   Öneri: Anahtarı koddan sil, ifşa olduğu için rotasyona sok ve çalışma anında oku:
+   imza_hesapla(govde, kargo.ayarlar.gizli("WEBHOOK_IMZA_ANAHTARI"))
+
+2. [YÜKSEK] hata yönetimi  ·  kargo/webhook.py:32
+   Dış servis çağrısında timeout yok; yanıt vermeyen webhook adresi çağıranı süresiz bloklar.
+   Öneri: timeout ekle: requests.post(url, data=govde, headers=..., timeout=5)
+
+3. [YÜKSEK] hata yönetimi  ·  kargo/webhook.py:34
+   except Exception hatayı loglamadan yutuyor; bildirim neden başarısız oldu bilinemez.
+   Öneri: Yalnızca requests.RequestException yakala, logla ve False dön: except
+   requests.RequestException: logger.warning("Webhook gönderilemedi: takip_no=%s olay=%s",
+   gonderi["takip_no"], olay, exc_info=True); return False
+
+4. [ORTA] test  ·  kargo/raporlar.py:15
+   Yeni public fonksiyon gecikme_raporu testsiz geliyor.
+   Öneri: tests/test_raporlar.py dosyasına, geciken ve geciken olmayan gönderilerle gecikme_gun
+   değerini doğrulayan bir test ekle.
+
+5. [ORTA] performans  ·  kargo/raporlar.py:25
+   Döngü içinde her gönderi için ayrı müşteri sorgusu çalışıyor (N+1).
+   Öneri: Tek sorguda JOIN kullan: SELECT g.takip_no, g.tahmini_teslim, m.unvan FROM gonderiler g
+   JOIN musteriler m ON m.id = g.musteri_id WHERE g.tahmini_teslim < %s AND g.durum !=
+   'teslim_edildi'
+
+6. [ORTA] test  ·  kargo/webhook.py:27
+   Yeni public fonksiyon bildirim_gonder testsiz geliyor.
+   Öneri: tests/test_webhook.py dosyasına requests.post'u mocklayan testler ekle: başarılı yanıtta
+   True, 500 yanıtta False ve ağ hatasında False.
+
+Karar: DEĞİŞİKLİK İSTE  |  6 bulgu: 1 KRİTİK, 2 YÜKSEK, 3 ORTA
+İş kuralları: 1 bulgu elendi
+  - kargo/webhook.py:23 (güvenlik): 23. satır bu diff'te eklenmiş bir satır değil
+Claude Sonnet 5.5  |  girdi 5.879 token, çıktı 1.932 token  |  $0,031
+Kaydedildi: sonuclar/adim_5.json
+
+==================================================================
+## rehber-6a
+$ python cozum/adim_6.py report sonuclar/adim_5.json --format md
+------------------------------------------------------------------
+### Otomatik code review: DEĞİŞİKLİK İSTE
+
+Geciken gönderileri müşteri unvanıyla listeleyen bir rapor fonksiyonu ve olayları imzalı olarak müşteri webhook adresine gönderen bir bildirim fonksiyonu ekleniyor.
+
+**1. KRİTİK · güvenlik** · `kargo/webhook.py:12`
+
+WEBHOOK_IMZA_ANAHTARI koda yazılmış; depo erişimi olan herkes imzaları taklit edebilir.
+
+Öneri: Anahtarı koddan sil, ifşa olduğu için rotasyona sok ve çalışma anında oku: imza_hesapla(govde, kargo.ayarlar.gizli("WEBHOOK_IMZA_ANAHTARI"))
+
+**2. YÜKSEK · hata yönetimi** · `kargo/webhook.py:32`
+
+Dış servis çağrısında timeout yok; yanıt vermeyen webhook adresi çağıranı süresiz bloklar.
+
+Öneri: timeout ekle: requests.post(url, data=govde, headers=..., timeout=5)
+
+**3. YÜKSEK · hata yönetimi** · `kargo/webhook.py:34`
+
+except Exception hatayı loglamadan yutuyor; bildirim neden başarısız oldu bilinemez.
+
+Öneri: Yalnızca requests.RequestException yakala, logla ve False dön: except requests.RequestException: logger.warning("Webhook gönderilemedi: takip_no=%s olay=%s", gonderi["takip_no"], olay, exc_info=True); return False
+
+**4. ORTA · test** · `kargo/raporlar.py:15`
+
+Yeni public fonksiyon gecikme_raporu testsiz geliyor.
+
+Öneri: tests/test_raporlar.py dosyasına, geciken ve geciken olmayan gönderilerle gecikme_gun değerini doğrulayan bir test ekle.
+
+**5. ORTA · performans** · `kargo/raporlar.py:25`
+
+Döngü içinde her gönderi için ayrı müşteri sorgusu çalışıyor (N+1).
+
+Öneri: Tek sorguda JOIN kullan: SELECT g.takip_no, g.tahmini_teslim, m.unvan FROM gonderiler g JOIN musteriler m ON m.id = g.musteri_id WHERE g.tahmini_teslim < %s AND g.durum != 'teslim_edildi'
+
+**6. ORTA · test** · `kargo/webhook.py:27`
+
+Yeni public fonksiyon bildirim_gonder testsiz geliyor.
+
+Öneri: tests/test_webhook.py dosyasına requests.post'u mocklayan testler ekle: başarılı yanıtta True, 500 yanıtta False ve ağ hatasında False.
+
+<sub>Claude Sonnet 5.5 · $0,031 · iş kurallarıyla elenen bulgu: 1</sub>
+
+==================================================================
+## rehber-6b
+$ python cozum/adim_6.py report sonuclar/adim_5.json --fail-on high
+------------------------------------------------------------------
+Diff: diffler/03_karisik.diff  |  Model: Claude Sonnet 5.5
+
+Özet: Geciken gönderileri müşteri unvanıyla listeleyen bir rapor fonksiyonu ve olayları imzalı
+olarak müşteri webhook adresine gönderen bir bildirim fonksiyonu ekleniyor.
+
+1. [KRİTİK] güvenlik  ·  kargo/webhook.py:12
+   WEBHOOK_IMZA_ANAHTARI koda yazılmış; depo erişimi olan herkes imzaları taklit edebilir.
+   Öneri: Anahtarı koddan sil, ifşa olduğu için rotasyona sok ve çalışma anında oku:
+   imza_hesapla(govde, kargo.ayarlar.gizli("WEBHOOK_IMZA_ANAHTARI"))
+
+2. [YÜKSEK] hata yönetimi  ·  kargo/webhook.py:32
+   Dış servis çağrısında timeout yok; yanıt vermeyen webhook adresi çağıranı süresiz bloklar.
+   Öneri: timeout ekle: requests.post(url, data=govde, headers=..., timeout=5)
+
+3. [YÜKSEK] hata yönetimi  ·  kargo/webhook.py:34
+   except Exception hatayı loglamadan yutuyor; bildirim neden başarısız oldu bilinemez.
+   Öneri: Yalnızca requests.RequestException yakala, logla ve False dön: except
+   requests.RequestException: logger.warning("Webhook gönderilemedi: takip_no=%s olay=%s",
+   gonderi["takip_no"], olay, exc_info=True); return False
+
+4. [ORTA] test  ·  kargo/raporlar.py:15
+   Yeni public fonksiyon gecikme_raporu testsiz geliyor.
+   Öneri: tests/test_raporlar.py dosyasına, geciken ve geciken olmayan gönderilerle gecikme_gun
+   değerini doğrulayan bir test ekle.
+
+5. [ORTA] performans  ·  kargo/raporlar.py:25
+   Döngü içinde her gönderi için ayrı müşteri sorgusu çalışıyor (N+1).
+   Öneri: Tek sorguda JOIN kullan: SELECT g.takip_no, g.tahmini_teslim, m.unvan FROM gonderiler g
+   JOIN musteriler m ON m.id = g.musteri_id WHERE g.tahmini_teslim < %s AND g.durum !=
+   'teslim_edildi'
+
+6. [ORTA] test  ·  kargo/webhook.py:27
+   Yeni public fonksiyon bildirim_gonder testsiz geliyor.
+   Öneri: tests/test_webhook.py dosyasına requests.post'u mocklayan testler ekle: başarılı yanıtta
+   True, 500 yanıtta False ve ağ hatasında False.
+
+Karar: DEĞİŞİKLİK İSTE  |  6 bulgu: 1 KRİTİK, 2 YÜKSEK, 3 ORTA
+İş kuralları: 1 bulgu elendi
+  - kargo/webhook.py:23 (güvenlik): 23. satır bu diff'te eklenmiş bir satır değil
+Claude Sonnet 5.5  |  girdi 5.879 token, çıktı 1.932 token  |  $0,031
+Kalite kapısı (--fail-on high): 3 bulgu bu eşikte ya da üstünde, çıkış kodu 1
+
+==================================================================
+## rehber-7
+$ python cozum/reviewer.py consistency diffler/03_karisik.diff --repeat 3 --model haiku-5-5
+------------------------------------------------------------------
+Diff: diffler/03_karisik.diff  |  Model: Claude Haiku 5.5  |  3 çalıştırma
+
+Çalıştırma 1: 5 bulgu, karar DEĞİŞİKLİK İSTE
+Çalıştırma 2: 8 bulgu, karar DEĞİŞİKLİK İSTE
+Çalıştırma 3: 6 bulgu, karar DEĞİŞİKLİK İSTE
+
+Konum                 Kategori       Bulundu  Önem
+--------------------  -------------  -------  -------------
+kargo/raporlar.py:15  test           3/3      ORTA
+kargo/raporlar.py:25  performans     3/3      YÜKSEK / ORTA
+kargo/webhook.py:12   güvenlik       3/3      KRİTİK
+kargo/webhook.py:32   hata yönetimi  3/3      YÜKSEK
+kargo/webhook.py:34   hata yönetimi  3/3      YÜKSEK
+kargo/raporlar.py:18  doğruluk       1/3      ORTA
+kargo/raporlar.py:25  doğruluk       1/3      ORTA
+kargo/raporlar.py:29  doğruluk       1/3      ORTA
+kargo/webhook.py:27   test           1/3      ORTA
+
+Kararlı bulgu: 5/9 (%56) her çalıştırmada bulundu  |  önem derecesi değişen bulgu: 1
+Karar: DEĞİŞİKLİK İSTE 3/3
+3 çağrı, toplam $0,0045
+
+==================================================================
+## demo-review-sql
+$ python cozum/reviewer.py review diffler/01_sql_injection.diff
+------------------------------------------------------------------
+Diff: diffler/01_sql_injection.diff  |  Model: Claude Sonnet 5.5
+
+Özet: Oturumdaki müşterinin gönderilerini alıcı adına göre sayfalı arayan alici_adi_ile_ara
+fonksiyonu ekleniyor.
+
+1. [KRİTİK] güvenlik  ·  kargo/gonderi_arama.py:21
+   alici_adi f-string ile SQL'e birleştirildiği için SQL injection açığı var.
+   Öneri: Parametreli sorgu kullan: db.execute("SELECT takip_no, alici_adi, durum FROM gonderiler
+   WHERE musteri_id = %s AND alici_adi ILIKE %s ORDER BY olusturma_tarihi DESC LIMIT %s OFFSET %s",
+   (musteri_id, f"%{alici_adi}%", SAYFA_BOYUTU, (sayfa - 1) * SAYFA_BOYUTU))
+
+2. [YÜKSEK] güvenlik  ·  kargo/gonderi_arama.py:22
+   sayfa doğrulanmıyor (sayfa >= 1 kontrolü yok) ve OFFSET'e doğrudan gömülüyor.
+   Öneri: Fonksiyon başında doğrula: if sayfa < 1: raise ValueError("sayfa en az 1 olmalı") ve
+   OFFSET değerini sorguya parametre olarak geçir.
+
+3. [ORTA] test  ·  kargo/gonderi_arama.py:16
+   Yeni public fonksiyon alici_adi_ile_ara testsiz geliyor.
+   Öneri: tests/test_gonderi_arama.py dosyasına, başka müşterinin gönderisinin dönmediğini ve tırnak
+   içeren girdinin sorguyu bozmadığını doğrulayan testler ekle.
+
+Karar: DEĞİŞİKLİK İSTE  |  3 bulgu: 1 KRİTİK, 1 YÜKSEK, 1 ORTA
+İş kuralları: elenen bulgu yok
+Claude Sonnet 5.5  |  girdi 5.231 token, çıktı 1.029 token  |  $0,021
+Kaydedildi: sonuclar/01_sql_injection.json
+
+==================================================================
+## demo-md
+$ python cozum/reviewer.py report sonuclar/01_sql_injection.json --format md
+------------------------------------------------------------------
+### Otomatik code review: DEĞİŞİKLİK İSTE
+
+Oturumdaki müşterinin gönderilerini alıcı adına göre sayfalı arayan alici_adi_ile_ara fonksiyonu ekleniyor.
+
+**1. KRİTİK · güvenlik** · `kargo/gonderi_arama.py:21`
+
+alici_adi f-string ile SQL'e birleştirildiği için SQL injection açığı var.
+
+Öneri: Parametreli sorgu kullan: db.execute("SELECT takip_no, alici_adi, durum FROM gonderiler WHERE musteri_id = %s AND alici_adi ILIKE %s ORDER BY olusturma_tarihi DESC LIMIT %s OFFSET %s", (musteri_id, f"%{alici_adi}%", SAYFA_BOYUTU, (sayfa - 1) * SAYFA_BOYUTU))
+
+**2. YÜKSEK · güvenlik** · `kargo/gonderi_arama.py:22`
+
+sayfa doğrulanmıyor (sayfa >= 1 kontrolü yok) ve OFFSET'e doğrudan gömülüyor.
+
+Öneri: Fonksiyon başında doğrula: if sayfa < 1: raise ValueError("sayfa en az 1 olmalı") ve OFFSET değerini sorguya parametre olarak geçir.
+
+**3. ORTA · test** · `kargo/gonderi_arama.py:16`
+
+Yeni public fonksiyon alici_adi_ile_ara testsiz geliyor.
+
+Öneri: tests/test_gonderi_arama.py dosyasına, başka müşterinin gönderisinin dönmediğini ve tırnak içeren girdinin sorguyu bozmadığını doğrulayan testler ekle.
+
+<sub>Claude Sonnet 5.5 · $0,021 · iş kurallarıyla elenen bulgu: 0</sub>
+
+==================================================================
+## demo-kapi-kirmizi
+$ python cozum/reviewer.py report sonuclar/01_sql_injection.json --fail-on high
+------------------------------------------------------------------
+Diff: diffler/01_sql_injection.diff  |  Model: Claude Sonnet 5.5
+
+Özet: Oturumdaki müşterinin gönderilerini alıcı adına göre sayfalı arayan alici_adi_ile_ara
+fonksiyonu ekleniyor.
+
+1. [KRİTİK] güvenlik  ·  kargo/gonderi_arama.py:21
+   alici_adi f-string ile SQL'e birleştirildiği için SQL injection açığı var.
+   Öneri: Parametreli sorgu kullan: db.execute("SELECT takip_no, alici_adi, durum FROM gonderiler
+   WHERE musteri_id = %s AND alici_adi ILIKE %s ORDER BY olusturma_tarihi DESC LIMIT %s OFFSET %s",
+   (musteri_id, f"%{alici_adi}%", SAYFA_BOYUTU, (sayfa - 1) * SAYFA_BOYUTU))
+
+2. [YÜKSEK] güvenlik  ·  kargo/gonderi_arama.py:22
+   sayfa doğrulanmıyor (sayfa >= 1 kontrolü yok) ve OFFSET'e doğrudan gömülüyor.
+   Öneri: Fonksiyon başında doğrula: if sayfa < 1: raise ValueError("sayfa en az 1 olmalı") ve
+   OFFSET değerini sorguya parametre olarak geçir.
+
+3. [ORTA] test  ·  kargo/gonderi_arama.py:16
+   Yeni public fonksiyon alici_adi_ile_ara testsiz geliyor.
+   Öneri: tests/test_gonderi_arama.py dosyasına, başka müşterinin gönderisinin dönmediğini ve tırnak
+   içeren girdinin sorguyu bozmadığını doğrulayan testler ekle.
+
+Karar: DEĞİŞİKLİK İSTE  |  3 bulgu: 1 KRİTİK, 1 YÜKSEK, 1 ORTA
+İş kuralları: elenen bulgu yok
+Claude Sonnet 5.5  |  girdi 5.231 token, çıktı 1.029 token  |  $0,021
+Kalite kapısı (--fail-on high): 2 bulgu bu eşikte ya da üstünde, çıkış kodu 1
+
+==================================================================
+## demo-review-karisik
+$ python cozum/reviewer.py review diffler/03_karisik.diff
+------------------------------------------------------------------
+Diff: diffler/03_karisik.diff  |  Model: Claude Sonnet 5.5
+
+Özet: Geciken gönderiler için müşteri unvanlı bir rapor fonksiyonu ve müşteri webhook adresine
+imzalı bildirim gönderen bir fonksiyon ekleniyor.
+
+1. [KRİTİK] güvenlik  ·  kargo/webhook.py:12
+   Webhook imza anahtarı koda sabit olarak yazılmış.
+   Öneri: Anahtarı kargo.ayarlar.gizli("WEBHOOK_IMZA_ANAHTARI") ile ortam değişkeninden oku ve koda
+   yazılmış anahtarı hemen yenile.
+
+2. [YÜKSEK] hata yönetimi  ·  kargo/webhook.py:32
+   Dış servis çağrısına timeout verilmemiş.
+   Öneri: timeout ekle: requests.post(url, data=govde, headers=..., timeout=5)
+
+3. [YÜKSEK] hata yönetimi  ·  kargo/webhook.py:34
+   Geniş except Exception tüm hataları loglamadan yutuyor.
+   Öneri: Yalnızca requests.RequestException yakala, hatayı logger.warning ile (alıcı adı gibi
+   kişisel veri olmadan) logla ve ya yeniden fırlat ya da hata nedenini taşıyan anlamlı bir hataya
+   çevir.
+
+4. [ORTA] test  ·  kargo/raporlar.py:15
+   Yeni public fonksiyonlar gecikme_raporu ve bildirim_gonder testsiz geliyor.
+   Öneri: tests/ altına gecikme_raporu için gecikme gününü, bildirim_gonder için başarılı yanıt ve
+   bağlantı hatası durumlarını (requests.post mock'lanarak) doğrulayan testler ekle.
+
+5. [ORTA] performans  ·  kargo/raporlar.py:25
+   Döngü içinde her gönderi için ayrı müşteri sorgusu yapılıyor.
+   Öneri: Tek sorguda JOIN kullan: SELECT g.takip_no, g.tahmini_teslim, m.unvan FROM gonderiler g
+   JOIN musteriler m ON m.id = g.musteri_id WHERE g.tahmini_teslim < %s AND g.durum !=
+   'teslim_edildi'
+
+Karar: DEĞİŞİKLİK İSTE  |  5 bulgu: 1 KRİTİK, 2 YÜKSEK, 2 ORTA
+İş kuralları: elenen bulgu yok
+Claude Sonnet 5.5  |  girdi 5.879 token, çıktı 1.385 token  |  $0,026
+Kaydedildi: sonuclar/03_karisik.json
+
+==================================================================
+## demo-review-temiz
+$ python cozum/reviewer.py review diffler/02_temiz.diff
+------------------------------------------------------------------
+Diff: diffler/02_temiz.diff  |  Model: Claude Sonnet 5.5
+
+Özet: İki il ve hizmet türüne göre tahmini teslim süresini iş günü olarak hesaplayan bir fonksiyon
+ve dört testi ekleniyor.
+
+Karar: ONAYLA  |  bulgu yok
+İş kuralları: elenen bulgu yok
+Claude Sonnet 5.5  |  girdi 5.747 token, çıktı 81 token  |  $0,012
+Kaydedildi: sonuclar/02_temiz.json
+
+==================================================================
+## demo-kapi-yesil
+$ python cozum/reviewer.py report sonuclar/02_temiz.json --fail-on high
+------------------------------------------------------------------
+Diff: diffler/02_temiz.diff  |  Model: Claude Sonnet 5.5
+
+Özet: İki il ve hizmet türüne göre tahmini teslim süresini iş günü olarak hesaplayan bir fonksiyon
+ve dört testi ekleniyor.
+
+Karar: ONAYLA  |  bulgu yok
+İş kuralları: elenen bulgu yok
+Claude Sonnet 5.5  |  girdi 5.747 token, çıktı 81 token  |  $0,012
+Kalite kapısı (--fail-on high): 0 bulgu bu eşikte ya da üstünde, çıkış kodu 0
+
+==================================================================
+## demo-prompt
+$ python cozum/reviewer.py prompt --diff diffler/01_sql_injection.diff --no-examples
+------------------------------------------------------------------
+# Persona
+Sen Kuzey Lojistik'in kargo API ekibinde çalışan, Python ve PostgreSQL konusunda deneyimli bir kıdemli backend mühendisisin. Kod incelemelerinde kısa, net ve somut yazarsın.
+
+# Goal
+Amacın, sana verilen pull request diff'indeki değişikliklerde üretime çıkmadan önce düzeltilmesi gereken sorunları bulmak: güvenlik açıkları, hatalı davranış, yutulan hatalar, performans sorunları ve eksik testler. Biçimlendirme ve stil tercihleri kapsamının dışında.
+
+# Bağlam
+İncelediğin kod, kurumsal müşterilerin gönderi oluşturup takip ettiği kargo API'sine ait. Diff'i ekipten bir geliştirici yazdı; yorumların PR'da ona gösterilecek. Ekibin inceleme standartları:
+
+# Kargo API ekibi kod inceleme standartları
+
+Kuzey Lojistik kargo API'si (Python 3.12, PostgreSQL) için pull request incelemelerinde uygulanan kurallar.
+
+## Önem dereceleri
+
+- **critical:** Üretime çıkarsa doğrudan istismar edilebilir ya da veri kaybına yol açar. Örnek: SQL injection, koda yazılmış gizli anahtar, yetki kontrolünün atlanması.
+- **high:** Belirli koşullarda hatalı davranış ya da kesinti üretir. Örnek: yutulan hata, zaman aşımı verilmemiş dış çağrı, yanlış hesap.
+- **medium:** Ölçek büyüdükçe sorun çıkarır ya da bakımı zorlaştırır. Örnek: döngü içinde sorgu (N+1), doğrulanmayan girdi aralığı, testi olmayan yeni public fonksiyon.
+- **low:** Okunabilirlik ve küçük iyileştirmeler. Örnek: anlamı bulanık isim, gereksiz tekrar.
+
+## Ekip kuralları
+
+1. SQL yalnızca parametreli sorguyla yazılır; sorgu metni f-string, `%` biçimlendirme ya da `+` ile birleştirilmez.
+2. Gizli anahtar, parola ve token koda yazılmaz; `kargo.ayarlar.gizli("AD")` ile ortam değişkeninden okunur.
+3. Dış servis çağrılarında (`requests`, `httpx`) her zaman `timeout` verilir.
+4. Hata `except Exception` ya da çıplak `except` ile yutulmaz; ya loglanıp yeniden fırlatılır ya da anlamlı bir hataya çevrilir.
+5. Döngü içinde veritabanı sorgusu yapılmaz; toplu sorgu ya da JOIN kullanılır.
+6. Kişisel veri (alıcı adı, telefon, adres) loglara yazılmaz.
+7. Yeni bir public fonksiyon `tests/` altında en az bir testle gelir.
+8. Sayfalama parametreleri doğrulanır: `sayfa >= 1`, sayfa boyutu en fazla 100.
+
+## Kapsam dışı
+
+- Biçimlendirme, satır uzunluğu ve import sırası: `ruff format` düzeltir; bulgu yazılmaz.
+- İsimlendirme tercihleri: yalnızca anlamı bulanıklaştırıyorsa `low` olarak yazılır.
+
+# Kısıtlar
+- Yalnızca diff'te eklenen satırları (+ ile başlayanlar) incele; değişmeyen bağlam satırlarındaki mevcut kod bu PR'ın kapsamında değil.
+- Her bulguyu diff'te gördüğün somut bir satıra dayandır; diff'te görmediğin dosya ya da fonksiyonlar hakkında varsayımda bulunma.
+- Emin olmadığın bir riski "olası" diye yaz ve önem derecesini buna göre düşük tut.
+- Sorun bulamazsan bulgu uydurma; temiz bir değişikliği onaylamak da geçerli bir sonuçtur.
+- Aynı satırdaki aynı sorunu bir kez yaz.
+
+# Format
+Yanıtın, API'de tanımlı JSON şemasına uyar; her alanın talimatı şemadaki açıklamada. Ek olarak:
+- Metin alanlarını Türkçe yaz; kod parçalarını olduğu gibi bırak.
+- Her bulguda önce analysis alanını doldur, önem derecesine ona göre karar ver.
+- Sorun yoksa findings boş bir liste olsun.
+- verdict: kritik ya da yüksek bulgu varsa request_changes; yalnızca orta ve düşük bulgular varsa approve ya da needs_discussion; bulgu yoksa approve.
+
+------------------------------ user mesajı ------------------------------
+<diff> etiketleri arasındaki pull request değişikliğini incele. Her satırın başındaki sayı, satırın yeni dosyadaki numarasıdır; + eklenen, - silinen satırı gösterir. Bulgularda bu numarayı kullan.
+
+<diff>
+diff --git a/kargo/gonderi_arama.py b/kargo/gonderi_arama.py
+index df4f7f2..3acc8d9 100644
+--- a/kargo/gonderi_arama.py
++++ b/kargo/gonderi_arama.py
+@@ -1,6 +1,7 @@
+   1  """Gönderi arama fonksiyonları."""
+   2  
+   3  from kargo.db import baglanti_al
+   4 +from kargo.yetki import oturum_musteri_id
+   5  
+   6  SAYFA_BOYUTU = 20
+   7  
+@@ -10,3 +11,16 @@ def takip_no_ile_bul(takip_no: str) -> dict | None:
+  11      with baglanti_al() as db:
+  12          satir = db.execute("SELECT * FROM gonderiler WHERE takip_no = %s", (takip_no,)).fetchone()
+  13      return dict(satir) if satir else None
+  14 +
+  15 +
+  16 +def alici_adi_ile_ara(alici_adi: str, sayfa: int = 1) -> list[dict]:
+  17 +    """Oturumdaki müşterinin gönderilerini alıcı adına göre arar."""
+  18 +    musteri_id = oturum_musteri_id()
+  19 +    sorgu = (
+  20 +        f"SELECT takip_no, alici_adi, durum FROM gonderiler "
+  21 +        f"WHERE musteri_id = {musteri_id} AND alici_adi ILIKE '%{alici_adi}%' "
+  22 +        f"ORDER BY olusturma_tarihi DESC LIMIT {SAYFA_BOYUTU} OFFSET {(sayfa - 1) * SAYFA_BOYUTU}"
+  23 +    )
+  24 +    with baglanti_al() as db:
+  25 +        satirlar = db.execute(sorgu).fetchall()
+  26 +    return [dict(s) for s in satirlar]
+</diff>
+
+System prompt: 5 katman, 0 few-shot örneği, 3.288 karakter
+

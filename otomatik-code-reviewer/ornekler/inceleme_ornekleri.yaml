@@ -1,0 +1,39 @@
+# Few-shot örnekleri: system prompt'un sonuna <examples> bloğu olarak eklenir (Ders 2.2 §1).
+# Her örnekte bir diff dosyası (bu klasörde) ve modelden beklenen çıktı bulunur; çıktı alanları
+# şemadaki sırayla yazılır. Araç örnekleri yüklerken şemaya ve iş kurallarına göre doğrular: alan
+# sırası şemayla aynı olmalı, her bulgu diff'te eklenen bir satırı göstermeli. Satır numaraları
+# yeni dosyadaki numaralardır. Kendi örneğini eklemek için bir diff dosyası ve aynı yapıda bir
+# kayıt yazman yeterli. (Bu dosya _pipeline/projeler/otomatik-code-reviewer/ornek_uret.py ile üretildi.)
+
+ornekler:
+- aciklama: 'Değiştirilebilir varsayılan argüman ve eksik test: iki bulgu, değişiklik isteniyor'
+  diff: ornek_1_etiket.diff
+  output:
+    summary: Takip numarasını biçimlendirip bir etiket listesine ekleyen yardımcı fonksiyon ekleniyor.
+    findings:
+    - file: kargo/etiketler.py
+      line: 9
+      category: correctness
+      analysis: Varsayılan liste fonksiyon tanımlanırken bir kez oluşturulur. etiketler verilmeden yapılan her çağrı
+        aynı listeyi büyütür; önceki çağrıların etiketleri sonrakilere sızar ve hata ancak ikinci çağrıda ortaya
+        çıkar.
+      severity: high
+      message: etiketler için verilen [] varsayılanı çağrılar arasında paylaşılıyor.
+      suggestion: 'Varsayılanı None yap ve listeyi fonksiyon içinde oluştur: etiketler = [] if etiketler is None
+        else etiketler'
+    - file: kargo/etiketler.py
+      line: 9
+      category: testing
+      analysis: Standart 7 yeni public fonksiyonun testle gelmesini istiyor. İki ardışık çağrıyı karşılaştıran tek
+        bir test, varsayılan argüman hatasını da yakalardı.
+      severity: medium
+      message: Yeni public fonksiyon etiketlere_ekle testsiz geliyor.
+      suggestion: tests/test_etiketler.py dosyasına, argümansız iki çağrının birbirini etkilemediğini doğrulayan
+        bir test ekle.
+    verdict: request_changes
+- aciklama: 'Temiz değişiklik: girdi doğrulaması ve testiyle gelen fonksiyon, bulgu yok'
+  diff: ornek_2_desi.diff
+  output:
+    summary: Desi hesabı için girdi doğrulaması yapan bir yardımcı fonksiyon ve iki testi ekleniyor.
+    findings: []
+    verdict: approve

@@ -1,0 +1,70 @@
+<!-- Akış rehberine eklenen projeye özgü bölüm. <script> içeriği sayfanın ana script'inden sonra çalışır; $ yardımcısı kullanılabilir. -->
+<section aria-labelledby="h-gate">
+  <h2 id="h-gate">Kendin dene: numaralı diff ve iş kuralı kapısı</h2>
+  <p class="sub">walk_diff, number_diff ve apply_rules fonksiyonlarının tarayıcıdaki karşılığı. Diff'i değiştir ya da bulgu konumlarını düzenle: hangi bulgu kapıdan geçiyor, hangisi neden eleniyor?</p>
+  <div class="calc">
+    <label for="g-diff" style="display:block;color:var(--ink-2);margin-bottom:6px">Diff</label>
+    <textarea id="g-diff" rows="12" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:var(--mono);font-size:13px;background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px"></textarea>
+    <label for="g-find" style="display:block;color:var(--ink-2);margin:14px 0 6px">Modelin bulguları (dosya:satır:kategori, virgülle)</label>
+    <input id="g-find" type="text" style="width:100%;box-sizing:border-box;font-family:var(--mono);font-size:13px;background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+    <pre id="g-num" aria-label="Numaralı diff"></pre>
+    <pre id="g-out" aria-label="Kapı sonucu" style="margin-bottom:0"></pre>
+  </div>
+</section>
+<script>
+const G_DIFF = [
+  "diff --git a/kargo/ornek.py b/kargo/ornek.py",
+  "--- a/kargo/ornek.py",
+  "+++ b/kargo/ornek.py",
+  "@@ -10,4 +10,5 @@ def hesapla(x):",
+  "     toplam = 0",
+  "-    for i in range(x):",
+  "+    for i in range(1, x + 1):",
+  "+        log(i)",
+  "         toplam += i",
+  "     return toplam",
+].join("\n");
+const G_FIND = "kargo/ornek.py:11:correctness, kargo/ornek.py:12:readability, kargo/ornek.py:13:performance, kargo/yok.py:5:security";
+
+function walkDiff(text) {
+  const out = []; let path = null, no = 0, inHunk = false;
+  for (const line of text.split("\n")) {
+    if (line.startsWith("diff --git")) { path = null; inHunk = false; out.push(["header", null, null, line]); }
+    else if (!inHunk && line.startsWith("+++ ")) {
+      const t = line.slice(4).trim(); path = t === "/dev/null" ? null : t.replace(/^b\//, ""); out.push(["header", path, null, line]);
+    } else if (line.startsWith("@@")) {
+      const m = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+      if (!m) throw new Error("Hatalı hunk başlığı: " + line.slice(0, 60));
+      no = +m[1]; inHunk = true; out.push(["hunk", path, null, line]);
+    } else if (!inHunk) out.push(["header", path, null, line]);
+    else if (line.startsWith("+")) out.push(["added", path, no++, line]);
+    else if (line.startsWith("-")) out.push(["removed", path, null, line]);
+    else if (line.startsWith("\\")) out.push(["meta", path, null, line]);
+    else out.push(["context", path, no++, line]);
+  }
+  return out;
+}
+function gate() {
+  let rows;
+  try { rows = walkDiff($("g-diff").value); } catch (e) { $("g-num").textContent = e.message; $("g-out").textContent = ""; return; }
+  $("g-num").textContent = rows.map(([k, , n, l]) =>
+    (k === "added" || k === "context") ? String(n).padStart(4) + " " + l : (k === "removed" || k === "meta") ? "     " + l : l).join("\n");
+  const files = {};
+  rows.forEach(([k, p, n]) => { if (p !== null) { files[p] = files[p] || new Set(); if (k === "added") files[p].add(n); } });
+  const seen = new Set(), lines = [];
+  $("g-find").value.split(",").map(s => s.trim()).filter(Boolean).forEach(item => {
+    const [file, line, cat = "?"] = item.split(":"); const n = +line; const key = file + ":" + n + ":" + cat;
+    let res;
+    if (!(file in files)) res = "ELENDİ  dosya bu diff'te yok";
+    else if (!files[file].has(n)) res = "ELENDİ  " + n + ". satır bu diff'te eklenmiş bir satır değil";
+    else if (seen.has(key)) res = "ELENDİ  aynı satır ve kategoride tekrar eden bulgu";
+    else { seen.add(key); res = "GEÇTİ"; }
+    lines.push(item.padEnd(40) + res);
+  });
+  const added = Object.entries(files).map(([p, s]) => p + ": " + ([...s].join(", ") || "-")).join("\n");
+  $("g-out").textContent = "Eklenen satırlar\n" + added + "\n\nKapı\n" + lines.join("\n");
+}
+$("g-diff").value = G_DIFF; $("g-find").value = G_FIND;
+["g-diff", "g-find"].forEach(id => $(id).addEventListener("input", gate));
+gate();
+</script>

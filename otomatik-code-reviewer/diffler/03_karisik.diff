@@ -1,0 +1,59 @@
+diff --git a/kargo/raporlar.py b/kargo/raporlar.py
+index e0f8ca8..60dfc41 100644
+--- a/kargo/raporlar.py
++++ b/kargo/raporlar.py
+@@ -10,3 +10,22 @@ def gunluk_gonderi_sayisi(gun: date) -> int:
+     with baglanti_al() as db:
+         satir = db.execute("SELECT COUNT(*) AS sayi FROM gonderiler WHERE olusturma_tarihi::date = %s", (gun,)).fetchone()
+     return satir["sayi"]
++
++
++def gecikme_raporu(gun: date) -> list[dict]:
++    """Tahmini teslim tarihi geçmiş ve teslim edilmemiş gönderileri müşteri unvanıyla listeler."""
++    with baglanti_al() as db:
++        geciken = db.execute(
++            "SELECT takip_no, musteri_id, tahmini_teslim FROM gonderiler "
++            "WHERE tahmini_teslim < %s AND durum != 'teslim_edildi'",
++            (gun,),
++        ).fetchall()
++        rapor = []
++        for g in geciken:
++            musteri = db.execute("SELECT unvan FROM musteriler WHERE id = %s", (g["musteri_id"],)).fetchone()
++            rapor.append({
++                "takip_no": g["takip_no"],
++                "musteri": musteri["unvan"],
++                "gecikme_gun": (gun - g["tahmini_teslim"]).days,
++            })
++    return rapor
+diff --git a/kargo/webhook.py b/kargo/webhook.py
+index 9b5c768..a8b4c3f 100644
+--- a/kargo/webhook.py
++++ b/kargo/webhook.py
+@@ -5,8 +5,12 @@ import hmac
+ import json
+ import logging
+ 
++import requests
++
+ logger = logging.getLogger(__name__)
+ 
++WEBHOOK_IMZA_ANAHTARI = "kz_imza_7f3c9a1e5b2d4f60a8c1"
++
+ 
+ def imza_hesapla(govde: bytes, anahtar: str) -> str:
+     """Gövdenin HMAC-SHA256 imzasını hex olarak döndürür."""
+@@ -18,3 +22,14 @@ def olay_hazirla(gonderi: dict, olay: str) -> bytes:
+     govde = {"olay": olay, "takip_no": gonderi["takip_no"], "durum": gonderi["durum"]}
+     logger.info("Webhook hazırlandı: %s alıcı=%s", olay, gonderi["alici_adi"])
+     return json.dumps(govde, ensure_ascii=False).encode("utf-8")
++
++
++def bildirim_gonder(gonderi: dict, olay: str, url: str) -> bool:
++    """Olayı müşterinin webhook adresine imzalı olarak gönderir; başarılıysa True döner."""
++    govde = olay_hazirla(gonderi, olay)
++    imza = imza_hesapla(govde, WEBHOOK_IMZA_ANAHTARI)
++    try:
++        yanit = requests.post(url, data=govde, headers={"X-Kuzey-Imza": imza, "Content-Type": "application/json"})
++        return yanit.status_code < 300
++    except Exception:
++        return False

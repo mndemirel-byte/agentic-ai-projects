@@ -1,0 +1,234 @@
+---
+title: "Otomatik code reviewer"
+slug: "otomatik-code-reviewer"
+course: "agentic-ai-dev"
+phase: "prompt-engineering"
+type: "bireysel"
+difficulty: "orta"
+estimated_hours: 4
+description: "Git diff'ini katmanlı system prompt ve few-shot örneklerle inceleyip bulguları dosya, satır, kategori ve önem derecesiyle şemaya bağlı JSON olarak raporlayan bir CLI yaz; diff dışına taşan bulguları ele ve aynı diff'te tutarlılığı ölç."
+tags: ["system-prompt", "few-shot", "structured-output", "schema-validation", "code-review", "eval"]
+repo_url: "https://github.com/mndemirel-byte/agentic-ai-projects/tree/main/otomatik-code-reviewer"
+demo_kind: "terminal"
+prerequisites_lessons:
+  - "system-prompt-mimarisi"
+  - "few-shot-ve-chain-of-thought"
+  - "structured-output-alma"
+  - "schema-validation-entegrasyonu"
+---
+
+## Ne yapacaksın?
+
+Bir pull request'in `git diff` çıktısını alıp Claude'a inceleten ve bulguları dosya, satır, kategori ve önem derecesiyle raporlayan bir komut satırı aracı yazacaksın. Model bulguları API seviyesinde tanımladığın bir JSON şemasına uyarak döndürecek; araç bu bulguları diff'e karşı doğrulayacak, sonucu PR'a yapıştırılabilecek bir yoruma ve CI'ın okuyabileceği bir çıkış koduna çevirecek. Son adımda aynı diff'i birkaç kez inceleyip aracının ne kadar tutarlı olduğunu ölçeceksin.
+
+<ProjectDemo />
+
+## Bu proje neden var?
+
+Aşama 2'nin ilk dört dersi bir LLM çağrısını tahmin edilebilir kılmanın dört katmanını anlattı. Ders 2.1 modele kim olduğunu, ne için çalıştığını ve neyi yapmaması gerektiğini söyleyen beş katmanlı system prompt'u, Ders 2.2 göstererek öğretmeyi ve gerekçeyi karardan önce yazdırmayı, Ders 2.3 çıktının biçimini API seviyesinde bir sözleşmeye bağlamayı, Ders 2.4 de şemanın yakalayamadığı hataları iş kurallarıyla yakalamayı öğretti. Bu projede dördünü tek bir gerçek iş üzerinde birleştiriyorsun: kod incelemesi. Kod incelemesi iyi bir test alanı, çünkü çıktının hem insana (PR yorumu) hem makineye (CI kapısı) gitmesi gerekiyor ve modelin hatası somut: var olmayan bir satırı gösteren bir bulgu ya da kritik bir açığı kaçıran bir onay.
+
+Aynı aşamanın "System Prompt + Few-shot + CoT: Code Reviewer'ı Adım Adım İyileştirmek" workshop'u prompt tekniklerini birbiriyle karşılaştırır. Bu proje ise teknikleri bir ürünün içine yerleştirir: şemaya bağlı çıktı, diff'e karşı doğrulama, kalite kapısı ve tutarlılık ölçümü. Aşama 1 projelerinden gelen refleksler de burada: model ve fiyat verisi koddan ayrı, maliyet her çağrıda görünür, sonuç bir kez üretilip birçok kez okunur.
+
+İleride bu aracın parçalarıyla yeniden karşılaşacaksın. Aşama 3'te şemayı bir tool tanımı olarak vereceksin. Aşama 4'te kapının reddettiği bulguyu modele geri gönderen bir evaluator-optimizer döngüsü kuracaksın. Aşama 7'deki code review pipeline projesi bu tek incelemeyi birden fazla uzman agent'a bölecek, Aşama 8 de tutarlılık ölçümünü bir eval pipeline'ına dönüştürecek.
+
+## İsterler
+
+Projenin sonunda `calisma/reviewer.py` dosyan aşağıdaki işleri yapıyor olmalı. Bu liste aynı zamanda projeyi bitirip bitirmediğini kontrol edeceğin ölçüttür.
+
+### `prompt` komutu
+
+- **Beş katman:** Modele giden system prompt beş katmandan oluşur ve başlıklarıyla basılır: Persona, Goal, Bağlam, Kısıtlar, Format. Ekibin inceleme standartları (`standartlar.md`) Bağlam katmanına, few-shot örnekleri prompt'un sonuna eklenir. Komut API'ye gitmez; anahtar tanımlı değilken de çalışır.
+- **Numaralı diff:** `--diff` verilirse modele gidecek user mesajı da basılır. Diff'teki her eklenen ve bağlam satırının başında yeni dosyadaki satır numarası yazar; silinen satırlar numarasızdır.
+
+### `review` komutu
+
+- **Girdi:** Bir diff dosyası ya da `-` ile standart girdi (`git diff | python calisma/reviewer.py review -`). Boş ya da unified diff olmayan girdi tek satırlık bir hata verir.
+- **Şemaya bağlı çıktı:** İnceleme `output_config.format` ile verilen bir JSON şemasına uyar: `summary`, `findings` ve `verdict`. Her bulgu yedi alan taşır: `file`, `line`, `category`, `analysis`, `severity`, `message`, `suggestion`. Kategori, önem derecesi ve karar enum ile sınırlıdır; şemadaki her nesne `additionalProperties: false` taşır. `analysis` alanı `severity` alanından önce gelir.
+- **Savunmacı çözme:** Model reddederse (`stop_reason: refusal`) ya da yanıt `max_tokens` sınırında kesilirse araç eksik JSON'u çözmeye çalışmaz, tek satırlık bir hata verir. Enum değerleri büyük/küçük harf farkıyla gelirse düzeltilir; şemada olmayan bir değer reddedilir.
+- **İş kuralı kapısı:** Diff'te olmayan bir dosyayı ya da diff'te eklenmemiş bir satırı gösteren bulgu ve aynı dosya, satır ve kategoride tekrar eden bulgu elenir. Elenen her bulgu nedeniyle birlikte ekrana ve kayda yazılır; sessizce kaybolmaz.
+- **Karar kuralı:** Kritik ya da yüksek bulgu varken model onay verirse karar `DEĞİŞİKLİK İSTE` olarak düzeltilir ve bir uyarı yazılır.
+- **Few-shot örnekleri:** Örnekler `ornekler/` klasöründen okunur ve yüklenirken doğrulanır: çıktı alanları şemadaki sırayla yazılmış olmalı, her bulgu örneğin diff'inde eklenen bir satırı göstermeli. `--no-examples` örnekleri kapatır.
+- **Kayıt:** Sonuç, modelin o anki fiyatlarıyla birlikte `sonuclar/<diff adı>.json` dosyasına yazılır; `--out` ile değiştirilebilir. Bulgular ekranda önem derecesine göre sıralanır.
+
+### `report` komutu
+
+- **Üç biçim:** Kayıtlı incelemeyi API'ye gitmeden terminal görünümünde, PR yorumu olarak (`--format md`) ya da yalnızca şemaya bağlı inceleme nesnesi olarak (`--format json`) basar.
+- **Kalite kapısı:** `--fail-on <önem>` verilirse bu önem derecesinde ya da daha ciddi bir bulgu varsa çıkış kodu 1, yoksa 0 olur. Kapı satırı standart hataya yazılır; JSON çıktısı bozulmaz. Kullanıcı hatalarında çıkış kodu 2'dir.
+
+### `consistency` komutu
+
+- **Tekrarlı inceleme:** Aynı diff'i `--repeat` kadar (en az 2) inceler. Bulgular kimliklerine (dosya, satır, kategori) göre eşlenir; her bulgunun kaç çalıştırmada bulunduğu ve hangi önem derecelerinin verildiği tabloda görünür. Tablonun altında kararlı bulgu oranı, önem derecesi değişen bulgu sayısı, karar dağılımı ve toplam maliyet yer alır.
+
+### Davranış kuralları
+
+- **Veri koddan ayrıdır.** Model kimlikleri, fiyatlar ve modele özgü çağrı ayarları `pricing.yaml`, ekip kuralları `standartlar.md`, örnekler `ornekler/` klasöründen okunur.
+- **Hatalar anlaşılırdır.** API anahtarı tanımlı değilse ücretli komutlar API'ye gitmeden durur. Dosya bulunamazsa, model anahtarı yanlışsa ya da bir örnek doğrulamadan geçmezse tek satırlık bir hata mesajı basılır; Python hata dökümü (traceback) gösterilmez.
+- **Sayılar Türkçe yazılır, Türkçe karakterler korunur.** Binlik ayırıcı nokta, ondalık ayırıcı virgüldür (`3.214` token, `$0,015`, `%67`). Dosyalar ve standart girdi UTF-8 olarak okunur.
+
+## Mimari
+
+Araç tek bir Python dosyasıdır ve on bir bölümden oluşur. Prompt'lar ve şema bölümü beş katmanı, iki JSON şemasını ve user mesajı kalıbını tutar. Veri yükleme bölümü fiyat dosyasını, diff'i, standartları, örnekleri ve kayıtları okur ve doğrular. Diff ayrıştırma bölümü diff'i satır satır yürür; modele giden numaralı diff'i ve doğrulamada kullanılan "dosya → eklenen satırlar" haritasını aynı yürüyüşten üretir. Prompt kurma bölümü katmanları ve örnekleri birleştirir. API çağrısı bölümü programın API ile konuşan tek yeridir: şemayı modelin çağrı ayarlarıyla birleştirip isteği gönderir ve yanıtı çözer. İş kuralları bölümü kapıyı, karar kuralını, sıralamayı ve tutarlılık gruplamasını içerir; API'ye hiç dokunmaz. Hesaplamalar, biçimlendirme ve kayıt bölümleri maliyeti, Türkçe sayı yazımını, terminal ve Markdown görünümlerini ve JSON dosyalarını yönetir. Komutlar bölümü dört akışı yönetir, giriş noktası da komut satırını okuyup işi doğru komuta yollar.
+
+Bir `review` çağrısında veri şu yolu izler: komut satırı ayrıştırılır, fiyat dosyası yüklenir, diff okunur ve eklenen satır haritası çıkarılır, system prompt beş katman, standartlar ve örneklerle kurulur, diff numaralanıp user mesajına yerleştirilir, istek şemayla birlikte gönderilir, yanıt çözülüp enum'ları denetlenir, bulgular haritaya karşı kapıdan geçirilir, karar kuralı uygulanır, sonuç basılır ve JSON dosyasına yazılır. `report` yalnızca bu dosyayı okur. `consistency` aynı istek ve kapı adımlarını birkaç kez tekrarlar ve bulguları kimliklerine göre gruplar.
+
+Bu ayrımın iki pratik faydası var. Ücretli inceleme bir kez yapılır; PR yorumu, JSON ve kalite kapısı ücretsiz olarak istendiği kadar üretilir. Diff ayrıştırma, kapı, karar kuralı ve biçimlendirme API'ye bağlı olmadığı için gerçek bir çağrı yapmadan test edilebilir; örnek repodaki testler sahte bir istemciyle tam olarak bunu yapıyor.
+
+## Ön koşullar
+
+**Tamamlanmış olması gereken dersler**
+
+- `system-prompt-mimarisi` (Ders 2.1): beş katman, negatif kapsam, kısıtların pozitif formülasyonu, context bütçesi
+- `few-shot-ve-chain-of-thought` (Ders 2.2): few-shot örneklerinin yeri ve seçimi, reasoning scaffolding
+- `structured-output-alma` (Ders 2.3): yapılandırılmış çıktının yolları, constrained decoding, şema tasarımı
+- `schema-validation-entegrasyonu` (Ders 2.4): format, şema ve iş kuralı katmanları, düzeltme ile reddetme arasındaki karar
+
+Rehberin son iki adımı Ders 2.5 (adım arası validation gate), Ders 2.6 (baseline) ve Ders 2.7 (CI gate) kavramlarına köprü kurar; o dersleri bitirmeden de yapılabilir. Aşama 1'deki API çağrısı ve maliyet hesabı (Ders 1.4) ile non-determinism (Ders 1.5) bilgisi varsayılır.
+
+**Gerekli araçlar**
+
+- Python 3.10 veya üzeri
+- Git ve bir GitHub hesabı
+- Bir Anthropic API anahtarı
+- Bir terminal ve bir kod editörü
+
+<Callout type="tip">
+`review` komutunun her çalıştırması gerçek bir çağrı yapar; Sonnet 5.5 ile bir inceleme birkaç sent tutar. `consistency` komutu `--repeat` kadar çağrı yaptığı için rehber onu ucuz modelle (Haiku 5.5) çalıştırır. Rehberin tamamı bir doların çok altında kalır. `prompt` ve `report` çağrı yapmaz; repodaki `sonuclar/01_sql_injection.json` gerçek bir incelemeyle gelir, `report` komutunu anahtar tanımlamadan o dosyayla deneyebilirsin.
+</Callout>
+
+## Örnek repo nasıl kullanılır?
+
+Proje, `agentic-ai-projects` reposunun `otomatik-code-reviewer` klasöründe duruyor. Klasörde başlangıç dosyaları, adım adım ara sürümler, tam çözüm, iki kod rehberi ve gerçek bir inceleme sonucu var. Hepsini aynı anda açman gerekmiyor; aşağıdaki tablo hangisine ne zaman başvuracağını gösteriyor.
+
+| Yol | Ne işe yarar | Ne zaman kullanılır |
+|-----|--------------|---------------------|
+| `calisma/` | Kendi `reviewer.py` dosyanı yazacağın boş klasör | Projenin başından sonuna |
+| `diffler/` | Kurgusal kargo API'si için üç pull request: SQL injection, temiz değişiklik, karışık PR | 1. adımdan itibaren |
+| `pricing.yaml` | İki modelin kimlik, fiyat ve çağrı ayarları; varsayılan inceleme modeli | 1. adımdan itibaren kodun okur |
+| `standartlar.md` | Ekibin inceleme kuralları ve önem derecesi tanımları | 2. adımdan itibaren Bağlam katmanına girer |
+| `ornekler/` | İki few-shot örneği: diff dosyaları ve beklenen çıktılar | 5. adımdan itibaren |
+| `sonuclar/` | İncelemelerin kaydedildiği klasör; gerçek bir inceleme örneğiyle gelir | 3. adımdan itibaren |
+| `cozum/adim_1.py` … `adim_6.py` | Her adımın sonunda dosyanın ulaşması gereken hâl | Bir adımı bitirdiğinde karşılaştırmak için |
+| `cozum/reviewer.py` | Tam çözüm; 7. adımın sonu | Projeyi bitirdiğinde ya da tamamen takıldığında |
+| `kod-rehberi.html` | `review`, `report` ve `consistency` akışlarını fonksiyon fonksiyon anlatan etkileşimli sayfa | Fonksiyonların hangi sırayla çağrıldığını görmek istediğinde |
+| `kod-rehberi-yan-yana.html` | Tam çözüm solda, her parçanın açıklaması sağda | Belirli bir satırın neden öyle yazıldığını merak ettiğinde |
+| `demo.html` | Bu sayfadaki demo kartının çevrimdışı açılabilen kopyası | Platform dışında demoyu izlemek istediğinde |
+| `tests/` | Gerçek API çağrısı yapmayan testler | Çözümün mantığını incelemek istediğinde |
+| `Step-by-Step-GUIDE.md` | Yedi adımlık rehber: kod, komutlar, beklenen çıktılar | Projenin başından sonuna |
+
+### Adım adım rehber
+
+Projenin yedi adımı, her adımın kodu, çalıştırma komutları, beklenen çıktıları ve yaygın hataları repodaki [Step-by-Step-GUIDE.md](https://github.com/mndemirel-byte/agentic-ai-projects/blob/main/otomatik-code-reviewer/Step-by-Step-GUIDE.md) dosyasında. Rehber, kodu sıfırdan `calisma/reviewer.py` dosyasında adım adım büyütmen için yazıldı; projeye başladığında bu sayfadaki isterleri okuduktan sonra rehberi aç ve sırayla ilerle.
+
+### Önerilen çalışma biçimi
+
+1. **Başlamadan önce demoyu izle.** Bu sayfanın başındaki demo kartı bitmiş aracın sekiz sahnesini ve her komuttaki parametrelerin anlamını gösteriyor. Özellikle kalite kapısının kırmızı ve yeşil sahnelerini izle; projenin vardığı yer orası.
+2. **Her adımda önce oku, sonra yaz.** Rehberdeki her adımın "Ne yapacaksın" ve "Neden" kısımlarını okumadan koda geçme. Kodu kopyalamak yerine elle yazmayı dene; kopyalayacaksan bile her satırı okuyarak geç.
+3. **Kontrol noktasında dur.** Her adımın sonundaki komutu çalıştır ve çıktını beklenen çıktıyla karşılaştır. Bulgular, mesajlar ve token sayıları senin çalıştırmanda farklı olacak; yapı, alanlar ve kuralların davranışı aynı olmalı.
+4. **Takıldığında ara sürümle karşılaştır.** Dosyanı ilgili ara sürümle satır satır karşılaştır. Farkı görmek, çözümü baştan okumaktan daha öğreticidir.
+5. **Satırın nedenini rehberde ara.** Bir satırı anlamadıysan `kod-rehberi-yan-yana.html` sayfasında o fonksiyonun karşısındaki açıklamayı oku.
+
+Ara sürümle karşılaştırmak için:
+
+```bash
+diff calisma/reviewer.py cozum/adim_4.py
+```
+
+Ara sürüm dosyaları kendi başına da çalışır. Bir adımda dosyan bozulduysa ve ilerlemek istiyorsan, o adımın ara sürümünü çalışma klasörüne kopyalayıp oradan devam edebilirsin:
+
+```bash
+cp cozum/adim_4.py calisma/reviewer.py
+```
+
+<Callout type="trap">
+Bu projenin iki kolay kestirmesi var ve ikisi de projeyi boşa çıkarır. Birincisi tam çözümü baştan okuyup "anladım" demek; çözümü yalnızca karşılaştırma için aç. İkincisi few-shot örneklerini ya da standartları `diffler/` klasöründeki sorunlara göre yazmak: model o zaman bu üç PR'da parlak görünür ama gerçek bir PR'da aynı başarıyı göstermez. Örneklerin test diff'lerinden farklı sorunlar içermesi bilinçli bir seçim; kendi örneğini eklerken de bu kurala uy.
+</Callout>
+
+## Kurulum
+
+Önce repoyu GitHub'da kendi hesabına fork'la, sonra kendi kopyanı bilgisayarına indir. Aşağıdaki komutlarda `KULLANICI_ADIN` yerine kendi GitHub kullanıcı adını yaz. Repoyu Aşama 1 projeleri için zaten indirdiysen `git pull` ile güncelle ve yalnızca klasör değiştir.
+
+```bash
+git clone https://github.com/KULLANICI_ADIN/agentic-ai-projects.git
+cd agentic-ai-projects/otomatik-code-reviewer
+```
+
+Bir sanal ortam oluştur ve bağımlılıkları kur:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Windows'ta sanal ortamı etkinleştirmek için ikinci satır yerine `.venv\Scripts\activate` komutunu kullan. Structured outputs için `anthropic` paketinin 1.11 ya da daha yeni bir sürümü gerekir; `requirements.txt` bunu zaten istiyor.
+
+API anahtarını ortam değişkeni olarak tanımla:
+
+```bash
+export ANTHROPIC_API_KEY="sk-ant-..."
+```
+
+Windows PowerShell'de bunun karşılığı `$env:ANTHROPIC_API_KEY="sk-ant-..."` komutudur. Kurulumun tamamlandığını şu komutla doğrula:
+
+```bash
+python -c "import anthropic, yaml; print('Kurulum tamam')"
+```
+
+Ekranda `Kurulum tamam` yazısını görüyorsan hazırsın.
+
+<Callout type="warning">
+API anahtarını hiçbir zaman bir dosyaya yazıp repoya gönderme. Anahtar yalnızca ortam değişkeninde durmalı. Repodaki `.gitignore` dosyası `.env` dosyalarını zaten dışarıda bırakıyor. Aracı kendi şirketinin kodunda denerken de dikkatli ol: `review` komutu diff'in tamamını API'ye gönderir; içinde gerçek bir gizli anahtar ya da kişisel veri olan bir diff'i göndermeden önce şirketinin veri politikasını kontrol et.
+</Callout>
+
+## Kontrol noktaları
+
+Projeyi teslim edilmiş saymadan önce aşağıdaki listeyi kendin için gözden geçir. Her madde, İsterler bölümündeki bir gereksinime karşılık gelir.
+
+- [ ] `prompt` komutu beş başlığı (`# Persona`, `# Goal`, `# Bağlam`, `# Kısıtlar`, `# Format`) sırayla basıyor, standartlar Bağlam'da ve örnekler sonda görünüyor; API anahtarı tanımlı değilken de çalışıyor.
+- [ ] `prompt --diff diffler/03_karisik.diff` çıktısında eklenen ve bağlam satırları numaralı, silinen satırlar numarasız; bir satırın numarasını hunk başlığından elle hesapladın ve tuttu.
+- [ ] `review standartlar.md` "unified diff biçiminde değil" hatasıyla, traceback olmadan duruyor; `git diff` çıktısını `review -` ile borulayınca inceleme çalışıyor.
+- [ ] Kaydedilen JSON'da her bulgu yedi alanı şemadaki sırayla taşıyor (`analysis`, `severity`'den önce) ve şemada olmayan bir alan yok.
+- [ ] `MAX_TOKENS` değerini geçici olarak 50 yapınca araç kesik yanıtı çözmeye çalışmıyor, "sınırında kesildi" hatası veriyor; değeri geri aldın.
+- [ ] `apply_rules` fonksiyonuna bağlam satırını gösteren bir bulgu verdiğinde (ör. `kargo/webhook.py`, satır 23) bulgu eleniyor ve neden olarak "bu diff'te eklenmiş bir satır değil" yazıyor.
+- [ ] `enforce_verdict` fonksiyonuna `approve` kararı ve yüksek önemli bir bulgu verdiğinde karar `request_changes` oluyor ve bir uyarı dönüyor.
+- [ ] Örnek dosyasında bir bulgunun satırını diff dışı bir değere çekince `prompt` komutu tek satırlık hatayla duruyor; `--no-examples` ile `prompt` çıktısında `<examples>` bloğu yok.
+- [ ] Kaydedilmiş bir incelemede `report` çıktısında bulgular önem derecesine göre sıralı ve modelin o anki fiyatlarıyla hesaplanmış maliyet görünüyor.
+- [ ] `report --format md` PR'a yapıştırılabilecek bir yorum üretiyor; `report --format json --fail-on high | python -m json.tool` JSON'u bozulmadan ayrıştırıyor; `report` API anahtarı olmadan çalışıyor.
+- [ ] `report --fail-on high` karışık PR'ın sonucunda çıkış kodu 1, temiz PR'ın sonucunda 0 veriyor; var olmayan bir dosya verince 2 veriyor.
+- [ ] `consistency --repeat 3` her bulgunun kaç çalıştırmada bulunduğunu ve önem derecelerini gösteriyor; `--repeat 1` tek satırlık hatayla duruyor.
+- [ ] Kodda hiçbir fiyat, model kimliği ya da ekip kuralı yazılı değil; API anahtarı tanımlı değilken `review` traceback yerine tek satırlık bir mesajla duruyor.
+- [ ] Sayılar Türkçe biçimde (`3.214` token, `$0,015`, `%67`) yazılıyor ve diff'teki Türkçe karakterler bozulmadan görünüyor.
+
+## Bu projede pratik yaptığın kavramlar
+
+**Beş katmanlı system prompt** (Ders 2.1 §3). Persona, Goal, Bağlam, Kısıtlar ve Format'ı ayrı sabitler olarak yazdın; Format katmanının şema geldikten sonra nasıl küçüldüğünü gördün. Goal'daki negatif kapsam ve Kısıtlar'daki "bulgu uydurma" kuralı modelin hareket alanını daralttı.
+
+**Context bütçesi** (Ders 2.1 §5). Standartları ve örnekleri eklemenin girdi token'ına ve maliyete etkisini her adımda ölçtün.
+
+**Few-shot örneklerinin seçimi ve yeri** (Ders 2.2 §1, §2, §4). Örnekleri system prompt'a `<examples>` bloğu olarak koydun; çeşitlilik, temiz örnek ve format tutarlılığı ölçütlerine göre seçilmiş örnekleri yüklerken doğruladın.
+
+**Reasoning scaffolding** (Ders 2.2 §3.3). Bulgu şemasında `analysis` alanını `severity` alanının önüne koyarak modelin önce gerekçeyi yazmasını, sonra karar vermesini sağladın.
+
+**Structured outputs ve constrained decoding** (Ders 2.3 §2, §3). Şemayı `output_config.format` ile verdin; yanıtın biçimini modele değil API'ye bıraktın ve şemanın garanti edemediği durumları (`refusal`, `max_tokens`) ayrıca yakaladın.
+
+**Şema tasarımı** (Ders 2.3 §4). Enum, açıklama alanları, `additionalProperties: false` ve iç içe bulgu şemasıyla modelin üretebileceği çıktı uzayını daralttın.
+
+**Doğrulama katmanları ve düzelt ya da reddet kararı** (Ders 2.4 §1, §4.3). Şemanın göremediği iş kurallarını diff'e karşı kodla denetledin; diff dışı bulguyu nedeniyle reddettin, tutarsız kararı ise düzeltip uyarı yazdın.
+
+**Kalite kapısı** (Ders 2.5 §2, Ders 2.7 §5). Yapılandırılmış sonucu bir çıkış koduna çevirdin; inceleme bir kez ücretlendi, kapı her çalıştırmada ücretsiz çalıştı.
+
+**Non-determinism ve baseline** (Ders 1.5, Ders 2.6 §2). Aynı diff'in birkaç incelemesini karşılaştırarak bir prompt değişikliğini değerlendirmeden önce bilmen gereken dalgalanmayı ölçtün.
+
+**Maliyet** (Ders 1.4 §6.2). Her çağrının maliyetini `usage` alanından hesapladın ve kayda o anki fiyatlarla yazdın.
+
+## Genişletme fikirleri
+
+Projeyi bitirdiysen ve daha ileri gitmek istiyorsan, aşağıdaki özelliklerden birini ekleyebilirsin. Her biri sonraki aşamalardaki bir konuya köprü kurar.
+
+- **Kapının reddettiğini modele geri gönder.** Kapı bir bulguyu elediğinde, elenen bulguyu ve nedenini modele geri gönderip düzeltilmiş bir bulgu iste; en fazla bir deneme yap ve düzeltilen bulgu oranını ölç. Bu, Ders 2.4 §5'teki parse, validate, retry döngüsünün ve Aşama 4'teki evaluator-optimizer pattern'inin küçük bir hâlidir.
+- **Beklenen bulgularla ölç.** Her diff için beklenen bulguları (dosya, satır, kategori) yazdığın küçük bir set hazırla; aracın kaç beklenen bulguyu yakaladığını ve kaç fazladan bulgu ürettiğini hesaplayan bir `eval` komutu ekle. Tutarlılık ölçümüne ±1 satır toleransı da ekleyebilirsin. Bu, aynı aşamadaki "Eval'li README üretici" projesinin ve Aşama 8'deki eval pipeline'ının ilk tohumudur.
+- **CI'da çalıştır.** Aracı bir GitHub Actions iş akışına bağla: `git diff origin/main...HEAD | python reviewer.py review -`, ardından `report --fail-on high`. `report --format md` çıktısını PR'a yorum olarak ekle. Bu, Aşama 8'deki "CI/CD for agents" dersinin ve Aşama 9'daki Claude Code GitHub Actions workshop'unun konusudur.
+
+## Bitirdiğinde elinde ne olacak?
+
+Herhangi bir `git diff` çıktısını ekibinin kurallarıyla inceleyen, bulguları şemaya bağlı JSON olarak kaydeden, diff'e uymayan bulguları eleyen, PR yorumu ve CI kalite kapısı üreten ve kendi tutarlılığını ölçebilen, çalışan bir CLI aracı. Bu araç portfolyona ekleyebileceğin bir proje olmanın yanında, programın geri kalanında yazacağın her LLM bileşeninde tekrarlayacağın deseni taşır: katmanlı prompt, API seviyesinde sözleşme, kodla iş kuralı ve ölçüm.
