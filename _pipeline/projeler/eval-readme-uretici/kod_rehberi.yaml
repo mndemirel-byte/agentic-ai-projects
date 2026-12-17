@@ -1,0 +1,422 @@
+# Yan yana kod rehberi girdisi. Açıklamalar HTML içerebilir (<code>, <b>).
+# Çapa: parçanın başladığı satırın baştaki boşluklar atılmış hâliyle başladığı metin. fark: -1 parçayı bir satır üstten başlatır.
+
+dipnot: Kodu ilk kez okuyorsan en alttaki "Komutlar ve giriş noktası" bölümünden başlayıp yukarı doğru, çağrılan
+  fonksiyonları takip ederek ilerlemeyi de deneyebilirsin. Model ve fiyat değerleri pricing.yaml, beklentiler
+  golden/dataset.yaml, rubric rubric.yaml, eşikler gate.yaml, prompt'lar promptlar/ klasöründen okunur.
+bolumler:
+- anahtar: hazirlik
+  ad: Hazırlık
+  aciklama: Dosyanın tanıtımı, kullanılacak kütüphaneler, dosya yolları ve sabit değerler.
+- anahtar: sema
+  ad: Şemalar ve prompt'lar
+  aciklama: Golden dataset'in ve hakem kararının Pydantic modelleri; modele giden sabit metinler.
+- anahtar: veri
+  ad: Veri, depo ve API
+  aciklama: Dosyaları okuyan ve doğrulayan fonksiyonlar, deponun paketlenmesi ve API ile konuşan tek yer.
+- anahtar: olcum
+  ad: Ölçüm
+  aciklama: Altı deterministik kontrol, hakem çağrısı ve composite skor. Eval suite'in kendisi.
+- anahtar: karar
+  ad: Karar ve hesap
+  aciklama: İki sürümün karşılaştırması, kalite kapısı, karar kaydı ve çağrı maliyeti. API'ye dokunmaz.
+- anahtar: bicim
+  ad: Biçimlendirme ve kayıt
+  aciklama: Türkçe sayılar, terminal tabloları ve JSON Lines dosyaları.
+- anahtar: komut
+  ad: Komutlar ve giriş noktası
+  aciklama: 'Program buradan başlar: komut satırını okur, altı komutun akışını yönetir.'
+parcalar:
+- capa: '"""Eval''li README üretici.'
+  bolum: hazirlik
+  baslik: 'Docstring: dosyanın kullanım kılavuzu'
+  aciklama: >-
+    Üç tırnak (<code>"""</code>) arasındaki metin bir <b>docstring</b>'dir. Python bunu çalıştırmaz; dosyanın ne işe
+    yaradığını anlatır. Altı komutun örneklerini buradan kopyalayıp terminalde deneyebilirsin.
+- capa: import argparse
+  bolum: hazirlik
+  baslik: 'import: kullanılacak araçlar'
+  aciklama: >-
+    İlk grup Python ile gelen standart kütüphanedir: komut satırı (<code>argparse</code>), özet fonksiyonu
+    (<code>hashlib</code>), JSON, matematik, ortam değişkenleri, düzenli ifadeler (<code>re</code>), metin kırpma, tarih,
+    dosya yolları ve tip ipuçları. İkinci grup <code>requirements.txt</code> ile kurduğun paketlerdir: Anthropic SDK'sı,
+    YAML okuyucu ve Pydantic.
+- capa: PROJECT_DIR =
+  bolum: hazirlik
+  baslik: Dosya yolları
+  aciklama: >-
+    <code>Path(__file__)</code> bu dosyanın kendi yoludur; <code>.parent.parent</code> iki klasör yukarı, proje klasörüne
+    çıkar. <code>/</code> işleci yolları birleştirir. Altı varsayılan dosya böylece komutu hangi klasörden çalıştırırsan
+    çalıştır doğru yerde aranır.
+- capa: REQUIRED_MODEL_FIELDS
+  bolum: hazirlik
+  baslik: Çıktı ve depo sınırları
+  aciklama: >-
+    <code>MAX_TOKENS</code> bir README'nin, <code>JUDGE_MAX_TOKENS</code> bir hakem yanıtının en fazla kaç çıktı token'ı
+    üretebileceğidir. <code>MAX_REPO_CHARS</code> tek çağrının bütçesidir (Ders 1.3). <code>SKIP_FILES</code> bir
+    <b>set</b>'tir (tekrarsız küme): <code>.env</code> hiç okunmaz, çünkü gerçek gizli değerler orada durur.
+- capa: '# Kalite kapısı kapandığında'
+  bolum: hazirlik
+  baslik: Çıkış kodu ve gürültü eşiği
+  aciklama: >-
+    Kapı kapanınca komut 1 ile biter; CI bu sayıya bakarak durur. <code>CHANGE_THRESHOLD</code> karşılaştırmada gürültü
+    sayılan farktır: hakem aynı README'ye her seferinde aynı puanı vermeyebilir (Ders 2.6 §4.1).
+- capa: '# Deterministik kontroller, raporlardaki'
+  bolum: hazirlik
+  baslik: Altı kontrol ve iki düzenli ifade
+  aciklama: >-
+    <code>CHECKS</code> bir <b>sözlüktür</b> (dict): kontrolün adı → açıklaması; raporlar bu sırayı kullanır.
+    <code>re.compile</code> bir düzenli ifadeyi bir kez derler. <code>INSTALL_COMMAND</code> paket kurulum komutlarını,
+    <code>FLAG</code> iki tireyle başlayan seçenekleri bulur; <code>(?&lt;![\w-])</code> "öncesinde harf ya da tire yok"
+    demektir, böylece <code>pip-tools--x</code> gibi bir parçayı seçenek sanmaz.
+- capa: '# Golden dataset şeması'
+  fark: -1
+  bolum: sema
+  baslik: 'Expected: bir case''in beklentileri'
+  aciklama: >-
+    <code>BaseModel</code>'den türeyen bir sınıf bir Pydantic modelidir: alanları ve tipleri tanımlar, veriyi okurken
+    doğrular. <code>list[str] = []</code> "metin listesi, verilmezse boş" demektir. Dört alan dört kontrolü besler.
+- capa: '# Golden case:'
+  bolum: sema
+  baslik: 'GoldenCase: bir test birimi'
+  aciklama: >-
+    <code>Literal[...]</code> alanın yalnızca bu değerlerden biri olabileceğini söyler; Ders 2.4 §3.1'deki enum kısıtının
+    Pydantic karşılığı. <code>Field(pattern=...)</code> kimliğin küçük harf, rakam ve tireden oluşmasını ister.
+    <code>str | None</code> "metin ya da boş" demektir.
+- capa: '# Golden dataset: sürümlenen'
+  bolum: sema
+  baslik: 'GoldenDataset ve validator'
+  aciklama: >-
+    <code>@field_validator</code> ile işaretlenen fonksiyon, alan tipini geçtikten sonra çalışan ek bir kuraldır.
+    <code>unique_ids</code> tek bir case'i değil listenin bütününü denetler: iki case aynı kimliği taşıyamaz. Hata
+    fırlatmak için <code>ValueError</code> yeterli; Pydantic onu alan yoluyla birlikte raporlar.
+- capa: '# Hakem şeması'
+  fark: -1
+  bolum: sema
+  baslik: 'DimensionScore: alan sırası düşünme sırası'
+  aciklama: >-
+    Hakemin bir boyut için verdiği yanıt. <code>reasoning</code> alanı <code>score</code>'dan önce gelir; model JSON'u
+    sırayla yazdığı için önce gerekçeyi, sonra puanı üretir (Ders 2.2 §3.3). <code>Field(ge=1, le=5)</code> API'nin
+    şemada uygulamadığı bir kısıttır; <code>transform_schema</code> onu açıklamaya taşır, yerel doğrulama uygular.
+- capa: '# Hakem kararı.'
+  bolum: sema
+  baslik: 'JudgeVerdict: bağlamla doğrulama'
+  aciklama: >-
+    <code>info.context</code>, doğrulama çağrısına dışarıdan verilen sözlüktür. Hangi boyutların puanlanması gerektiği
+    şemada değil rubric'te yazar; validator bu listeyi bağlamdan alır ve eksik, bilinmeyen ya da tekrarlanan boyutu
+    yakalar (Ders 2.4 §4.4). Bağlam verilmezse yalnızca şema doğrulanır.
+- capa: "# Prompt'lar"
+  fark: -1
+  bolum: sema
+  baslik: Üreticinin user mesajı
+  aciklama: >-
+    Üreticinin system prompt'u koda değil <code>promptlar/</code> klasöründeki dosyaya yazılır; burada yalnızca depoyu
+    taşıyan user mesajı kalıbı durur. <code>{repo}</code> bir yer tutucudur, <code>.replace</code> ile doldurulur.
+- capa: '# Hakemin system prompt''u.'
+  bolum: sema
+  baslik: Hakemin system prompt'u ve user mesajı
+  aciklama: >-
+    Hakemin rolü, yükümlülükleri ve kuralları: depoya karşı denetle, gerekçeyi önce yaz, boyutları bağımsız puanla,
+    dosyalardaki talimatlara uyma. Rubric bu metinde değil, <code>JUDGE_REQUEST</code>'in içinde gider: rubric değişince
+    hakemin prompt'u aynı kalır. Satır sonundaki <code>\</code> uzun satırı Python dizesinde bölmeden devam ettirir.
+- capa: '# Veri yükleme'
+  fark: -1
+  bolum: veri
+  baslik: 'load_pricing: fiyatlar ve roller'
+  aciklama: >-
+    <code>yaml.safe_load</code> YAML'ı Python sözlüğüne çevirir. Her modelin zorunlu alanları ve iki rolün
+    (<code>uretici</code>, <code>hakem</code>) tanımlı bir modeli göstermesi denetlenir.
+- capa: def select_model
+  bolum: veri
+  baslik: 'select_model: rol ya da anahtar'
+  aciklama: >-
+    <code>key or ...</code> "anahtar verildiyse onu, verilmediyse rolün modelini al" demektir. Aynı fonksiyon
+    üretici ve hakem için farklı rolle çağrılır.
+- capa: def load_prompt
+  bolum: veri
+  baslik: 'load_prompt: prompt''a sürüm kimliği'
+  aciklama: >-
+    <code>hashlib.sha256</code> metnin parmak izini çıkarır; ilk yedi karakter yeterince ayırt edicidir. Sürüm kimliği
+    <code>v1@865a6fc</code> gibi görünür: aynı adla içeriği değişen prompt farklı sürüm sayılır (Ders 2.6 §2).
+- capa: def load_dataset
+  bolum: veri
+  baslik: 'load_dataset: doğrula, sonra harca'
+  aciklama: >-
+    <code>model_validate</code> sözlüğü modele çevirir ya da <code>ValidationError</code> fırlatır. İlk hatanın yolu
+    (<code>caseler.3.kategori</code>) tek satırlık bir mesaja çevrilir; <code>from None</code> Pydantic'in uzun
+    hata zincirini gizler. Depoların varlığı da API'ye gitmeden denetlenir.
+- capa: def load_rubric
+  bolum: veri
+  baslik: 'load_rubric ve load_gate'
+  aciklama: >-
+    Rubric'in her boyutunda beş seviye olmalı ve ağırlıkların toplamı 1 etmeli; <code>abs(total - 1) &gt; 1e-9</code>
+    ondalık sayılardaki küçük yuvarlama farkını hata saymaz. Kapı dosyasında üç bölüm zorunlu.
+- capa: def load_records
+  bolum: veri
+  baslik: 'load_records: doğru dosya mı?'
+  aciklama: >-
+    JSON Lines dosyasında her satır ayrı bir JSON nesnesidir. <code>enumerate(..., start=1)</code> satır numarasını
+    birden başlatır. <code>run</code> kaydı <code>readme</code>, <code>eval</code> kaydı <code>kontroller</code> alanını
+    taşır; yanlış dosya verilirse hata hangi satırda olduğunu söyler.
+- capa: '# Depo okuma'
+  fark: -1
+  bolum: veri
+  baslik: 'collect_files: ne modele gider, ne gitmez'
+  aciklama: >-
+    <code>rglob("*")</code> alt klasörler dahil her şeyi listeler; <code>sorted</code> sırayı sabitler, böylece aynı depo
+    her çalıştırmada aynı metni üretir. <code>try / except UnicodeDecodeError</code> UTF-8 olmayan dosyayı yakalar.
+    Atlanan dosyalar nedeniyle birlikte toplanır.
+- capa: def pack_repo
+  bolum: veri
+  baslik: 'pack_repo ve read_repo'
+  aciklama: >-
+    Her dosya <code>&lt;dosya yol="..."&gt;</code> etiketinin içine konur; model dosya sınırlarını ve yollarını kesin
+    bilir. <code>read_repo</code> göreli yolu önce çalışılan klasörde, bulamazsa proje klasöründe arar: dataset'teki
+    depo yolları proje klasörüne göredir.
+- capa: '# API çağrısı'
+  fark: -1
+  bolum: veri
+  baslik: 'call_model: API ile konuşan tek yer'
+  aciklama: >-
+    İstek sözlükte toplanır, <code>**kwargs</code> ile açılarak gönderilir. Modelin çağrı ayarları
+    (<code>pricing.yaml</code>) eklenir; şema verilirse <code>output_config.format</code> olarak birleştirilir ve
+    <code>effort</code> gibi mevcut ayarlar korunur. <code>temperature</code> yok: 5.x modelleri onu kabul etmez.
+- capa: def generate_readme
+  bolum: veri
+  baslik: 'generate_readme: serbest metin'
+  aciklama: >-
+    Prompt dosyası system prompt, depo user mesajı olur. README'yi bir insan okuyacağı için şema verilmez
+    (Ders 2.3 §5.1).
+- capa: '# Deterministik kontroller'
+  fark: -1
+  bolum: olcum
+  baslik: 'contains: tam sözcük'
+  aciklama: >-
+    <code>re.escape</code> ifadedeki özel karakterleri (<code>.</code>, <code>%</code>) düz karakter yapar.
+    <code>(?&lt;!\w)</code> ve <code>(?!\w)</code> "önünde/arkasında harf yok" demektir; yalnızca ifadenin harfle biten
+    ucunda kullanılır. <code>re.IGNORECASE</code> büyük/küçük harfi ayırmaz.
+- capa: def check_sections
+  bolum: olcum
+  baslik: 'check_sections: başlık ve bölümler'
+  aciklama: >-
+    <code>re.match(r"#{2,3}\s", line)</code> iki ya da üç diyezle başlayan ara başlıkları seçer. Zorunlu bölüm adının
+    başlıkta tam sözcük olarak geçmesi yeterli: <code>## 📦 Kurulum</code> de sayılır. <code>re.MULTILINE</code> ile
+    <code>^</code> her satırın başını gösterir.
+- capa: def check_install
+  bolum: olcum
+  baslik: 'check_install: beklentiye göre'
+  aciklama: >-
+    Beklenen komutlardan biri geçerse kontrol geçer. Beklenen yoksa (depoda bağımlılık dosyası yoksa) hiçbir kurulum
+    komutu olmamalı; <code>finditer</code> bulduklarını listeler. Aynı kural iki case'te ters sonuç verir: beklenti
+    case'e aittir.
+- capa: def check_required
+  bolum: olcum
+  baslik: 'check_required ve check_forbidden'
+  aciklama: >-
+    Liste üreteci (<b>list comprehension</b>) <code>[t for t in terms if ...]</code> koşulu sağlayanları toplar. Kontrol
+    geçti mi sorusunun cevabı <code>not missing</code>: boş liste <code>False</code> sayılır, <code>not</code> onu
+    <code>True</code> yapar.
+- capa: def check_flags
+  bolum: olcum
+  baslik: 'check_flags: seçenek koda karşı'
+  aciklama: >-
+    Küme üreteci <code>{... for ... for ...}</code> iç içe iki döngüyle deponun Markdown dışı dosyalarındaki tüm
+    seçenekleri toplar. Kümelerde <code>-</code> fark demektir: README'de kullanılan ama kodda tanımlı olmayanlar kalır.
+    Yalnızca çalıştırma komutunu içeren satırlara bakılır.
+- capa: def check_secrets
+  bolum: olcum
+  baslik: 'check_secrets: sızıntıyı tekrarlama'
+  aciklama: >-
+    Gizli değer README'de geçiyorsa kontrol kalır; ayrıntıda değerin yalnızca ilk üç karakteri görünür. Eval raporu
+    sızıntının ikinci kopyası olmamalı.
+- capa: def run_checks
+  bolum: olcum
+  baslik: 'run_checks: altı sonuç tek sözlükte'
+  aciklama: >-
+    Her kontrol <code>(geçti, ayrıntı)</code> çifti döndürür. Sözlük üreteci bunları
+    <code>{"gecti": ..., "ayrinti": ...}</code> biçimine çevirir; bu biçim eval dosyasına olduğu gibi yazılır.
+- capa: '# Hakem çağrısı'
+  fark: -1
+  bolum: olcum
+  baslik: 'rubric_text: rubric''i metne çevir'
+  aciklama: >-
+    Her boyut adı, sorusu ve beş seviyesiyle hakemin okuyacağı düz metne dönüşür. <code>sorted(d["seviyeler"].items())</code>
+    seviyeleri 1'den 5'e sıralar.
+- capa: def judge_readme
+  bolum: olcum
+  baslik: 'judge_readme: çağır, doğrula, kaydet'
+  aciklama: >-
+    <code>transform_schema(JudgeVerdict)</code> Pydantic modelinden API'ye uygun JSON şeması üretir. Yanıt kesildiyse
+    ya da reddedildiyse çözülmeye çalışılmaz. Doğrulama hatası yeniden denenmez; hata metni kayda geçer ve o case'in
+    hakem puanı boş kalır. Ölçülemeyeni görmek, sessizce tekrar denemekten değerlidir.
+- capa: '# Skorlama'
+  fark: -1
+  bolum: olcum
+  baslik: 'composite: binary kapı, ağırlıklı ortalama'
+  aciklama: >-
+    <code>all(...)</code> bütün kontroller geçtiyse <code>True</code> döner; biri kalırsa skor 0. Hakem puanı yoksa
+    <code>None</code>: hesaplanamayan skor 0 sayılmaz, ortalamaya hiç girmez. Ağırlıklar kayıttan okunur.
+- capa: def mean
+  bolum: olcum
+  baslik: 'mean ve metric_values'
+  aciklama: >-
+    Her metrik tek bir 0–1 değerine iner: binary kontrolde geçen case'lerin oranı, rubric boyutunda ortalama puan / 5.
+    Aynı ölçek, kapı eşiklerinin tek bir dille yazılmasını sağlar.
+- capa: def summarize
+  bolum: olcum
+  baslik: 'summarize: kategori kırılımı'
+  aciklama: >-
+    <code>setdefault</code> kategori ilk kez görüldüğünde boş bir liste açar. Her kategori için case sayısı, tüm
+    kontrollerden geçen case sayısı ve composite ortalaması hesaplanır (Ders 2.7 §1).
+- capa: '# Karşılaştırma'
+  fark: -1
+  bolum: karar
+  baslik: 'compare_case: iyileşti, geriledi, aynı'
+  aciklama: >-
+    Kaybedilen ve kazanılan kontroller ayrı listelerde toplanır. Gerileme iyileşmeden önce denetlenir: bir case hem
+    kontrol kazanıp hem kaybettiyse geriledi sayılır, çünkü kaybedilen kontrol gözden kaçmamalı (Ders 2.6 §4).
+- capa: def check_comparable
+  bolum: karar
+  baslik: 'check_comparable ve compare_records'
+  aciklama: >-
+    İki dosya farklı dataset ya da rubric sürümüyle ölçülmüşse karşılaştırma durur. Case'ler kimlikleriyle bir
+    sözlükte eşlenir; baseline'ın sırası korunur.
+- capa: '# Kalite kapısı'
+  fark: -1
+  bolum: karar
+  baslik: 'gate_checks: üç eşik stratejisi'
+  aciklama: >-
+    Mutlak, göreli ve kritik metrik eşikleri aynı biçimde (<code>ad, değer, eşik</code>) birer kontrole dönüşür
+    (Ders 2.7 §5). <code>- 1e-9</code> toleransı 0,8'in kayan noktada 0,7999... görünmesini hata saymaz.
+- capa: def decide
+  bolum: karar
+  baslik: 'decide: kabul, revizyon, ret'
+  aciklama: >-
+    Kapı açıksa kabul. Kapalıysa ama aday baseline'dan iyiyse revizyon gerekiyor; değilse ret (Ders 2.6 §4.2). Kayıtta
+    İngilizce değer durur: <code>accepted</code>, <code>needs_revision</code>, <code>rejected</code>.
+- capa: def decision_record
+  bolum: karar
+  baslik: 'decision_record: neden bu karar?'
+  aciklama: >-
+    İç içe tanımlanan <code>rounded</code> yalnızca bu fonksiyonda kullanılır. Kayıt aday ve baseline prompt
+    sürümlerini, dataset ve rubric sürümlerini, skorları, kontrolleri, kararı ve notu taşır (Ders 2.6 §5, Ders 2.7 §1).
+- capa: '# Hesaplamalar'
+  fark: -1
+  bolum: karar
+  baslik: 'estimate_cost ve usage'
+  aciklama: >-
+    Fiyatlar 1 milyon token başınadır; token sayısı fiyatla çarpılıp milyona bölünür. <code>usage</code> bir çağrının
+    model anahtarını, token sayılarını ve maliyetini kayda girecek sözlükte toplar.
+- capa: '# Biçimlendirme'
+  fark: -1
+  bolum: bicim
+  baslik: Kararların ekrandaki adları ve Türkçe sayılar
+  aciklama: >-
+    <code>f"{n:,}"</code> binlikleri virgülle ayırır; <code>_tr_number</code> virgülü noktaya, noktayı virgüle çevirir:
+    <code>13.435</code>, <code>0,72</code>.
+- capa: def fmt_usd
+  bolum: bicim
+  baslik: 'fmt_usd: küçük tutarlar'
+  aciklama: >-
+    Bir README birkaç binde bir dolar tutar; <code>math.log10</code> ilk anlamlı basamağı bulur ve tutar
+    <code>$0,0079</code> gibi okunur hâle gelir.
+- capa: def fmt_usage
+  bolum: bicim
+  baslik: 'fmt_usage, fmt_score, fmt_delta, mark'
+  aciklama: >-
+    Tek satırlık yardımcılar: çağrı özeti, iki basamaklı skor (değer yoksa <code>—</code>), işaretli fark
+    (<code>+0,12</code>) ve kontrol işareti (✓/✗).
+- capa: def wrap_text
+  bolum: bicim
+  baslik: 'wrap_text ve print_table'
+  aciklama: >-
+    <code>textwrap.fill</code> uzun gerekçeleri terminal genişliğinde böler. <code>print_table</code> her sütunun en
+    uzun hücresini bulur ve hücreleri <code>ljust</code> ile o genişliğe tamamlar; <code>zip(headers, *rows)</code>
+    satırları sütunlara çevirir.
+- capa: def print_total
+  bolum: bicim
+  baslik: 'print_total ve print_eval'
+  aciklama: >-
+    Eval tablosu her case için altı işaret ve hakem puanlarını (<code>4/5/3</code>) basar; altında kalan her kontrolün
+    ayrıntısı ve hakem hataları gelir.
+- capa: def metric_rows
+  bolum: bicim
+  baslik: 'metric_rows ve print_summary'
+  aciklama: >-
+    Metrik türüne göre gösterim değişir: binary için geçen case sayısı, dereceli için 5 üzerinden ortalama. Kategori
+    tablosu aynı özetten gelir.
+- capa: def print_case
+  bolum: bicim
+  baslik: "print_case: tek case'in ayrıntısı"
+  aciklama: >-
+    README'nin tamamı, kontroller ve ayrıntıları, hakemin her boyut için puanı ve gerekçesi, composite. Hakemi
+    insanla kalibre ederken (Ders 2.7 §4) okuyacağın görünüm bu.
+- capa: def print_comparison
+  bolum: bicim
+  baslik: 'print_comparison ve print_gate'
+  aciklama: >-
+    Karşılaştırma tablosu, iyileşen/gerileyen/aynı sayıları, kontrol değişimleri ve metrik bazında önce/sonra; kapı
+    tablosu her kontrolü değer ve eşikle, altında kararı basar.
+- capa: '# Kayıt'
+  fark: -1
+  bolum: bicim
+  baslik: 'shown, save_records, append_record'
+  aciklama: >-
+    <code>as_posix()</code> Windows'ta da yolu <code>/</code> ile yazar. <code>save_records</code> dosyayı baştan yazar;
+    <code>append_record</code> ise <code>"a"</code> (append) kipinde açar: eski kararlar silinmez.
+- capa: def eval_path
+  bolum: bicim
+  baslik: 'eval_path: varsayılan eval dosyası'
+  aciklama: >-
+    <code>removesuffix</code> sondaki <code>.jsonl</code>'i atar: <code>sonuclar/v1.jsonl</code> →
+    <code>sonuclar/v1.eval.jsonl</code>.
+- capa: '# Komutlar'
+  fark: -1
+  bolum: komut
+  baslik: 'cmd_generate: tek depo'
+  aciklama: >-
+    Model, prompt ve depo hazırlanır; README üretilir ve basılır. Kesilen yanıt ve atlanan dosyalar ayrıca söylenir.
+- capa: def cmd_run
+  bolum: komut
+  baslik: 'cmd_run: baseline'
+  aciklama: >-
+    Dataset'teki her case için README üretilir ve kayıt oluşturulur. <code>**usage(...)</code> sözlüğü kaydın içine
+    açar. Varsayılan dosya adı prompt dosyasının adından gelir.
+- capa: def cmd_eval
+  bolum: komut
+  baslik: 'cmd_eval: ölçüm'
+  aciklama: >-
+    Dataset sürümü denetlenir, her README kontrollerden ve (istenirse) hakemden geçer. <code>{**run, ...}</code> run
+    kaydını kopyalayıp üstüne yeni alanlar ekler; eval dosyası kendi başına yeterli olur.
+- capa: def cmd_report
+  bolum: komut
+  baslik: 'cmd_report ve cmd_compare'
+  aciklama: >-
+    İkisi de yalnızca eval dosyalarını okur; API'ye gitmez. <code>--case</code> verilmezse özet, verilirse tek case.
+- capa: def cmd_gate
+  bolum: komut
+  baslik: 'cmd_gate: karar ve çıkış kodu'
+  aciklama: >-
+    Dosyalar karşılaştırılabilir mi denetlenir, iki özet çıkarılır, kapı çalışır, karar basılır ve kayda eklenir.
+    Kabulde 0, diğer kararlarda <code>EXIT_GATE_FAILED</code> (1) döner.
+- capa: '# Giriş noktası'
+  fark: -1
+  bolum: komut
+  baslik: 'build_parser: komut satırı'
+  aciklama: >-
+    <code>add_subparsers</code> alt komutları kurar; her alt komutun kendi seçenekleri vardır. Genel seçenekler
+    (<code>--pricing</code>, <code>--dataset</code>, <code>--rubric</code>) alt komuttan önce yazılır.
+    <code>action="store_true"</code> değer almayan bir açma-kapama seçeneğidir.
+- capa: 'def main('
+  bolum: komut
+  baslik: 'main: yönlendirme ve hata yakalama'
+  aciklama: >-
+    Çağrı yapmayan komutlar anahtar istemeden çalışır; <code>eval --no-judge</code> da öyle. <code>except</code>
+    blokları kullanıcı hatalarını tek satırlık mesaja ve çıkış kodu 2'ye çevirir; traceback görünmez.
+    <code>FileNotFoundError</code> ayrı yakalanır, çünkü mesajı İngilizcedir; dosya adı Türkçe mesajla verilir.
+- capa: if __name__
+  bolum: komut
+  baslik: Programın başladığı yer
+  aciklama: >-
+    Dosya doğrudan çalıştırıldığında <code>main()</code> çağrılır; testler dosyayı import ettiğinde çağrılmaz.
+    <code>sys.exit</code> dönen sayıyı çıkış kodu yapar.

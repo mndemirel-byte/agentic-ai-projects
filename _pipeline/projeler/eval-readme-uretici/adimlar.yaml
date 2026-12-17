@@ -1,0 +1,102 @@
+# Step-by-Step-GUIDE.md talimatlarının makine tarafından okunabilir karşılığı.
+# Simülasyon, adım 1 dosyasından başlayıp bu işlemleri sırayla uygular ve her adımın
+# sonunda dosyanın hedef ara sürümle (AST düzeyinde) aynı olduğunu doğrular. Rehberdeki bir
+# talimat değişirse burası da aynı şekilde güncellenmelidir.
+#
+# Kod ve parser satırları kaynaktan okunur (fn, fnler, sabit, sabitler, satirlar); elle yazılmış kod
+# yalnızca import satırlarıdır. Sınıflar fn ile okunur (üstündeki yorum satırlarıyla birlikte).
+# Ara sürümler tam çözümden ara_surum_uret.py ile türetilir; önce o çalıştırılır.
+
+baslangic: cozum/adim_1.py
+
+adimlar:
+  - ad: Adım 2
+    hedef: cozum/adim_2.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "import hashlib", icerik: {metin: "import json"}}
+      - {islem: satir_sonrasi, capa: "import sys", icerik: {metin: "from datetime import datetime"}}
+      - {islem: satir_sonrasi, capa: "from pathlib import Path", icerik: {metin: "from typing import Literal"}}
+      - {islem: satir_sonrasi, capa: "import yaml", icerik: {metin: "from pydantic import BaseModel, Field, ValidationError, field_validator"}}
+      - {islem: satir_sonrasi, capa: "DEFAULT_PROMPT_PATH = ", icerik: {satirlar: [cozum/adim_2.py, ["DEFAULT_DATASET_PATH = ", "DEFAULT_RESULTS_DIR = "]]}}
+      - {islem: sabit_sonrasi, sabit: SKIP_FILES, icerik: {fnler: [cozum/adim_2.py, [Expected, GoldenCase, GoldenDataset]]}}
+      - {islem: fn_sonrasi, fn: load_prompt, icerik: {fn: [cozum/adim_2.py, load_dataset]}}
+      - {islem: fn_sonrasi, fn: fmt_usage, icerik: {fnler: [cozum/adim_2.py, [print_table, print_total]]}}
+      - {islem: fn_sonrasi, fn: shown, icerik: {fn: [cozum/adim_2.py, save_records]}}
+      - {islem: fn_sonrasi, fn: cmd_generate, icerik: {fn: [cozum/adim_2.py, cmd_run]}}
+      - {islem: satir_sonrasi, capa: 'parser.add_argument("--pricing"', icerik: {satirlar: [cozum/adim_2.py, ['parser.add_argument("--dataset"']]}}
+      - {islem: satir_sonrasi, capa: 'p_generate.add_argument("--out"', bosluk_once: true, icerik: {satirlar: [cozum/adim_2.py, ['p_run = sub.add_parser("run"', 'p_run.add_argument("--prompt"', 'p_run.add_argument("--model"', 'p_run.add_argument("--out"']]}}
+      - {islem: satir_degistir, capa: "paid = {", icerik: {satirlar: [cozum/adim_2.py, ["paid = {"]]}}
+
+  - ad: Adım 3
+    hedef: cozum/adim_3.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "import os", icerik: {metin: "import re"}}
+      - {islem: sabit_sonrasi, sabit: SKIP_FILES, icerik: {sabitler: [cozum/adim_3.py, [CHECKS, INSTALL_COMMAND, FLAG, STANDARD_FLAGS]]}}
+      - {islem: fn_sonrasi, fn: load_dataset, icerik: {fn: [cozum/adim_3.py, load_records]}}
+      - {islem: fn_sonrasi, fn: generate_readme, icerik: {fnler: [cozum/adim_3.py, [contains, check_sections, check_install, check_required, check_forbidden, check_flags, check_secrets, run_checks]]}}
+      - {islem: fn_sonrasi, fn: fmt_usage, icerik: {fn: [cozum/adim_3.py, mark]}}
+      - {islem: fn_sonrasi, fn: print_total, icerik: {fn: [cozum/adim_3.py, print_eval]}}
+      - {islem: fn_sonrasi, fn: save_records, icerik: {fn: [cozum/adim_3.py, eval_path]}}
+      - {islem: fn_sonrasi, fn: cmd_run, icerik: {fn: [cozum/adim_3.py, cmd_eval]}}
+      - {islem: satir_sonrasi, capa: 'p_run.add_argument("--out"', bosluk_once: true, icerik: {satirlar: [cozum/adim_3.py, ['p_eval = sub.add_parser("eval"', 'p_eval.add_argument("results"', 'p_eval.add_argument("--out"']]}}
+      - {islem: satir_degistir, capa: "if client is None", icerik: {satirlar: [cozum/adim_3.py, ["if client is None"]]}}
+      - {islem: satir_degistir, capa: "paid = {", icerik: {satirlar: [cozum/adim_3.py, ["paid = {"]]}}
+
+  - ad: Adım 4
+    hedef: cozum/adim_4.py
+    islemler:
+      - {islem: satir_degistir, capa: "from pydantic import", icerik: {satirlar: [cozum/adim_4.py, ["from pydantic import"]]}}
+      - {islem: satir_sonrasi, capa: "import yaml", icerik: {metin: "from anthropic import transform_schema"}}
+      - {islem: satir_sonrasi, capa: "DEFAULT_DATASET_PATH = ", icerik: {satirlar: [cozum/adim_4.py, ["DEFAULT_RUBRIC_PATH = "]]}}
+      - {islem: sabit_sonrasi, sabit: SKIP_FILES, icerik: {sabit: [cozum/adim_4.py, JUDGE_MAX_TOKENS]}}
+      - {islem: fn_sonrasi, fn: GoldenDataset, icerik: {fnler: [cozum/adim_4.py, [DimensionScore, JudgeVerdict]]}}
+      - {islem: sabit_sonrasi, sabit: README_REQUEST, icerik: {sabitler: [cozum/adim_4.py, [JUDGE_SYSTEM, JUDGE_REQUEST]]}}
+      - {islem: fn_sonrasi, fn: load_dataset, icerik: {fn: [cozum/adim_4.py, load_rubric]}}
+      - {islem: fn_degistir, fn: call_model, icerik: {fn: [cozum/adim_4.py, call_model]}}
+      - {islem: fn_sonrasi, fn: run_checks, icerik: {fnler: [cozum/adim_4.py, [rubric_text, judge_readme]]}}
+      - {islem: fn_degistir, fn: print_eval, icerik: {fn: [cozum/adim_4.py, print_eval]}}
+      - {islem: fn_degistir, fn: cmd_eval, icerik: {fn: [cozum/adim_4.py, cmd_eval]}}
+      - {islem: satir_sonrasi, capa: 'parser.add_argument("--dataset"', icerik: {satirlar: [cozum/adim_4.py, ['parser.add_argument("--rubric"']]}}
+      - {islem: satir_sonrasi, capa: 'p_eval.add_argument("results"', icerik: {satirlar: [cozum/adim_4.py, ['p_eval.add_argument("--no-judge"', 'p_eval.add_argument("--judge"']]}}
+      - {islem: satir_degistir, capa: "if client is None", icerik: {satirlar: [cozum/adim_4.py, ["if client is None"]]}}
+
+  - ad: Adım 5
+    hedef: cozum/adim_5.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "import sys", icerik: {metin: "import textwrap"}}
+      - {islem: fn_sonrasi, fn: judge_readme, icerik: {fnler: [cozum/adim_5.py, [composite, mean, metric_values, summarize]]}}
+      - {islem: fn_sonrasi, fn: fmt_usage, icerik: {fn: [cozum/adim_5.py, fmt_score]}}
+      - {islem: fn_sonrasi, fn: mark, icerik: {fn: [cozum/adim_5.py, wrap_text]}}
+      - {islem: fn_sonrasi, fn: print_eval, icerik: {fnler: [cozum/adim_5.py, [metric_rows, print_summary, print_case]]}}
+      - {islem: fn_sonrasi, fn: cmd_eval, icerik: {fn: [cozum/adim_5.py, cmd_report]}}
+      - {islem: satir_sonrasi, capa: 'p_eval.add_argument("--out"', bosluk_once: true, icerik: {satirlar: [cozum/adim_5.py, ['p_report = sub.add_parser("report"', 'p_report.add_argument("results"', 'p_report.add_argument("--case"']]}}
+      - islem: fn_icinde_once
+        fn: main
+        satir: "        pricing = load_pricing(Path(args.pricing))"
+        icerik: {satirlar: [cozum/adim_5.py, ["offline = {", "if args.command in offline:", "return offline[args.command](args)", ""]]}
+
+  - ad: Adım 6
+    hedef: cozum/adim_6.py
+    islemler:
+      - {islem: sabit_sonrasi, sabit: JUDGE_MAX_TOKENS, icerik: {sabit: [cozum/adim_6.py, CHANGE_THRESHOLD]}}
+      - {islem: fn_sonrasi, fn: summarize, icerik: {fnler: [cozum/adim_6.py, [compare_case, check_comparable, compare_records]]}}
+      - {islem: fn_sonrasi, fn: fmt_score, icerik: {fn: [cozum/adim_6.py, fmt_delta]}}
+      - {islem: fn_sonrasi, fn: print_case, icerik: {fn: [cozum/adim_6.py, print_comparison]}}
+      - {islem: fn_sonrasi, fn: cmd_report, icerik: {fn: [cozum/adim_6.py, cmd_compare]}}
+      - {islem: satir_sonrasi, capa: 'p_report.add_argument("--case"', bosluk_once: true, icerik: {satirlar: [cozum/adim_6.py, ['p_compare = sub.add_parser("compare"', 'p_compare.add_argument("baseline"', 'p_compare.add_argument("candidate"']]}}
+      - {islem: satir_degistir, capa: "offline = {", icerik: {satirlar: [cozum/adim_6.py, ["offline = {"]]}}
+
+  - ad: Adım 7
+    hedef: cozum/readmegen.py
+    islemler:
+      - {islem: satir_sonrasi, capa: "DEFAULT_RUBRIC_PATH = ", icerik: {satirlar: [cozum/readmegen.py, ["DEFAULT_GATE_PATH = "]]}}
+      - {islem: satir_sonrasi, capa: "DEFAULT_RESULTS_DIR = ", icerik: {satirlar: [cozum/readmegen.py, ["DEFAULT_RECORD_PATH = "]]}}
+      - {islem: sabit_sonrasi, sabit: JUDGE_MAX_TOKENS, icerik: {sabit: [cozum/readmegen.py, EXIT_GATE_FAILED]}}
+      - {islem: fn_sonrasi, fn: load_rubric, icerik: {fn: [cozum/readmegen.py, load_gate]}}
+      - {islem: fn_sonrasi, fn: compare_records, icerik: {fnler: [cozum/readmegen.py, [gate_checks, decide, decision_record]]}}
+      - {islem: fn_oncesi, fn: _tr_number, icerik: {sabit: [cozum/readmegen.py, DECISION_LABELS]}}
+      - {islem: fn_sonrasi, fn: print_comparison, icerik: {fn: [cozum/readmegen.py, print_gate]}}
+      - {islem: fn_sonrasi, fn: save_records, icerik: {fn: [cozum/readmegen.py, append_record]}}
+      - {islem: fn_sonrasi, fn: cmd_compare, icerik: {fn: [cozum/readmegen.py, cmd_gate]}}
+      - {islem: satir_sonrasi, capa: 'p_compare.add_argument("candidate"', bosluk_once: true, icerik: {satirlar: [cozum/readmegen.py, ['p_gate = sub.add_parser("gate"', 'p_gate.add_argument("candidate"', 'p_gate.add_argument("--baseline"', 'p_gate.add_argument("--config"', 'p_gate.add_argument("--record"', 'p_gate.add_argument("--note"']]}}
+      - {islem: satir_degistir, capa: "offline = {", icerik: {satirlar: [cozum/readmegen.py, ["offline = {"]]}}

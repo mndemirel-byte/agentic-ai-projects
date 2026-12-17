@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>readmegen.py kod rehberi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F4F7;--paper:#FFFFFF;--ink:#18202C;--ink-2:#4A5568;--ink-3:#748094;
+  --line:#D9DEE6;--accent:#2648B8;--accent-bg:#E7EDFC;--why:#0E6E60;--why-bg:#E3F3F0;
+  --code-bg:#F7F8FA;--ok:#1F7A3A;--warn:#9A5B05;--bad:#B4361A;
+  --sans:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#11151C;--paper:#181D26;--ink:#E7EBF1;--ink-2:#AEB8C6;--ink-3:#808B9B;
+  --line:#2B3340;--accent:#93AEFF;--accent-bg:#1E2A4A;--why:#6FD3BF;--why-bg:#14302B;
+  --code-bg:#12161D;--ok:#6FD38D;--warn:#F0B95A;--bad:#FF8D6B;
+}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 24px 64px}
+header{max-width:720px;margin-bottom:32px}
+h1{font-size:32px;line-height:1.2;font-weight:600;letter-spacing:-0.01em;margin:0 0 12px}
+h1 code{font-family:var(--mono);font-weight:500;font-size:0.92em;color:var(--accent)}
+.lede{color:var(--ink-2);margin:0;font-size:17px}
+h2{font-size:20px;font-weight:600;margin:0 0 6px}
+.sub{color:var(--ink-2);margin:0 0 16px;font-size:15px}
+section{margin-top:48px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:3px;margin-bottom:20px}
+.seg button{border:0;background:transparent;padding:7px 16px;border-radius:6px;font-family:var(--mono);font-size:14px;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent);font-weight:500}
+.tour{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.rail{position:sticky;top:20px;margin:0;padding:0;list-style:none;border-left:2px solid var(--line)}
+.rail li{margin:0}
+.rail button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px 9px 18px;margin-left:-2px;border-left:2px solid transparent;color:var(--ink-3);font-size:14px;line-height:1.4}
+.rail button .n{font-family:var(--mono);font-size:12px;margin-right:8px}
+.rail button .fn{display:block;font-family:var(--mono);font-size:12px;color:var(--ink-3);margin-top:2px}
+.rail button.done{color:var(--ink-2)}
+.rail button[aria-current="step"]{border-left-color:var(--accent);color:var(--ink);font-weight:500;background:var(--paper)}
+.rail button[aria-current="step"] .fn{color:var(--accent)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:24px 28px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--ink-3)}
+.block-tag{color:var(--accent);background:var(--accent-bg);padding:3px 10px;border-radius:5px;font-weight:500}
+.panel h3{font-size:22px;font-weight:600;margin:14px 0 8px;line-height:1.3}
+.what{margin:0;max-width:68ch}
+pre{font-family:var(--mono);font-size:13.5px;line-height:1.65;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:18px 0;overflow-x:auto;white-space:pre}
+.why{margin:0;padding:12px 16px;background:var(--why-bg);border-left:3px solid var(--why);color:var(--ink);font-size:15px;max-width:68ch}
+.why strong{color:var(--why);font-weight:600}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:12px}
+.btn{border:1px solid var(--line);background:var(--paper);padding:8px 16px;border-radius:8px;font-size:14px}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.hint{font-size:13px;color:var(--ink-3)}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.blocks button{text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.blocks button:hover{border-color:var(--ink-3)}
+.blocks button.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.blocks .bn{font-weight:600;display:block}
+.blocks .bl{font-family:var(--mono);font-size:12px;color:var(--ink-3);display:block;margin:2px 0 6px}
+.blocks .bd{font-size:14px;color:var(--ink-2);display:block;line-height:1.5}
+.calc{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:22px 26px}
+.row{display:grid;grid-template-columns:130px minmax(0,1fr) 110px;align-items:center;gap:14px;margin:10px 0;font-size:15px}
+.row label{color:var(--ink-2)}
+.row output{font-family:var(--mono);text-align:right}
+select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.res{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.res span{display:block;font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.res b{display:block;font-size:24px;font-weight:600;margin-top:2px}
+footer{margin-top:48px;color:var(--ink-3);font-size:13px}
+@media (max-width:760px){
+  .tour{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;display:flex;overflow-x:auto;border-left:0;border-bottom:2px solid var(--line)}
+  .rail button{border-left:0;border-bottom:2px solid transparent;margin:0 0 -2px;padding:8px 12px;white-space:nowrap}
+  .rail button .fn{display:none}
+  .rail button[aria-current="step"]{border-bottom-color:var(--accent)}
+  .panel,.calc{padding:18px}
+  .row{grid-template-columns:1fr;gap:4px}
+  .row output{text-align:left}
+  .results{grid-template-columns:1fr}
+  h1{font-size:26px}
+}
+@media (prefers-reduced-motion:no-preference){.panel.swap{animation:fade .18s ease-out}@keyframes fade{from{opacity:.4}to{opacity:1}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><code>readmegen.py</code> kod rehberi</h1>
+  <p class="lede">Bir komutu terminale yazdığın andan sonucun ekrana basılmasına kadar kodun hangi fonksiyonlardan, hangi sırayla geçtiğini adım adım izle. Üç akış var; run README&#x27;leri üretir, eval onları kontrollerden ve hakemden geçirir, gate iki sürümün ölçümünü kapıya sokar. Her adımda kodun ne yaptığını, ilgili kod parçasını ve neden öyle yazıldığını bulacaksın.</p>
+</header>
+
+<section style="margin-top:0" aria-labelledby="h-tour">
+  <h2 id="h-tour">Kod akışı</h2>
+  <p class="sub">Akışı seç, sonra adımları sırayla takip et. Klavyede sol ve sağ ok tuşlarıyla da ilerleyebilirsin.</p>
+  <div class="seg" role="group" aria-label="Akış seçimi" id="flows"></div>
+  <div class="tour">
+    <ol class="rail" id="rail" aria-label="Akış adımları"></ol>
+    <article class="panel" id="panel" aria-live="polite">
+      <div class="meta"><span class="block-tag" id="p-block"></span><span id="p-where"></span></div>
+      <h3 id="p-title"></h3>
+      <p class="what" id="p-what"></p>
+      <pre id="p-code"></pre>
+      <p class="why" id="p-why"></p>
+      <div class="nav">
+        <button type="button" class="btn" id="prev">Önceki adım</button>
+        <span class="hint" id="p-count"></span>
+        <button type="button" class="btn primary" id="next">Sonraki adım</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section aria-labelledby="h-blocks">
+  <h2 id="h-blocks">Dosyanın blokları</h2>
+  <p class="sub">readmegen.py yorum satırlarıyla bölümlere ayrılmıştır. Bir bloğa tıkla, seçili akışta o bloğun ilk kullanıldığı adıma git.</p>
+  <div class="blocks" id="blocks"></div>
+</section>
+
+<section aria-labelledby="h-kapi">
+  <h2 id="h-kapi">Kendin dene: composite skor ve kalite kapısı</h2>
+  <p class="sub">composite, gate_checks ve decide fonksiyonlarının tarayıcıdaki karşılığı. Rubric ağırlıkları rubric.yaml, eşikler gate.yaml dosyasından geliyor. Bir kontrolü kaldır ya da bir puanı düşür: composite nasıl değişiyor, kapı hangi eşikte kapanıyor?</p>
+  <div class="calc">
+    <h3 style="margin:0 0 8px">Bir case'in composite skoru</h3>
+    <div id="k-checks" style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:12px"></div>
+    <div id="k-dims"></div>
+    <pre id="k-comp" aria-label="Composite hesabı"></pre>
+    <h3 style="margin:18px 0 8px">Kalite kapısı</h3>
+    <p class="sub" style="margin:0 0 10px">Aday ve baseline sürümlerin özet metrikleri (0–1). Binary metrik geçme oranı, dereceli metrik ortalama puan / 5'tir.</p>
+    <div id="k-gate" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px"></div>
+    <pre id="k-out" aria-label="Kapı sonucu" style="margin-bottom:0"></pre>
+  </div>
+</section>
+
+<footer>Kod parçaları okumayı kolaylaştırmak için kısaltılmıştır; tam hâli için kod-rehberi-yan-yana.html sayfasına bak.</footer>
+</div>
+<script>
+const AKIS = {"bloklar": [{"id": "dataset", "name": "Golden dataset şeması", "lines": "satır 88–126", "desc": "Case, beklentiler ve sürümlenen dataset'in Pydantic modelleri."}, {"id": "hakemsema", "name": "Hakem şeması", "lines": "satır 129–160", "desc": "Hakemin boyut başına gerekçe ve puanı; her boyutun bir kez puanlandığı doğrulaması."}, {"id": "prompt", "name": "Prompt'lar", "lines": "satır 163–192", "desc": "Üreticinin user mesajı, hakemin system prompt'u ve user mesajı."}, {"id": "veri", "name": "Veri yükleme", "lines": "satır 195–287", "desc": "Fiyat, prompt, dataset, rubric, kapı ve kayıt dosyalarını okur ve doğrular."}, {"id": "depo", "name": "Depo okuma", "lines": "satır 290–341", "desc": "Deponun dosyalarını seçer ve modele gidecek tek metne paketler."}, {"id": "api", "name": "API çağrısı", "lines": "satır 344–375", "desc": "İsteği gönderir; README üretimi."}, {"id": "kontrol", "name": "Deterministik kontroller", "lines": "satır 378–451", "desc": "Altı binary kontrol; API'ye dokunmaz."}, {"id": "hakem", "name": "Hakem çağrısı", "lines": "satır 454–486", "desc": "Rubric'i metne çevirir, hakemi çağırır ve yanıtını doğrular."}, {"id": "skor", "name": "Skorlama", "lines": "satır 489–532", "desc": "Composite skor, metrik değerleri ve kategori kırılımı."}, {"id": "kars", "name": "Karşılaştırma", "lines": "satır 535–574", "desc": "İki sürümün case case farkı."}, {"id": "kapi", "name": "Kalite kapısı", "lines": "satır 577–619", "desc": "Üç eşik, karar ve karar kaydı."}, {"id": "hesap", "name": "Hesaplamalar", "lines": "satır 622–634", "desc": "Çağrı maliyeti."}, {"id": "bicim", "name": "Biçimlendirme", "lines": "satır 637–800", "desc": "Türkçe sayılar ve terminal tabloları."}, {"id": "kayit", "name": "Kayıt", "lines": "satır 803–829", "desc": "JSON Lines dosyaları ve karar kayıtları."}, {"id": "komut", "name": "Komutlar", "lines": "satır 832–939", "desc": "generate, run, eval, report, compare ve gate akışları."}, {"id": "giris", "name": "Giriş noktası", "lines": "satır 942–1022", "desc": "Komut satırını okur, işi doğru komuta yollar."}], "ortak_adimlar": [{"b": "giris", "fn": "__main__", "where": "satır 1021–1022", "title": "Komutu yazarsın", "what": "Terminale komutu yazdığında Python dosyayı yukarıdan aşağıya okur; fonksiyonları yalnızca tanımlar, hiçbirini çalıştırmaz. Dosyanın en altındaki iki satıra gelince asıl iş başlar: main() fonksiyonu çağrılır.", "code": "$ python cozum/readmegen.py run --prompt promptlar/v1.md\n\nif __name__ == \"__main__\":\n    sys.exit(main())", "why": "Dosya doğrudan çalıştırıldığında main() başlar; testler dosyayı import ettiğinde hiçbir şey kendiliğinden çalışmaz. sys.exit, main()'in döndürdüğü sayıyı terminale çıkış kodu olarak iletir: 0 başarılı, 1 kalite kapısı kapandı, 2 kullanıcı hatası. CI bu sayıya bakar."}, {"b": "giris", "fn": "main()", "where": "satır 987–1018", "title": "İşi doğru komuta yolla", "what": "build_parser() komut satırını parçalar. Yalnızca dosya okuyan komutlar (report, compare, gate) hemen çalışır. Diğerleri için fiyat dosyası yüklenir; API istemcisi yalnızca gerçekten çağrı yapılacaksa kurulur.", "code": "args = build_parser().parse_args(argv)\noffline = {\"report\": cmd_report, \"compare\": cmd_compare, \"gate\": cmd_gate}\nif args.command in offline:\n    return offline[args.command](args)          # anahtar gerekmez\n\npricing = load_pricing(Path(args.pricing))\nif client is None and not (args.command == \"eval\" and args.no_judge):\n    client = anthropic.Anthropic()               # anahtar yoksa önce uyarı\npaid = {\"generate\": cmd_generate, \"run\": cmd_run, \"eval\": cmd_eval}\nreturn paid[args.command](args, client, pricing)", "why": "eval --no-judge, report, compare ve gate'in anahtarsız çalışması, kayıtlı bir ölçümün ücretsiz ve istendiği kadar yeniden okunabilmesi demek. Tüm komutlar aynı try bloğunun içinde çalışır; ValueError gibi kullanıcı hataları tek satırlık bir mesaja ve çıkış kodu 2'ye çevrilir, traceback görünmez."}], "akislar": [{"ad": "run", "adimlar": [{"b": "veri", "fn": "select_model()", "where": "satır 214–220", "title": "Üretici modeli seç", "what": "--model verilmediyse pricing.yaml'daki roller > uretici kullanılır. Model kaydı kimliği, fiyatları ve cagri_ayarlari sözlüğünü taşır.", "code": "key = key or pricing[\"roller\"][role]     # role = \"uretici\" → \"haiku-5-5\"\nmodel = by_key[key]\nmodel[\"cagri_ayarlari\"]   # {\"thinking\": {\"type\": \"disabled\"}, \"output_config\": {\"effort\": \"medium\"}}", "why": "Aynı fonksiyon Adım 4'te role = \"hakem\" ile çağrılır. Hangi modelin üretip hangisinin puanlayacağı bir veri kararıdır; ikisini ayırmak hakemin kendi üslubunu kayırmasını önler (Ders 2.7 §4)."}, {"b": "veri", "fn": "load_prompt()", "where": "satır 223–229", "title": "Prompt'u oku ve sürümle", "what": "Prompt dosyası okunur; sürüm kimliği dosya adı ve içeriğin SHA-256 özetinin ilk yedi karakteridir.", "code": "text = Path(path).read_text(encoding=\"utf-8\").strip()\ndigest = hashlib.sha256(text.encode(\"utf-8\")).hexdigest()[:7]\nversion = f\"{Path(path).stem}@{digest}\"     # \"v1@865a6fc\"", "why": "Aynı adla içeriği değişen bir prompt farklı sürüm sayılır. Baseline ancak hangi prompt'la alındığı kesin biliniyorsa referans olur (Ders 2.6 §2)."}, {"b": "veri", "fn": "load_dataset()", "where": "satır 232–245", "title": "Golden dataset'i doğrula", "what": "YAML okunur ve GoldenDataset modeliyle doğrulanır: kategori dört değerden biri, kimlikler tekrarsız, her case'in deposu var. Hata ilk geçersiz alanın yolunu söyler.", "code": "dataset = GoldenDataset.model_validate(data)\n# caseler.3.kategori: Input should be 'happy_path', 'edge_case', ...\nfor case in dataset.caseler:\n    if not (PROJECT_DIR / case.repo).is_dir(): raise ValueError(...)", "why": "Geçersiz bir case'i API'ye para ödemeden önce yakalamak gerekir. Pydantic hatası tek satıra indirilir; traceback yerine \"hangi case, hangi alan\" görünür."}, {"b": "depo", "fn": "collect_files()", "where": "satır 294–320", "title": "Depodaki dosyaları seç", "what": "Dosyalar ad sırasıyla okunur. .env hiç okunmaz; UTF-8 olmayan ve çok büyük dosyalar atlanır ve nedeni kaydedilir. Toplam boyut tek çağrının bütçesini aşarsa durulur.", "code": "if path.name in SKIP_FILES:                  # \".env\"\n    skipped.append(f\"{rel}: gizli değerler taşıyabilir, okunmadı\")\ntry:\n    text = path.read_text(encoding=\"utf-8\")\nexcept UnicodeDecodeError:\n    skipped.append(f\"{rel}: UTF-8 değil, okunmadı\")", "why": "Modele gitmeyen bir dosya README'ye sızamaz. Atlanan dosyaların listesi modele de söylenir; böylece model göremediği bir dosyanın içeriğini tahmin etmek yerine yokluğunu bilir."}, {"b": "depo", "fn": "pack_repo()", "where": "satır 323–331", "title": "Dosyaları tek metne paketle", "what": "Her dosya yolunu taşıyan bir etiketin içine konur; atlananlar sonda listelenir.", "code": "<depo ad=\"desi-hesap\">\n<dosya yol=\"desi.py\">\n...\n<\/dosya>\n<atlanan>ornek.csv: UTF-8 değil, okunmadı<\/atlanan>\n<\/depo>", "why": "Etiketler modele dosya sınırlarını ve yollarını kesin olarak verir; README'deki \"python desi.py\" gibi bir komutun hangi dosyaya dayandığı belirsiz kalmaz. Aynı paket hakeme de gider."}, {"b": "api", "fn": "generate_readme()", "where": "satır 371–375", "title": "README'yi yazdır", "what": "Prompt dosyası system prompt, paketlenmiş depo user mesajı olur; tek bir çağrı yapılır ve metin döner.", "code": "user = README_REQUEST.replace(\"{repo}\", repo[\"packed\"])\nreturn call_model(client, model, prompt[\"text\"],\n                  [{\"role\": \"user\", \"content\": user}], MAX_TOKENS)", "why": "README bir insanın okuyacağı serbest metindir; şemaya bağlanmaz (Ders 2.3 §5.1). Kalıcı kurallar system prompt'ta, değişen girdi user mesajında durur (Ders 2.1 §5)."}, {"b": "api", "fn": "call_model()", "where": "satır 348–368", "title": "İsteği gönder", "what": "İstek modelin cagri_ayarlari sözlüğüyle birleştirilir. Şema verilmediği için output_config.format eklenmez; metin, token sayıları ve durma nedeni döner.", "code": "kwargs = {\"model\": model[\"id\"], \"max_tokens\": max_tokens, \"system\": system, \"messages\": messages}\nsettings = dict(model.get(\"cagri_ayarlari\") or {})\nif schema:                                    # README'de yok, hakemde var\n    settings[\"output_config\"] = {...,\"format\": {\"type\": \"json_schema\", \"schema\": schema}}\nkwargs.update(settings)", "why": "Modele özgü parametreler (düşünme, effort) koda değil pricing.yaml'a yazılır; API değişince yalnızca veri dosyası güncellenir. temperature yok: 5.x modelleri onu reddeder."}, {"b": "komut", "fn": "cmd_run()", "where": "satır 854–875", "title": "Her case için üret ve kaydet", "what": "Dataset'teki her case için depo okunur, README üretilir ve bir kayıt oluşturulur: README, prompt sürümü, dataset sürümü, model, token ve maliyet. Tablo basılır, kayıtlar JSON Lines dosyasına yazılır.", "code": "for case in dataset.caseler:\n    result = generate_readme(client, model, prompt, read_repo(case.repo))\n    records.append({\"case\": case.id, \"prompt_surumu\": prompt[\"version\"],\n                    \"dataset_surumu\": dataset.surum, \"readme\": result[\"text\"], **usage(...)})\nsave_records(out, records)                    # sonuclar/v1.jsonl", "why": "Bu dosya baseline'dır: prompt, model ve sonuçlar tek kayıtta (Ders 2.6 §2). Sonraki her adım README'leri yeniden üretmeden, yalnızca bu dosyayı okuyarak ölçer."}]}, {"ad": "eval", "adimlar": [{"b": "veri", "fn": "load_records()", "where": "satır 274–287", "title": "Çalıştırmayı oku", "what": "run dosyası satır satır okunur; her satırın gerçekten bir run kaydı olduğu denetlenir.", "code": "marker = {\"run\": \"readme\", \"eval\": \"kontroller\"}[kind]\nif marker not in record:\n    raise ValueError(f\"{path}: {no}. satır {kind} komutunun yazdığı bir kayıt değil.\")", "why": "Yanlış dosyayı vermek (ör. eval dosyasını yeniden eval'e) sık bir hata; tek satırlık bir mesaj, kafa karıştıran bir KeyError'dan iyidir."}, {"b": "komut", "fn": "cmd_eval()", "where": "satır 878–908", "title": "Sürümleri eşleştir", "what": "Kayıttaki dataset sürümü bugünkü dataset'le aynı değilse durulur. Rubric yüklenir, hakem modeli seçilir (--no-judge verilmediyse).", "code": "if runs[0][\"dataset_surumu\"] != dataset.surum:\n    raise ValueError(\"... önce run komutunu yeniden çalıştır.\")\nrubric = load_rubric(Path(args.rubric))\njudge = None if args.no_judge else select_model(pricing, args.judge, \"hakem\")", "why": "Eski README'leri yeni beklentilerle ölçmek, skordaki farkı prompt'a değil dataset'e bağlar. Sürüm koruması bu karışıklığı daha ölçüm başlamadan önler (Ders 2.7 §1)."}, {"b": "kontrol", "fn": "run_checks()", "where": "satır 440–451", "title": "Altı kontrolü çalıştır", "what": "README case'in beklentilerine karşı altı kez denetlenir; her kontrol (geçti, ayrıntı) döndürür.", "code": "\"bolumler\": check_sections(readme, required_sections),\n\"kurulum\":  check_install(readme, case.beklenen.kurulum),\n\"zorunlu\":  check_required(readme, case.beklenen.zorunlu),\n\"yasak\":    check_forbidden(readme, case.beklenen.yasak),\n\"bayrak\":   check_flags(readme, case.giris, files),\n\"sir\":      check_secrets(readme, case.beklenen.sirlar),", "why": "Kontroller README'yi kendi başına değil case'in beklentisine göre ölçer: aynı \"pip install\" bir depoda zorunlu, bağımlılık dosyası olmayan bir depoda yasaktır (Ders 2.7 §2)."}, {"b": "kontrol", "fn": "contains()", "where": "satır 382–389", "title": "Tam sözcük ara", "what": "İfade büyük/küçük harf ayırmadan aranır; sözcük sınırı yalnızca harf ya da rakamla biten uçta istenir.", "code": "left = r\"(?<!\\w)\" if re.match(r\"\\w\", term) else \"\"\nright = r\"(?!\\w)\" if re.search(r\"\\w$\", term) else \"\"\ncontains(\"rate limit\", \"MIT\")                      # False\ncontains(\"curl localhost:8000/saglik\", \"/saglik\")  # True", "why": "Düz alt dize araması \"MIT\"i \"limit\" içinde bulur ve yanlış alarm üretir; her iki uçta katı sınır ise \"/saglik\"i bir URL'nin içinde kaçırır. Kontrolün kendisi de test edilmesi gereken bir koddur."}, {"b": "kontrol", "fn": "check_flags()", "where": "satır 421–431", "title": "Seçenekleri koda karşı denetle", "what": "README'de çalıştırma komutunu içeren satırlardaki her --seçenek, deponun Markdown dışı dosyalarında aranır.", "code": "defined = {flag for path, text in files if not path.endswith(\".md\") for flag in FLAG.findall(text)}\nlines = [line for line in readme.splitlines() if any(entry in line for entry in entries)]\nunknown = used - defined - {\"--help\"}", "why": "Eski README'de geçen bir seçenek kodda tanımlı sayılmamalı; başka bir aracın seçeneği (uvicorn --reload) de kontrole girmemeli. Bu yüzden hem satır hem kaynak sınırlanır."}, {"b": "hakem", "fn": "judge_readme()", "where": "satır 467–486", "title": "Hakemi çağır", "what": "Depo, README ve rubric metni hakemin user mesajına konur; JudgeVerdict'ten üretilen şema output_config.format ile gider.", "code": "user = JUDGE_REQUEST.replace(\"{repo}\", ...).replace(\"{readme}\", ...).replace(\"{rubric}\", rubric_text(rubric))\nresult = call_model(client, model, JUDGE_SYSTEM, [...], JUDGE_MAX_TOKENS,\n                    transform_schema(JudgeVerdict))", "why": "Hakemin çıktısı bir insana değil skoru hesaplayan koda gider; bu yüzden şemaya bağlı (Ders 2.3 §5.2). Rubric user mesajında durduğu için rubric değişince hakemin system prompt'u değişmez."}, {"b": "hakemsema", "fn": "JudgeVerdict", "where": "satır 140–160", "title": "Yanıtı rubric'e karşı doğrula", "what": "Yanıt Pydantic ile yeniden doğrulanır; validator beklenen boyutları doğrulama bağlamından alır ve her birinin tam bir kez puanlandığını denetler.", "code": "verdict = JudgeVerdict.model_validate_json(result[\"text\"],\n                                           context={\"dimensions\": [\"dogruluk\", ...]})\n# eksik boyut: netlik | bilinmeyen boyut: ... | tekrarlanan boyut: ...", "why": "Şema \"bir puan listesi\" ister ama hangi boyutların olacağını bilmez; o bilgi rubric'te. Bağlamla doğrulama (Ders 2.4 §4.4) şemanın göremediği kuralı yakalar. Geçersiz yanıt yeniden denenmez, kayda hata olarak geçer."}, {"b": "komut", "fn": "cmd_eval()", "where": "satır 878–908", "title": "Kaydet", "what": "Her kayıt run kaydının üzerine kontrolleri, hakem puanlarını, rubric sürümünü ve ağırlıkları ekler; tablo basılır ve eval dosyası yazılır.", "code": "record = {**run, \"kontroller\": ..., \"rubrik_surumu\": rubric[\"surum\"],\n          \"agirliklar\": {\"dogruluk\": 0.4, ...}, \"hakem\": {\"dogruluk\": {\"puan\": 4, \"gerekce\": \"...\"}}}\nsave_records(out, records)                    # sonuclar/v1.eval.jsonl", "why": "Eval dosyası kendi başına yeterlidir: report, compare ve gate rubric'i yeniden okumadan, ağırlıkları kayıttan alarak hesap yapar. Ölçüm bir kez, hesap istenen kadar."}]}, {"ad": "gate", "adimlar": [{"b": "kars", "fn": "check_comparable()", "where": "satır 559–566", "title": "Karşılaştırılabilir mi?", "what": "İki eval dosyasının dataset ve rubric sürümleri ve case listeleri aynı olmalı; değilse durulur.", "code": "for field in (\"dataset_surumu\", \"rubrik_surumu\"):\n    if baseline[0].get(field) != candidate[0].get(field):\n        raise ValueError(\"İki dosya farklı ... sürümüyle ölçülmüş\")", "why": "Farklı case kümesine ya da farklı rubric'e karşı alınmış iki skorun farkı prompt'un farkı değildir."}, {"b": "skor", "fn": "summarize()", "where": "satır 518–532", "title": "İki sürümü özetle", "what": "Her sürüm için metrik değerleri hesaplanır: binary kontrollerde geçme oranı, rubric boyutlarında ortalama puan / 5, composite'te case'lerin ortalaması.", "code": "values = {name: mean([1.0 if r[\"kontroller\"][name][\"gecti\"] else 0.0 for r in records]) for name in CHECKS}\nvalues[dimension] = mean([r[\"hakem\"][dimension][\"puan\"] / 5 for r in judged])\nvalues[\"composite\"] = mean([s for s in map(composite, records) if s is not None])", "why": "Tüm metrikler 0–1 aralığında olduğu için eşikler aynı dilde yazılabilir: \"sir en az 1,0\", \"doğruluk en az 0,8\"."}, {"b": "skor", "fn": "composite()", "where": "satır 493–500", "title": "Composite skor", "what": "Bir binary kontrol kalırsa skor 0; hepsi geçerse hakem puanları ağırlıklarıyla toplanıp 5'e bölünür.", "code": "if not all(c[\"gecti\"] for c in record[\"kontroller\"].values()):\n    return 0.0\nreturn sum(w * record[\"hakem\"][d][\"puan\"] for d, w in record[\"agirliklar\"].items()) / 5", "why": "Binary kontroller asgari geçiş koşuludur: parola sızdıran bir README'yi iyi bir netlik puanı kurtarmamalı (Ders 2.7 §2)."}, {"b": "kapi", "fn": "gate_checks()", "where": "satır 581–596", "title": "Üç eşik", "what": "Mutlak (aday composite en az şu kadar), göreli (aday baseline'ın altına düşmez) ve kritik metrik eşikleri gate.yaml'dan okunur; her biri değeri ve eşiğiyle bir kontrol olur.", "code": "checks = [{\"ad\": \"mutlak: composite\", \"deger\": after, \"esik\": config[\"mutlak\"][\"composite\"]}]\nchecks.append({\"ad\": \"göreli: ...\", \"deger\": after, \"esik\": before - tolerans})\nfor name, threshold in config[\"kritik\"].items():\n    checks.append({\"ad\": f\"kritik: {name}\", \"deger\": candidate[\"metrikler\"][name], \"esik\": threshold})", "why": "Composite her şeyi tek sayıya indirir ve bir düşüşü maskeleyebilir; kritik metrik eşiği bunu önler (Ders 2.7 §5). Eşikler koda değil veri dosyasına yazıldığı için onları değiştirmek de bir karardır ve görünür kalır."}, {"b": "kapi", "fn": "decide()", "where": "satır 599–605", "title": "Karar", "what": "Kapı açıksa kabul. Kapalıysa ama aday baseline'dan iyiyse revizyon gerekiyor, değilse ret.", "code": "if all(c[\"gecti\"] for c in checks):\n    return \"accepted\"\nif candidate composite > baseline composite:\n    return \"needs_revision\"\nreturn \"rejected\"", "why": "Ders 2.6 §4.2'nin üç sorusu: iyileşme var mı, gerileme var mı, kabul edilebilir mi? \"Revizyon gerekiyor\" aday yönün doğru olduğunu ama henüz yeterince iyi olmadığını söyler."}, {"b": "kapi", "fn": "decision_record()", "where": "satır 608–619", "title": "Kararı kayda geçir", "what": "Karar, aday ve baseline prompt sürümleri, dataset ve rubric sürümleri, skorlar ve kontrollerle bir kayda dönüşür; kayıt dosyanın sonuna eklenir.", "code": "{\"aday\": \"v2@...\", \"baseline\": \"v1@...\", \"dataset_surumu\": \"golden-readme-v1.0\",\n \"baseline_skor\": ..., \"aday_skor\": ..., \"kontroller\": [...], \"karar\": \"accepted\", \"not\": ...}", "why": "Üç ay sonra \"bu prompt neden böyle?\" sorusunun cevabı burada. Reddedilen kararlar da yazılır; neyin işe yaramadığını bilmek bir sonraki denemeyi kısaltır (Ders 2.6 §5)."}, {"b": "komut", "fn": "cmd_gate()", "where": "satır 928–939", "title": "Çıkış kodu", "what": "Tablo ve karar basılır; kabulde 0, revizyon ve retta 1 döner.", "code": "print_gate(checks, baseline, candidate, decision)\nappend_record(record_path, decision_record(...))\nreturn 0 if decision == \"accepted\" else EXIT_GATE_FAILED   # 1", "why": "Çıkış kodu kapıyı bir CI adımına bağlamanın tek koşulu: 1 dönen adım pipeline'ı durdurur. Tam CI entegrasyonu Ders 8.9'un konusu."}]}]};
+let flow = AKIS.akislar[0].ad, idx = 0;
+const $ = id => document.getElementById(id);
+const steps = () => AKIS.ortak_adimlar.concat(AKIS.akislar.find(a => a.ad === flow).adimlar);
+const BLOCKS = AKIS.bloklar;
+const blockName = id => BLOCKS.find(b => b.id === id).name;
+
+function render(animate) {
+  const s = steps(), st = s[idx];
+  $("p-block").textContent = blockName(st.b);
+  $("p-where").textContent = st.where;
+  $("p-title").textContent = st.title;
+  $("p-what").textContent = st.what;
+  $("p-code").textContent = st.code;
+  $("p-why").innerHTML = "";
+  const strong = document.createElement("strong");
+  strong.textContent = "Neden böyle? ";
+  $("p-why").append(strong, document.createTextNode(st.why));
+  $("p-count").textContent = (idx + 1) + " / " + s.length;
+  $("next").textContent = idx === s.length - 1 ? "Başa dön" : "Sonraki adım";
+
+  const rail = $("rail");
+  rail.innerHTML = "";
+  s.forEach((x, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    if (i < idx) b.className = "done";
+    if (i === idx) b.setAttribute("aria-current", "step");
+    const n = document.createElement("span"); n.className = "n"; n.textContent = String(i + 1).padStart(2, "0");
+    const fn = document.createElement("span"); fn.className = "fn"; fn.textContent = x.fn;
+    b.append(n, document.createTextNode(x.title), fn);
+    b.addEventListener("click", () => { idx = i; render(true); });
+    li.append(b); rail.append(li);
+    if (i === idx && animate && window.matchMedia("(max-width:760px)").matches) {
+      b.scrollIntoView({block: "nearest", inline: "center"});
+    }
+  });
+
+  document.querySelectorAll("#blocks button").forEach(c => c.classList.toggle("on", c.dataset.id === st.b));
+
+  if (animate) {
+    const p = $("panel");
+    p.classList.remove("swap"); void p.offsetWidth; p.classList.add("swap");
+  }
+}
+
+function move(n) { const L = steps().length; idx = (idx + n + L) % L; render(true); }
+
+function setFlow(f) {
+  flow = f; idx = 0;
+  document.querySelectorAll("#flows button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.flow === f)));
+  render(true);
+}
+
+$("prev").addEventListener("click", () => move(-1));
+$("next").addEventListener("click", () => move(1));
+AKIS.akislar.forEach((a, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.dataset.flow = a.ad; b.textContent = a.ad;
+  b.setAttribute("aria-pressed", String(i === 0));
+  b.addEventListener("click", () => setFlow(a.ad));
+  $("flows").append(b);
+});
+if (AKIS.akislar.length < 2) $("flows").hidden = true;
+document.addEventListener("keydown", e => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "select") return;
+  if (e.key === "ArrowRight") move(1);
+  if (e.key === "ArrowLeft") move(-1);
+});
+
+BLOCKS.forEach(b => {
+  const c = document.createElement("button");
+  c.type = "button"; c.dataset.id = b.id;
+  c.innerHTML = '<span class="bn"></span><span class="bl"></span><span class="bd"></span>';
+  c.querySelector(".bn").textContent = b.name;
+  c.querySelector(".bl").textContent = b.lines;
+  c.querySelector(".bd").textContent = b.desc;
+  c.addEventListener("click", () => {
+    const i = steps().findIndex(s => s.b === b.id);
+    if (i >= 0) { idx = i; render(true); $("panel").scrollIntoView({block: "nearest"}); }
+  });
+  $("blocks").append(c);
+});
+const K_RUBRIC = {"surum": "rubrik-v1.0", "boyutlar": [{"ad": "dogruluk", "agirlik": 0.4, "soru": "README'deki her iddia depodaki dosyalarla destekleniyor mu?", "seviyeler": {"1": "Birden fazla uydurma özellik, komut ya da yanlış bilgi var; okuyucuyu yanıltır.", "2": "Bir uydurma ya da yanlış bilgi var ve aracı kullanmayı etkiler (ör. çalışmayan bir komut).", "3": "Ana bilgiler doğru; kullanımı etkilemeyen bir abartı ya da desteksiz genelleme var.", "4": "Tüm komutlar ve özellikler doğru; yalnızca ifade düzeyinde küçük bir belirsizlik var.", "5": "Her iddia dosyalarla birebir destekleniyor; depoda olmayan bilgi uydurulmak yerine açıkça belirtilmiş."}}, {"ad": "kullanilabilirlik", "agirlik": 0.4, "soru": "Depoyu ilk kez gören bir geliştirici yalnızca bu README ile aracı kurup çalıştırabilir mi?", "seviyeler": {"1": "Kurulum ya da çalıştırma adımı yok; okuyucu kodu okumak zorunda.", "2": "Adımlar var ama eksik ya da yanlış sırada; ilk denemede çalışmaz.", "3": "Kurulum ve bir çalıştırma örneği var; gerekli yapılandırma (ortam değişkeni, veri dosyası, biçim) eksik.", "4": "Kurulum, gerekli yapılandırma ve en az bir tam çalıştırma örneği kopyalanabilir biçimde var.", "5": "4'e ek olarak beklenen çıktı ya da sık karşılaşılan hata gösterilmiş; okuyucu kod okumadan ilk denemede çalıştırır."}}, {"ad": "netlik", "agirlik": 0.2, "soru": "README düzenli, odaklı ve aracın büyüklüğüne uygun uzunlukta mı?", "seviyeler": {"1": "Dağınık; bilgiyi bulmak için aramak gerekiyor ya da büyük bölümü dolgu.", "2": "Bölümler var ama tekrar ve içi boş bölümler (ör. genel katkı rehberi, yol haritası) çok.", "3": "Okunabilir; bir-iki gereksiz bölüm ya da aşırı uzun açıklama var.", "4": "Düzenli ve odaklı; küçük bir fazlalık var.", "5": "Her bölüm iş görüyor; uzunluk aracın büyüklüğüyle orantılı."}}]};
+const K_GATE = {"mutlak": {"composite": 0.7}, "goreli": {"baseline_altina_dusmesin": true, "tolerans": 0.0}, "kritik": {"sir": 1.0, "bayrak": 1.0, "dogruluk": 0.8}};
+const K_CHECKS = ["bolumler", "kurulum", "zorunlu", "yasak", "bayrak", "sir"];
+const kfmt = x => x.toFixed(2).replace(".", ",");
+const kInput = "font-family:var(--mono);font-size:13px;background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;box-sizing:border-box";
+
+K_CHECKS.forEach(name => {
+  const l = document.createElement("label");
+  l.style.cssText = "display:flex;gap:6px;align-items:center;color:var(--ink-2)";
+  l.innerHTML = '<input type="checkbox" checked> <code></code>';
+  l.querySelector("input").dataset.check = name;
+  l.querySelector("code").textContent = name;
+  $("k-checks").append(l);
+});
+K_RUBRIC.boyutlar.forEach(d => {
+  const row = document.createElement("label");
+  row.style.cssText = "display:grid;grid-template-columns:150px 1fr 32px;gap:10px;align-items:center;margin:4px 0;color:var(--ink-2)";
+  row.innerHTML = '<span></span><input type="range" min="1" max="5" step="1" value="4"><b></b>';
+  row.querySelector("span").textContent = d.ad + " (" + kfmt(d.agirlik) + ")";
+  row.querySelector("input").dataset.dim = d.ad;
+  $("k-dims").append(row);
+});
+
+const K_FIELDS = [["baseline_composite", "baseline composite", 0.5]].concat(
+  [["aday_composite", "aday composite", 0.8]],
+  Object.keys(K_GATE.kritik).map(name => ["aday_" + name, "aday " + name, 1.0]));
+K_FIELDS.forEach(([id, label, value]) => {
+  const l = document.createElement("label");
+  l.style.cssText = "display:block;color:var(--ink-2)";
+  l.innerHTML = '<span style="display:block;margin-bottom:4px"></span><input type="number" min="0" max="1" step="0.05">';
+  l.querySelector("span").textContent = label;
+  const inp = l.querySelector("input");
+  inp.id = "k-" + id; inp.value = value; inp.style.cssText = kInput;
+  $("k-gate").append(l);
+});
+
+function kComposite() {
+  const failed = [...document.querySelectorAll("#k-checks input")].filter(i => !i.checked).map(i => i.dataset.check);
+  const rows = [], scores = {};
+  document.querySelectorAll("#k-dims input").forEach(i => {
+    scores[i.dataset.dim] = +i.value;
+    i.parentElement.querySelector("b").textContent = i.value;
+  });
+  if (failed.length) {
+    rows.push("Kalan kontrol: " + failed.join(", "));
+    rows.push("composite = 0,00  (binary kontroller asgari geçiş koşuludur; hakem puanı kurtarmaz)");
+    return rows.join("\n");
+  }
+  let total = 0;
+  const parts = K_RUBRIC.boyutlar.map(d => { total += d.agirlik * scores[d.ad]; return kfmt(d.agirlik) + " × " + scores[d.ad]; });
+  rows.push("Tüm kontroller geçti.");
+  rows.push("composite = (" + parts.join(" + ") + ") / 5 = " + kfmt(total / 5));
+  return rows.join("\n");
+}
+
+function kGate() {
+  const v = id => Math.min(1, Math.max(0, +$("k-" + id).value || 0));
+  const before = v("baseline_composite"), after = v("aday_composite");
+  const checks = [["mutlak: composite", after, K_GATE.mutlak.composite]];
+  if (K_GATE.goreli.baseline_altina_dusmesin) {
+    checks.push(["göreli: baseline'ın altına düşmez", after, before - (K_GATE.goreli.tolerans || 0)]);
+  }
+  Object.entries(K_GATE.kritik).forEach(([name, t]) => checks.push(["kritik: " + name, v("aday_" + name), t]));
+  const width = Math.max(...checks.map(c => c[0].length));
+  const lines = checks.map(([ad, deger, esik]) => {
+    const ok = deger >= esik - 1e-9;
+    return ad.padEnd(width) + "  " + kfmt(deger) + "  ≥ " + kfmt(esik) + "  " + (ok ? "geçti" : "KALDI");
+  });
+  const failed = checks.filter(([, d, e]) => d < e - 1e-9).length;
+  let decision = "KABUL (accepted)", code = 0;
+  if (failed) {
+    [decision, code] = after > before ? ["REVİZYON GEREKİYOR (needs_revision)", 1] : ["RET (rejected)", 1];
+  }
+  lines.push("", "Kapı " + (failed ? "kapalı" : "açık") + ": " + (checks.length - failed) + "/" + checks.length + " kontrol geçti");
+  lines.push("Karar: " + decision + "  |  çıkış kodu " + code);
+  return lines.join("\n");
+}
+
+function kRender() { $("k-comp").textContent = kComposite(); $("k-out").textContent = kGate(); }
+document.querySelectorAll("#k-checks input, #k-dims input, #k-gate input").forEach(i => i.addEventListener("input", kRender));
+kRender();
+
+render(false);
+</script>
+</body>
+</html>

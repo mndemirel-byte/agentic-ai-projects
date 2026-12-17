@@ -1,0 +1,16 @@
+{
+  "name": "rota-planlayici",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Depodan çıkan teslimatları araçlara bölüp en yakın komşu sırasıyla rota üretir",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dayjs": "^1.11.13"
+  }
+}

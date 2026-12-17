@@ -1,0 +1,35 @@
+# Scoring rubric: README kalitesinin dereceli boyutları (Ders 2.7 §3). Hakem model her boyutu 1–5 arasında puanlar.
+# Seviyeler birbirinden ayrışmalı: bir seviyeden ötekine geçişi belirleyen ölçüt açıkça yazılır.
+# Ağırlıkların toplamı 1'dir; composite skor bu ağırlıklarla hesaplanır (Ders 2.7 §2).
+
+surum: rubrik-v1.0
+boyutlar:
+  - ad: dogruluk
+    agirlik: 0.4
+    soru: README'deki her iddia depodaki dosyalarla destekleniyor mu?
+    seviyeler:
+      1: Birden fazla uydurma özellik, komut ya da yanlış bilgi var; okuyucuyu yanıltır.
+      2: Bir uydurma ya da yanlış bilgi var ve aracı kullanmayı etkiler (ör. çalışmayan bir komut).
+      3: Ana bilgiler doğru; kullanımı etkilemeyen bir abartı ya da desteksiz genelleme var.
+      4: Tüm komutlar ve özellikler doğru; yalnızca ifade düzeyinde küçük bir belirsizlik var.
+      5: Her iddia dosyalarla birebir destekleniyor; depoda olmayan bilgi uydurulmak yerine açıkça belirtilmiş.
+
+  - ad: kullanilabilirlik
+    agirlik: 0.4
+    soru: Depoyu ilk kez gören bir geliştirici yalnızca bu README ile aracı kurup çalıştırabilir mi?
+    seviyeler:
+      1: Kurulum ya da çalıştırma adımı yok; okuyucu kodu okumak zorunda.
+      2: Adımlar var ama eksik ya da yanlış sırada; ilk denemede çalışmaz.
+      3: Kurulum ve bir çalıştırma örneği var; gerekli yapılandırma (ortam değişkeni, veri dosyası, biçim) eksik.
+      4: Kurulum, gerekli yapılandırma ve en az bir tam çalıştırma örneği kopyalanabilir biçimde var.
+      5: 4'e ek olarak beklenen çıktı ya da sık karşılaşılan hata gösterilmiş; okuyucu kod okumadan ilk denemede çalıştırır.
+
+  - ad: netlik
+    agirlik: 0.2
+    soru: README düzenli, odaklı ve aracın büyüklüğüne uygun uzunlukta mı?
+    seviyeler:
+      1: Dağınık; bilgiyi bulmak için aramak gerekiyor ya da büyük bölümü dolgu.
+      2: Bölümler var ama tekrar ve içi boş bölümler (ör. genel katkı rehberi, yol haritası) çok.
+      3: Okunabilir; bir-iki gereksiz bölüm ya da aşırı uzun açıklama var.
+      4: Düzenli ve odaklı; küçük bir fazlalık var.
+      5: Her bölüm iş görüyor; uzunluk aracın büyüklüğüyle orantılı.

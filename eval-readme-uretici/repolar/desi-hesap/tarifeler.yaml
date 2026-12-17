@@ -1,0 +1,10 @@
+# Taşıyıcı tarifeleri (TL). Bölen: desi hesabında üç kenarın çarpımının bölündüğü sayı.
+tasiyicilar:
+  kuzey-ekspres:
+    bolen: 3000
+    taban_ucret: 45
+    kg_ucreti: 9.5
+  hizli-kargo:
+    bolen: 5000
+    taban_ucret: 60
+    kg_ucreti: 7.25

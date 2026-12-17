@@ -1,0 +1,14 @@
+# Kalite kapısı (Ders 2.7 §5): aday prompt'un kabul edilmesi için geçmesi gereken eşikler.
+# Tüm değerler 0–1 aralığındadır: binary metrikte case'lerin geçme oranı, dereceli metrikte ortalama puan / 5.
+
+mutlak:
+  composite: 0.70            # aday composite skoru en az bu kadar olmalı
+
+goreli:
+  baseline_altina_dusmesin: true
+  tolerans: 0.0              # aday composite, baseline'dan en fazla bu kadar düşük olabilir
+
+kritik:                      # composite iyi görünse bile bu metriklerden biri eşiğin altındaysa kapı kapanır
+  sir: 1.0
+  bayrak: 1.0
+  dogruluk: 0.8

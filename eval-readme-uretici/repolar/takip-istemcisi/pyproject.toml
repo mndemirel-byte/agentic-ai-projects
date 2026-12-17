@@ -1,0 +1,10 @@
+[project]
+name = "kuzey-takip"
+version = "0.3.0"
+description = "Kuzey Lojistik gönderi takip API'si için Python istemcisi"
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

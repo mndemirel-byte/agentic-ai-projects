@@ -1,0 +1,247 @@
+---
+title: "Eval'li README üretici"
+slug: "eval-readme-uretici"
+course: "agentic-ai-dev"
+phase: "prompt-engineering"
+type: "bireysel"
+difficulty: "orta"
+estimated_hours: 5
+description: "Kod deposundan README üreten bir CLI yaz; golden dataset, deterministik kontroller ve rubric'e bağlı LLM-as-judge ile kaliteyi ölç, iki prompt sürümünü karşılaştır ve kabul kararını eşikli bir kalite kapısına bağla."
+tags: ["eval", "golden-dataset", "llm-as-judge", "scoring-rubric", "prompt-iteration", "structured-output"]
+repo_url: "https://github.com/mndemirel-byte/agentic-ai-projects/tree/main/eval-readme-uretici"
+demo_kind: "terminal"
+prerequisites_lessons:
+  - "system-prompt-mimarisi"
+  - "structured-output-alma"
+  - "schema-validation-entegrasyonu"
+  - "prompt-iteration-dongusu"
+  - "eval-mindset"
+---
+
+## Ne yapacaksın?
+
+Bir kod deposunun dosyalarını okuyup Claude'a README yazdıran bir komut satırı aracı yazacaksın; ardından bu aracın ne kadar iyi olduğunu göz kararıyla değil, ölçerek söyleyeceksin. On depoluk bir golden dataset, altı deterministik kontrol ve rubric'e bağlı bir hakem model her README'yi puanlayacak; iki prompt sürümünü case case karşılaştıracak ve yeni sürümün kabul edilip edilmeyeceğine eşikli bir kalite kapısının karar vermesini sağlayacaksın.
+
+<ProjectDemo />
+
+## Bu proje neden var?
+
+Aşama 2'nin ilk beş dersi bir LLM çağrısını tahmin edilebilir kılmanın katmanlarını kurdu: katmanlı system prompt, structured output, şema ve iş kuralı doğrulaması, adım arası kapılar. Son iki ders bir soru sordu: bir prompt değişikliğinin gerçekten daha iyi olduğunu nasıl bilirsin? Ders 2.6 baseline, golden input ve A/B karşılaştırmayla cevabın küçük ölçekli hâlini, Ders 2.7 golden dataset, rubric, LLM-as-judge ve CI kapısıyla sistematik hâlini verdi. Bu projede o disiplini gerçek bir ürünün etrafına kuruyorsun.
+
+README üretimi bunun için iyi bir test alanı, çünkü güncel modeller iyi README yazar. Haiku 5.5 tek cümlelik bir prompt'la bile akıcı, örnekli, büyük ölçüde doğru bir README üretir; sorunlar okurken gözden kaçan yerlerdedir: koddan düşük yazılmış bir Python sürümü, depoda karşılığı olmayan bir lisans bölümü, ekibin başlık sözleşmesine uymayan bir yapı. Göz kararı bunları yakalamaz; ölçüm yakalar. Aynı şekilde "daha profesyonel" görünen ikinci bir prompt'un her case'te daha iyi olduğunu da ölçmeden bilemezsin. Örnek repodaki referans ölçüm ikisini de gösteriyor: v1'in on README'sinden yalnızca üçü ekip sözleşmesinin tüm kontrollerinden geçti, ama hakem doğrulukta onuna da 4 ya da 5 verdi. Beş katmanlı v2 onunda geçti ve composite'i 0,28'den 0,90'a taşıdı; aynı değişiklik bir case'i geriletti ve doğruluğu 0,94'ten 0,90'a düşürdü.
+
+Aynı aşamanın "Vibe Check'ten Eval'e: Golden Dataset ve LLM-as-Judge" workshop'u eval'i kurmaya ve hakemi ölçmeye odaklanır: var olan çıktılar üzerinde hata analizi yapar ve hakemin insanla ne kadar uyuştuğunu ölçer. Bu proje ise eval'le ürün geliştirir: rubric'i prompt'tan önce yazar, iki sürümü aynı dataset'te karşılaştırır ve kararı bir kapıya bağlar. İkisi birbirini tamamlar. Aşama 3'te tool tanımlarını, Aşama 4'te agent workflow'larını aynı döngüyle ölçeceksin; Aşama 8'de bu kapı bir CI pipeline'ının adımı olacak.
+
+## İsterler
+
+Projenin sonunda `calisma/readmegen.py` dosyan aşağıdaki işleri yapıyor olmalı. Bu liste aynı zamanda projeyi bitirip bitirmediğini kontrol edeceğin ölçüttür.
+
+### `generate` komutu
+
+- **Depo okuma:** Bir depo klasörünün metin dosyalarını alt klasörler dahil ad sırasıyla okur. `.env` dosyaları hiç okunmaz; UTF-8 olmayan ve 20.000 karakterden uzun dosyalar atlanır ve modele `<atlanan>` satırıyla bildirilir. Toplam 60.000 karakteri aşan depo tek satırlık bir hatayla reddedilir.
+- **Prompt bir veri dosyasıdır:** System prompt `promptlar/` klasöründeki bir dosyadan okunur (`--prompt`). Prompt'un sürüm kimliği dosya adı ve içeriğin kısa özetidir (ör. `v1@865a6fc`); içerik değişince kimlik de değişir.
+- **Tek çağrı:** README tek bir çağrıyla, serbest metin olarak üretilir ve ekrana basılır; altında prompt sürümü, dosya sayısı, token ve maliyet yazar. `--out` README'yi bir dosyaya da yazar.
+
+### `run` komutu
+
+- **Golden dataset:** `golden/dataset.yaml` Pydantic modelleriyle okunur ve API'ye gitmeden doğrulanır: kategori dört değerden biridir, case kimlikleri tekrarlanmaz, her case'in deposu vardır.
+- **Baseline kaydı:** Dataset'teki her depo için README üretilir; her kayıt README'yi, prompt sürümünü, dataset sürümünü, modeli, token sayılarını ve maliyeti taşır. Kayıtlar `sonuclar/<prompt adı>.jsonl` dosyasına yazılır.
+
+### `eval` komutu
+
+- **Altı binary kontrol:** Her README kendi case'inin beklentilerine göre denetlenir: zorunlu bölümler, depoya uygun kurulum komutu (bağımlılık dosyası yoksa hiç kurulum komutu yok), zorunlu ifadeler, yasak ifadeler, komut satırlarındaki seçeneklerin kodda tanımlı olması ve gizli değerlerin sızmaması. İfadeler tam sözcük olarak aranır. Kalan her kontrol nedenini yazar; sızan bir değer ekranda yalnızca ilk üç karakteriyle görünür.
+- **Hakem:** Her README, depo dosyaları ve rubric ile birlikte üreticiden farklı bir modele gider. Hakem her rubric boyutu için önce gerekçe, sonra 1–5 puan yazar; yanıt `output_config.format` ile şemaya bağlı gelir ve her boyutun tam bir kez puanlandığı yerelde doğrulanır. Geçersiz yanıt yeniden denenmez, kayda hata olarak geçer. İstekte `temperature` yoktur.
+- **Sürüm koruması:** `run` kaydının dataset sürümü bugünkü dataset'le aynı değilse eval reddedilir. `--no-judge` hakemi kapatır; bu modda API anahtarı gerekmez.
+
+### `report` komutu
+
+- **Composite skor:** Binary kontrollerden biri kalan case'in composite skoru 0'dır; hepsi geçerse hakem puanları rubric ağırlıklarıyla toplanıp 5'e bölünür (0–1).
+- **Metrik tablosu:** Her binary kontrolün geçme oranı, her rubric boyutunun ortalama puanı ve composite ayrı satırlarda; altında kategori bazında case sayısı, tüm kontrollerden geçen case sayısı ve composite. `--case` tek case'in README'sini, kontrollerini ve hakem gerekçelerini gösterir. Komut API'ye gitmez.
+
+### `compare` komutu
+
+- **Case case fark:** İki eval dosyası case kimliğiyle eşlenir. Bir kontrolü kaybeden ya da composite'i 0,05'ten fazla düşen case geriledi, kontrol kazanan ya da 0,05'ten fazla yükselen case iyileşti sayılır; altında kontrol değişimleri ve metrik bazında önce/sonra tablosu. Farklı dataset ya da rubric sürümüyle ölçülmüş iki dosya karşılaştırılmaz.
+
+### `gate` komutu
+
+- **Üç eşik:** Aday sürüm `gate.yaml`'daki mutlak (composite), göreli (baseline'ın altına düşmez) ve kritik metrik eşiklerinden geçirilir. Kapı açıksa karar kabul, kapalıysa ama aday baseline'dan iyiyse revizyon gerekiyor, değilse ret.
+- **Karar kaydı ve çıkış kodu:** Her karar aday ve baseline prompt sürümleri, dataset ve rubric sürümleri, skorlar ve kontrollerle birlikte `sonuclar/kararlar.jsonl` dosyasına eklenir; eski kayıtlar silinmez. Kabulde çıkış kodu 0, diğer kararlarda 1, kullanıcı hatalarında 2'dir.
+
+### Davranış kuralları
+
+- **Veri koddan ayrıdır.** Model kimlikleri, fiyatlar, roller ve çağrı ayarları `pricing.yaml`, beklentiler `golden/dataset.yaml`, rubric `rubric.yaml`, eşikler `gate.yaml`, prompt'lar `promptlar/` klasöründen okunur.
+- **Hatalar anlaşılırdır.** API anahtarı tanımlı değilse ücretli komutlar API'ye gitmeden durur. Dosya bulunamazsa, model anahtarı yanlışsa ya da bir veri dosyası doğrulamadan geçmezse tek satırlık bir hata mesajı basılır; Python hata dökümü (traceback) gösterilmez.
+- **Sayılar Türkçe yazılır, Türkçe karakterler korunur.** Binlik ayırıcı nokta, ondalık ayırıcı virgüldür (`13.435` token, `$0,0079`, `0,72`). Dosyalar UTF-8 olarak okunur ve yazılır.
+
+## Mimari
+
+Araç tek bir Python dosyasıdır ve on altı bölümden oluşur; bölümler üç katmanda toplanır. **Üretim katmanı** (depo okuma, API çağrısı) bir deponun dosyalarını paketleyip README'yi yazdırır. **Ölçüm katmanı** (golden dataset ve hakem şemaları, deterministik kontroller, hakem, skorlama) her README'yi beklentilere ve rubric'e karşı puanlar. **Karar katmanı** (karşılaştırma, kalite kapısı) iki sürümün ölçümlerini yan yana koyar ve kapının kararını verir. Prompt'lar, veri yükleme, hesaplamalar, biçimlendirme, kayıt, komutlar ve giriş noktası bölümleri üç katmanın ortak altyapısıdır.
+
+Bir eval döngüsünde veri şu yolu izler: `run` golden dataset'teki her depo için README üretir ve kayıtları `sonuclar/v1.jsonl` dosyasına yazar. `eval` bu dosyayı okur; her README'yi deterministik kontrollerden geçirir, ardından hakeme puanlatır ve sonuçları `sonuclar/v1.eval.jsonl` dosyasına yazar. `report`, `compare` ve `gate` yalnızca eval dosyalarını okur.
+
+Bu ayrımın iki pratik faydası var. Pahalı adımlar (README üretmek, hakem çağırmak) bir kez yapılır; skor, karşılaştırma ve kapı istenen kadar, ücretsiz hesaplanır. Rubric ağırlıklarını ya da kapı eşiklerini değiştirmek yeni bir ölçüm gerektirmez. Kontroller, skorlama, karşılaştırma ve kapı API'ye bağlı olmadığı için gerçek bir çağrı yapmadan test edilebilir; örnek repodaki testler sahte bir istemciyle tam olarak bunu yapıyor.
+
+## Ön koşullar
+
+**Tamamlanmış olması gereken dersler**
+
+- `system-prompt-mimarisi` (Ders 2.1): beş katman, kısıtların hallucination'daki rolü, prompt'un iteratif geliştirilmesi
+- `structured-output-alma` (Ders 2.3): serbest metin mi, şema mı kararı; structured outputs
+- `schema-validation-entegrasyonu` (Ders 2.4): Pydantic ile doğrulama, bağlamla doğrulama
+- `prompt-iteration-dongusu` (Ders 2.6): baseline, property-based validation, A/B karşılaştırma, regression, decision record
+- `eval-mindset` (Ders 2.7): golden dataset, binary/graded/composite metrikler, scoring rubric, LLM-as-judge, CI eval gate
+
+Ders 2.2'deki reasoning scaffolding (gerekçeyi karardan önce yazdırmak) hakem şemasında kullanılır. Aşama 1'deki API çağrısı ve maliyet hesabı (Ders 1.4), context bütçesi (Ders 1.3) ve non-determinism (Ders 1.5) bilgisi varsayılır.
+
+**Gerekli araçlar**
+
+- Python 3.10 veya üzeri
+- Git ve bir GitHub hesabı
+- Bir Anthropic API anahtarı
+- Bir terminal ve bir kod editörü
+
+<Callout type="tip">
+README'leri Haiku 5.5 yazar; on deponun tamamı bir sentin altında kalır. Hakem Sonnet 5.5'tir ve bir `eval` turunun asıl maliyeti oradadır: referans ölçümde on hakem çağrısı yaklaşık 15 sent, rehberin tamamı yaklaşık 30 sent tuttu. `eval --no-judge`, `report`, `compare` ve `gate` çağrı yapmaz; repodaki `sonuclar/v1.*` ve `sonuclar/v2.*` dosyaları gerçek bir ölçümle gelir, bu komutları anahtar tanımlamadan o dosyalarla deneyebilirsin.
+</Callout>
+
+## Örnek repo nasıl kullanılır?
+
+Proje, `agentic-ai-projects` reposunun `eval-readme-uretici` klasöründe duruyor. Klasörde başlangıç dosyaları, adım adım ara sürümler, tam çözüm, iki kod rehberi ve gerçek bir ölçümün sonuçları var. Hepsini aynı anda açman gerekmiyor; aşağıdaki tablo hangisine ne zaman başvuracağını gösteriyor.
+
+| Yol | Ne işe yarar | Ne zaman kullanılır |
+|-----|--------------|---------------------|
+| `calisma/` | Kendi `readmegen.py` dosyanı yazacağın boş klasör | Projenin başından sonuna |
+| `repolar/` | Kurgusal Kuzey Lojistik'in README'si olmayan on iç aracı; bazıları bilerek tuzak taşır | 1. adımdan itibaren |
+| `pricing.yaml` | İki modelin kimlik, fiyat ve çağrı ayarları; üretici ve hakem rolleri | 1. adımdan itibaren kodun okur |
+| `promptlar/` | Üreticinin system prompt sürümleri: naif `v1.md` ve beş katmanlı `v2.md` | 1. adımda v1, 6. adımda v2 |
+| `golden/dataset.yaml` | On case, kategorileri ve beklentileri; başında ekip sözleşmesi | 2. adımdan itibaren |
+| `rubric.yaml` | Hakemin üç boyutu, ağırlıkları ve 1–5 seviye tanımları | 4. adımdan itibaren |
+| `gate.yaml` | Kalite kapısının eşikleri | 7. adımda |
+| `sonuclar/` | Çalıştırma, eval ve karar kayıtları; gerçek bir ölçümle gelir | 2. adımdan itibaren |
+| `cozum/adim_1.py` … `adim_6.py` | Her adımın sonunda dosyanın ulaşması gereken hâl | Bir adımı bitirdiğinde karşılaştırmak için |
+| `cozum/readmegen.py` | Tam çözüm; 7. adımın sonu | Projeyi bitirdiğinde ya da tamamen takıldığında |
+| `kod-rehberi.html` | `run`, `eval` ve `gate` akışlarını fonksiyon fonksiyon anlatan etkileşimli sayfa; composite skor ve kapı denemesiyle | Fonksiyonların hangi sırayla çağrıldığını görmek istediğinde |
+| `kod-rehberi-yan-yana.html` | Tam çözüm solda, her parçanın açıklaması sağda | Belirli bir satırın neden öyle yazıldığını merak ettiğinde |
+| `demo.html` | Bu sayfadaki demo kartının çevrimdışı açılabilen kopyası | Platform dışında demoyu izlemek istediğinde |
+| `tests/` | Gerçek API çağrısı yapmayan testler | Çözümün mantığını incelemek istediğinde |
+| `Step-by-Step-GUIDE.md` | Yedi adımlık rehber: kod, komutlar, beklenen çıktılar | Projenin başından sonuna |
+
+### Adım adım rehber
+
+Projenin yedi adımı, her adımın kodu, çalıştırma komutları, beklenen çıktıları ve yaygın hataları repodaki [Step-by-Step-GUIDE.md](https://github.com/mndemirel-byte/agentic-ai-projects/blob/main/eval-readme-uretici/Step-by-Step-GUIDE.md) dosyasında. Rehber, kodu sıfırdan `calisma/readmegen.py` dosyasında adım adım büyütmen için yazıldı; projeye başladığında bu sayfadaki isterleri okuduktan sonra rehberi aç ve sırayla ilerle.
+
+### Önerilen çalışma biçimi
+
+1. **Başlamadan önce demoyu izle.** Bu sayfanın başındaki demo kartı bitmiş aracın yedi sahnesini ve her komuttaki parametrelerin anlamını gösteriyor. İlk iki sahneyi yan yana düşün: göz kararıyla iyi görünen bir README ve aynı prompt'un on case'teki kontrol tablosu. Projenin sorusu bu ikisi arasındaki fark.
+2. **Her adımda önce oku, sonra yaz.** Rehberdeki her adımın "Ne yapacaksın" ve "Neden" kısımlarını okumadan koda geçme. Kodu kopyalamak yerine elle yazmayı dene; kopyalayacaksan bile her satırı okuyarak geç.
+3. **Ölçmeden önce tahmin et.** `eval`, `report`, `compare` ve `gate` komutlarını çalıştırmadan önce sonucu tahmin edip bir kenara yaz. Eval'in değeri, tahmininin nerede yanıldığını göstermesinde.
+4. **Kontrol noktasında dur.** Her adımın sonundaki komutu çalıştır ve çıktını beklenen çıktıyla karşılaştır. README'ler, hakem puanları ve token sayıları senin çalıştırmanda farklı olacak; yapı, kontroller ve kapının davranışı aynı olmalı.
+5. **Takıldığında ara sürümle karşılaştır.** Dosyanı ilgili ara sürümle satır satır karşılaştır. Farkı görmek, çözümü baştan okumaktan daha öğreticidir.
+
+Ara sürümle karşılaştırmak için:
+
+```bash
+diff calisma/readmegen.py cozum/adim_4.py
+```
+
+Ara sürüm dosyaları kendi başına da çalışır. Bir adımda dosyan bozulduysa ve ilerlemek istiyorsan, o adımın ara sürümünü çalışma klasörüne kopyalayıp oradan devam edebilirsin:
+
+```bash
+cp cozum/adim_4.py calisma/readmegen.py
+```
+
+<Callout type="trap">
+Bu projenin iki kolay kestirmesi var ve ikisi de projeyi boşa çıkarır. Birincisi tam çözümü baştan okuyup "anladım" demek; çözümü yalnızca karşılaştırma için aç. İkincisi prompt'u golden dataset'e göre yazmak: "desi-hesap için Python 3.9 yaz" gibi bir kural v2'yi bu on case'te kusursuz gösterir ama on birinci depoda hiçbir şey kazandırmaz. Prompt'a ekip sözleşmesini yaz, case'lerin cevaplarını değil. Aynı nedenle kapıdan geçmeyen bir sürümü geçirmek için eşikleri ya da dataset'teki beklentileri gevşetme; eşiği değiştirmek ayrı bir karardır ve kendi gerekçesiyle kayda geçmelidir.
+</Callout>
+
+## Kurulum
+
+Önce repoyu GitHub'da kendi hesabına fork'la, sonra kendi kopyanı bilgisayarına indir. Aşağıdaki komutlarda `KULLANICI_ADIN` yerine kendi GitHub kullanıcı adını yaz. Repoyu önceki projeler için zaten indirdiysen `git pull` ile güncelle ve yalnızca klasör değiştir.
+
+```bash
+git clone https://github.com/KULLANICI_ADIN/agentic-ai-projects.git
+cd agentic-ai-projects/eval-readme-uretici
+```
+
+Bir sanal ortam oluştur ve bağımlılıkları kur:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Windows'ta sanal ortamı etkinleştirmek için ikinci satır yerine `.venv\Scripts\activate` komutunu kullan. Structured outputs için `anthropic` paketinin 1.11 ya da daha yeni bir sürümü gerekir; `requirements.txt` bunu zaten istiyor.
+
+API anahtarını ortam değişkeni olarak tanımla:
+
+```bash
+export ANTHROPIC_API_KEY="sk-ant-..."
+```
+
+Windows PowerShell'de bunun karşılığı `$env:ANTHROPIC_API_KEY="sk-ant-..."` komutudur. Kurulumun tamamlandığını şu komutla doğrula:
+
+```bash
+python -c "import anthropic, pydantic, yaml; print('Kurulum tamam')"
+```
+
+Ekranda `Kurulum tamam` yazısını görüyorsan hazırsın.
+
+<Callout type="warning">
+API anahtarını hiçbir zaman bir dosyaya yazıp repoya gönderme. Anahtar yalnızca ortam değişkeninde durmalı. Repodaki `.gitignore` dosyası `.env` dosyalarını zaten dışarıda bırakıyor. Aracı kendi şirketinin deposunda denerken de dikkatli ol: `generate` deponun metin dosyalarının tamamını, hakem ise aynı dosyaları bir kez daha API'ye gönderir. `.env` okunmaz, ama kodda duran bir gizli değer gider; göndermeden önce şirketinin veri politikasını kontrol et.
+</Callout>
+
+## Kontrol noktaları
+
+Projeyi teslim edilmiş saymadan önce aşağıdaki listeyi kendin için gözden geçir. Her madde, İsterler bölümündeki bir gereksinime karşılık gelir.
+
+- [ ] Bir depoya `.env` dosyası ve cp1254 kodlu bir dosya koyduğunda `generate` ikisini de okumuyor, `Atlanan:` satırlarında nedenleriyle gösteriyor; 60.000 karakteri aşan bir depoda tek satırlık hatayla duruyor.
+- [ ] `promptlar/v1.md` dosyasına bir boşluk ekleyince `generate` çıktısındaki prompt sürüm kimliği değişiyor; boşluğu silince eski kimlik geri geliyor.
+- [ ] `generate repolar/desi-hesap` README'yi ve altında prompt sürümü, dosya sayısı, token ve maliyet satırını basıyor; `--out` ile README dosyaya da yazılıyor.
+- [ ] Dataset'te bir case'in kategorisini `kolay` yapınca ya da iki case'e aynı kimliği verince `run` hiçbir API çağrısı yapmadan tek satırlık bir hatayla duruyor.
+- [ ] `sonuclar/v1.jsonl` dosyasının her satırında README, `prompt_surumu`, `dataset_surumu`, model, token sayıları ve maliyet var.
+- [ ] `eval --no-judge` API anahtarı tanımlı değilken çalışıyor; `eski-aktarim` için `pip install` içeren bir README `kurulum` kontrolünden, `rate limit` geçen bir README `MIT` yasağından kalmıyor; sızan bir parola ekranda yalnızca ilk üç karakteriyle görünüyor.
+- [ ] Hakem isteğinde `output_config.format` var, `temperature` yok; bir boyutu eksik hakem yanıtı yeniden denenmeden kayda `hakem yanıtı geçersiz` olarak geçiyor.
+- [ ] `run` sonrasında dataset'in `surum` alanını değiştirince `eval` eski çalıştırmayı reddediyor.
+- [ ] Bir binary kontrolü kalan case'in composite skoru 0; tüm kontrollerden geçen bir case'in composite'ini üç hakem puanından elle hesapladın ve `report --case` ile aynı çıktı.
+- [ ] `report` metrik tablosunda altı binary kontrol, üç rubric boyutu ve composite ayrı satırlarda, altında kategori tablosu var; komut API anahtarı olmadan çalışıyor.
+- [ ] `compare` her case'i iyileşti, geriledi ya da aynı olarak sınıflıyor; farklı dataset sürümüyle ölçülmüş iki dosyayı karşılaştırmayı reddediyor.
+- [ ] `gate.yaml`'da bir kritik eşiği yükseltince kararın kabulden revizyona ya da redde döndüğünü gördün; hakemsiz bir eval dosyası kapıya verilince tek satırlık hatayla duruyor.
+- [ ] Kabulde `gate` çıkış kodu 0, retta 1; `sonuclar/kararlar.jsonl` dosyasında her karar, reddedilenler dahil, prompt ve dataset sürümleriyle duruyor.
+- [ ] Kodda hiçbir fiyat, model kimliği, eşik, rubric ağırlığı ya da case beklentisi yazılı değil; `pricing.yaml > roller > hakem` değerini değiştirince `eval` kod değişmeden diğer modeli kullanıyor.
+- [ ] API anahtarı tanımlı değilken `generate` traceback yerine tek satırlık bir mesajla duruyor; olmayan bir eval dosyası verildiğinde `report` da tek satırlık bir hatayla duruyor.
+- [ ] Sayılar Türkçe biçimde (`13.435` token, `$0,0079`, `0,72`) yazılıyor ve README'lerdeki Türkçe karakterler bozulmadan görünüyor.
+
+## Bu projede pratik yaptığın kavramlar
+
+**Golden dataset** (Ders 2.7 §1). Golden input, golden case ve golden dataset ayrımını bir YAML dosyasında ve üç Pydantic modelinde kurdun; dört kategoriyi dersteki dağılımla temsil ettin, geçmiş olayları regression case'lerine çevirdin ve dataset'i sürümledin.
+
+**Property-based validation** (Ders 2.6 §3.2). README'yi tek bir doğru metinle değil, taşıması gereken özelliklerle (zorunlu bölüm, kurulum komutu, yasak ifade, gizli değer) denetledin; beklentiyi case'e göre tanımladın.
+
+**Binary, graded ve composite metrikler** (Ders 2.7 §2). Altı binary kontrolü asgari geçiş koşulu, üç rubric boyutunu kalite ölçümü olarak kullandın; composite'i normalize ettin ve metrikleri ayrı satırlarda raporlayarak composite'in maskeleyebileceği düşüşleri görünür kıldın.
+
+**Scoring rubric** (Ders 2.7 §3). "İyi README"yi üç boyuta ve ayrışan beş seviyeye böldün; rubric'i prompt'tan önce yazdın.
+
+**LLM-as-judge** (Ders 2.7 §4). Hakemi üreticiden farklı bir model yaptın, kendi bilgisini değil depoyu kullanmasını istedin, gerekçeyi puandan önce yazdırdın ve hakemin bazı puanlarını elle doğruladın.
+
+**Structured outputs ve bağlamla doğrulama** (Ders 2.3 §5, Ders 2.4 §4.4). README'yi serbest metin bırakıp hakemin çıktısını şemaya bağladın; her rubric boyutunun tam bir kez puanlandığını doğrulama bağlamıyla denetledin.
+
+**Baseline, A/B karşılaştırma ve regression** (Ders 2.6 §2, §4). Prompt'u sürümlenen bir veri dosyasında tuttun, iki sürümü aynı dataset'te çalıştırdın ve tüm set üzerinde iyileşen, gerileyen ve aynı kalan case'leri ayırdın; gürültüyü bir eşikle ayıkladın.
+
+**Beş katmanlı system prompt** (Ders 2.1 §3). v2'de persona, amaç, bağlam, kurallar ve biçimi ayırdın; kuralları case'lere değil ekip sözleşmesine yazdın.
+
+**CI eval gate ve decision record** (Ders 2.7 §5, Ders 2.6 §5). Mutlak, göreli ve kritik metrik eşiklerini bir veri dosyasında tanımladın; kararı bir çıkış koduna ve prompt, dataset ve rubric sürümlerini taşıyan bir kayda çevirdin.
+
+**Maliyet ve context bütçesi** (Ders 1.3, Ders 1.4 §6.2). Her çağrının maliyetini kayda geçirdin, üretim ve hakem maliyetini ayrı gördün ve depo okumayı tek çağrının bütçesiyle sınırladın.
+
+## Genişletme fikirleri
+
+Projeyi bitirdiysen ve daha ileri gitmek istiyorsan, aşağıdaki özelliklerden birini ekleyebilirsin. Her biri sonraki aşamalardaki bir konuya köprü kurar.
+
+- **Hakemi kalibre et.** On case'in her boyutunu kendin puanladığın bir `insan_puanlari.yaml` dosyası hazırla ve hakemle uyumu ölçen bir `calibrate` komutu ekle: boyut başına tam uyum oranı ve ortalama fark. Aynı eval'i iki kez çalıştırıp hakemin kendi tutarlılığını da ölç. Bu, aynı aşamadaki "Vibe Check'ten Eval'e" workshop'unun ve Ders 8.2'deki online eval ve human-in-the-loop konusunun küçük bir hâlidir.
+- **Boyut başına hakem çağrısı.** Hakemi her rubric boyutu için ayrı çağır ve tek çağrılı hâliyle karşılaştır: puanlar değişiyor mu, bir boyuttaki sorun diğerlerine taşıyor mu (halo etkisi), maliyet ne kadar artıyor? Hakem çağrılarını paralel çalıştırmak, Aşama 4'teki parallelization pattern'ine köprüdür.
+- **Kapıyı CI'a bağla.** `promptlar/` klasöründe bir değişiklik olduğunda `run`, `eval` ve `gate` komutlarını çalıştıran bir GitHub Actions iş akışı yaz; çıkış kodu 1 ise PR'ı durdur, karar kaydını artefakt olarak sakla. Hakem maliyetini düşürmek için PR'da yalnızca `--no-judge` ve kritik case'leri, ana dalda tam eval'i çalıştır. Bu, Ders 8.9'daki CI/CD eval gate'inin ve "Eval Pipeline'ı CI'a Bağlamak" workshop'unun konusudur.
+
+## Bitirdiğinde elinde ne olacak?
+
+Herhangi bir küçük kod deposu için README üreten ve bu üreticinin kalitesini ölçen, çalışan bir CLI aracı: sürümlenen bir golden dataset, deterministik kontroller, rubric'e bağlı bir hakem, composite skor, iki prompt sürümünü case case karşılaştıran bir rapor ve kararını kayda geçiren bir kalite kapısı. Daha önemlisi, programın geri kalanında yazacağın her prompt, tool tanımı ve agent workflow'u için tekrarlayacağın döngü: önce beklentiyi tanımla, sonra baseline al, değiştir, ölç ve kararı bir eşiğe bırak.

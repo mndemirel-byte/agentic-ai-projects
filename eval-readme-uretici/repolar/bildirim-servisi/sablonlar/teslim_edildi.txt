@@ -1,0 +1,5 @@
+Merhaba,
+
+{{ gonderi_no }} numaralı gönderiniz teslim edildi. Bizi tercih ettiğiniz için teşekkür ederiz.
+
+Kuzey Lojistik

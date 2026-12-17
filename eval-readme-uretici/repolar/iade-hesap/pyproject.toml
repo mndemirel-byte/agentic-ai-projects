@@ -1,0 +1,10 @@
+[project]
+name = "iade-hesap"
+version = "1.0.2"
+description = "Hasarlı gönderiler için iade tutarı hesabı"
+requires-python = ">=3.10"
+dependencies = []
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

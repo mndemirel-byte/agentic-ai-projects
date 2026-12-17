@@ -1,0 +1,231 @@
+# Proje hazırlama pipeline'ı: eval-readme-uretici
+# Bu dosya pipeline'ın projeye özgü tek ayar dosyasıdır. Ayrıntı: _pipeline/README.md
+
+slug: eval-readme-uretici
+baslik: Eval'li README üretici
+yazim_modu: manuel          # manuel: öğrenci kodu kendisi yazar
+demo_kind: terminal
+
+# Tam çözüm ve ara sürümler (proje klasörüne göre). Ara sürümler ara_surum_uret.py ile türetilir.
+cozum: cozum/readmegen.py
+ara_surumler:
+  - cozum/adim_1.py
+  - cozum/adim_2.py
+  - cozum/adim_3.py
+  - cozum/adim_4.py
+  - cozum/adim_5.py
+  - cozum/adim_6.py
+
+# Ölçüm: gerçek API ile çalıştırılan komutlar. Rehber ölçümleri ara sürümleri, demo ölçümleri tam
+# çözümü çalıştırır. Sıra önemlidir: eval, report, compare ve gate önceki komutların sonuclar/ altına
+# yazdığı dosyaları okur; repoda kalan v1/v2 dosyaları bu ölçümün çıktısıdır. Kapı kapandığında gate
+# bilerek 1 döndürür: beklenen_kod bunu belirtir.
+# Ücretli çağrılar: 21 Haiku 5.5 (README) ve 20 Sonnet 5.5 (hakem) çağrısı.
+# Komut başına 180 sn sınırı olan kabukta ölçüm parçalar hâlinde çalıştırılır (pipeline A5); en uzun parça
+# bir hakem turudur (10 çağrı).
+olcum:
+  hazirlik:
+    - python -c "open('sonuclar/kararlar.jsonl', 'w').close()"
+  calistirmalar:
+    - {ad: rehber-1,  komut: "python cozum/adim_1.py generate repolar/desi-hesap"}
+    - {ad: rehber-2,  komut: "python cozum/adim_2.py run"}
+    - {ad: rehber-3,  komut: "python cozum/adim_3.py eval sonuclar/v1.jsonl"}
+    - {ad: rehber-4,  komut: "python cozum/adim_4.py eval sonuclar/v1.jsonl"}
+    - {ad: rehber-5a, komut: "python cozum/adim_5.py report sonuclar/v1.eval.jsonl"}
+    - {ad: rehber-5b, komut: "python cozum/adim_5.py report sonuclar/v1.eval.jsonl --case desi-hesap"}
+    - {ad: rehber-6a, komut: "python cozum/adim_6.py run --prompt promptlar/v2.md"}
+    - {ad: rehber-6b, komut: "python cozum/adim_6.py eval sonuclar/v2.jsonl"}
+    - {ad: rehber-6c, komut: "python cozum/adim_6.py compare sonuclar/v1.eval.jsonl sonuclar/v2.eval.jsonl"}
+    - {ad: rehber-7a, komut: "python cozum/readmegen.py gate sonuclar/v2.eval.jsonl --baseline sonuclar/v1.eval.jsonl"}
+    - {ad: rehber-7b, komut: "python cozum/readmegen.py gate sonuclar/v1.eval.jsonl --baseline sonuclar/v2.eval.jsonl", beklenen_kod: 1}
+    - {ad: demo-generate, komut: "python cozum/readmegen.py generate repolar/desi-hesap"}
+    - {ad: demo-kural,    komut: "python cozum/readmegen.py eval sonuclar/v1.jsonl --no-judge --out sonuclar/v1.kural.jsonl"}
+    - {ad: demo-case,     komut: "python cozum/readmegen.py report sonuclar/v1.eval.jsonl --case desi-hesap"}
+    - {ad: demo-rapor,    komut: "python cozum/readmegen.py report sonuclar/v1.eval.jsonl"}
+    - {ad: demo-compare,  komut: "python cozum/readmegen.py compare sonuclar/v1.eval.jsonl sonuclar/v2.eval.jsonl"}
+  # Rehberde komutlar öğrencinin dosyasıyla gösterilir
+  gosterim:
+    cozum/adim_1.py: calisma/readmegen.py
+    cozum/adim_2.py: calisma/readmegen.py
+    cozum/adim_3.py: calisma/readmegen.py
+    cozum/adim_4.py: calisma/readmegen.py
+    cozum/adim_5.py: calisma/readmegen.py
+    cozum/adim_6.py: calisma/readmegen.py
+    cozum/readmegen.py: calisma/readmegen.py
+  # Önizleme ölçümü (API anahtarı olmadan): bu dosyadaki SahteIstemci kullanılır
+  sahte_istemci: sahte_istemci.py
+
+# Üretilecek içerik: platform → _pipeline/cikti/{slug}/, repo → proje klasörü
+icerik:
+  - {sablon: project.template.mdx, hedef: project.mdx, yer: platform}
+  - {sablon: guide.template.md, hedef: Step-by-Step-GUIDE.md, yer: repo}
+
+demo:
+  baslik: "Eval'li README üretici"
+  parser_fonksiyonu: build_parser
+  dosya_alanlari: [pricing, dataset, rubric, repo, prompt, out, results, baseline, candidate, config, record]
+  varsayilan_etiketleri:
+    pricing: pricing.yaml
+    dataset: golden/dataset.yaml
+    rubric: rubric.yaml
+    prompt: promptlar/v1.md
+    model: "pricing.yaml > roller > uretici"
+    judge: "pricing.yaml > roller > hakem"
+    config: gate.yaml
+    record: sonuclar/kararlar.jsonl
+    out: ""
+  sahneler:
+    - olcum: demo-generate
+      baslik: "Göz kararıyla iyi bir README"
+      aciklama: "Naif v1 prompt'uyla tek bir depo için README: komutlar, örnek çıktı, tarife biçimi, hesaplama mantığı. Okurken eksik görünmüyor; yine de iki satırı koda karşı tutmuyor: Python 3.8 ve depoda karşılığı olmayan bir Lisans bölümü."
+    - olcum: demo-kural
+      baslik: "Altı kontrol, on depo"
+      aciklama: "Aynı prompt'un on README'si deterministik kontrollerde, API çağrısı yok. Yalnızca üçü tamamen geçiyor; beşi aynı ekip sözleşmesine takılıyor. vardiya satırındaki ✗'ler ise yanlış alarm: README eski komutu doğru bir geçiş notunda anıyor."
+    - olcum: demo-case
+      baslik: "Bir case'in ayrıntısı"
+      aciklama: "desi-hesap: hakem 4/5/4 veriyor ve lisans yokluğunun belirtilmesini artı sayıyor; ekip sözleşmesi ise Lisans bölümünü yasaklıyor. Bir binary kontrol kaldığı için composite 0: hakem ile kontroller farklı şeyleri ölçüyor."
+    - olcum: demo-rapor
+      baslik: "Tek tablo: metrikler ve composite"
+      aciklama: "v1'in tüm metrikleri ayrı satırlarda: hakem ortalamaları 0,82 ile 0,94 arasında, composite ise 0,28. Kategori kırılımında happy path'in dört case'i de kontrollerden kalıyor."
+    - olcum: demo-compare
+      baslik: "v1 → v2: case case fark"
+      aciklama: "Beş katmanlı v2 aynı dataset'te: yedi case iyileşti, composite 0,28'den 0,90'a çıktı. Ama doğruluk 0,04 düştü ve bildirim-servisi geriledi; v2'nin parola kuralı README'yi kodda duran parola konusunda sessiz bıraktı."
+    - olcum: rehber-7a
+      baslik: "Kapı açık: kabul"
+      aciklama: "v2, v1'e karşı kalite kapısında: beş kontrolün beşi geçiyor, doğruluk 0,90 ile 0,80 eşiğinin üstünde. Karar kayda geçiyor ve komut 0 ile bitiyor; eşik 0,92 olsaydı karar revizyon gerekiyor olurdu."
+    - olcum: rehber-7b
+      baslik: "Kapı kapalı: ret"
+      aciklama: "Ters yön: v1, v2'ye karşı aday olsaydı. Mutlak, göreli ve bayrak eşikleri kalıyor; karar ret, komut 1 ile bitiyor ve bir CI adımı burada durur. bayrak'ı düşüren, ikinci sahnedeki yanlış alarm."
+  parametreler:
+    genel --pricing:
+      aciklama: >-
+        Model kimliklerinin, fiyatların, model rollerinin (üretici ve hakem) ve modele özgü çağrı ayarlarının
+        okunacağı YAML dosyası. Verilmezse proje klasöründeki pricing.yaml kullanılır. Alt komuttan önce yazılır.
+      ornek: python cozum/readmegen.py --pricing fiyatlar_2027.yaml run
+    genel --dataset:
+      aciklama: >-
+        Golden dataset: case'ler, kategorileri ve her case'in beklentileri (kurulum, zorunlu, yasak, sırlar). run
+        dataset'teki depolar için README üretir, eval beklentileri buradan okur. Dosyanın "surum" alanı her kayda
+        yazılır; sürüm değişince eski çalıştırmalar eval'e verilemez. Alt komuttan önce yazılır.
+      ornek: python cozum/readmegen.py --dataset golden/dataset_v1.1.yaml run
+    genel --rubric:
+      aciklama: >-
+        Hakemin puanlama rubriği: boyutlar, ağırlıkları ve 1–5 seviye tanımları. Ağırlıkların toplamı 1 olmalı.
+        Rubric'in "surum" alanı eval kaydına yazılır; farklı rubric'le ölçülmüş iki dosya karşılaştırılamaz.
+      ornek: python cozum/readmegen.py --rubric rubric_v2.yaml eval sonuclar/v1.jsonl
+    generate generate:
+      aciklama: >-
+        Tek bir depo için README üretir ve ekrana basar: deponun metin dosyaları okunur, prompt dosyası system prompt
+        olur, tek bir Claude çağrısı yapılır. En altta prompt sürümü, dosya sayısı, token ve maliyet yazar.
+      ornek: python cozum/readmegen.py generate repolar/desi-hesap
+    generate repo:
+      aciklama: >-
+        README'si yazılacak depo klasörü. Alt klasörler dahil metin dosyaları ad sırasıyla okunur; .env, UTF-8 olmayan
+        ve 20.000 karakterden uzun dosyalar atlanır ve modele "atlanan" olarak bildirilir.
+      ornek: repolar/vardiya-planlayici
+    generate --prompt:
+      aciklama: >-
+        System prompt olarak kullanılacak dosya. Sürüm kimliği dosya adı ve içeriğin kısa özetidir (ör. v1@865a6fc):
+        aynı adla içeriği değişen bir prompt farklı sürüm sayılır.
+      ornek: --prompt promptlar/v2.md
+    generate --model:
+      aciklama: >-
+        README'yi yazacak model, pricing.yaml içindeki anahtarla: haiku-5-5 ya da sonnet-5-5. Verilmezse pricing.yaml >
+        roller > uretici kullanılır.
+      ornek: --model sonnet-5-5
+    generate --out:
+      aciklama: README'nin yazılacağı dosya. Verilmezse README yalnızca ekrana basılır.
+      ornek: --out taslak/README.md
+    run run:
+      aciklama: >-
+        Golden dataset'teki her depo için README üretir, case başına token ve maliyeti tabloda gösterir ve kayıtları
+        JSON Lines dosyasına yazar. Her kayıt README'yi, prompt sürümünü, dataset sürümünü ve modeli taşır: bu dosya
+        o prompt'un baseline'ıdır.
+      ornek: python cozum/readmegen.py run --prompt promptlar/v1.md
+    run --prompt:
+      aciklama: >-
+        Bütün case'lerde kullanılacak system prompt dosyası. Varsayılan çıktı dosyasının adı da buradan gelir:
+        promptlar/v2.md → sonuclar/v2.jsonl.
+      ornek: --prompt promptlar/v2.md
+    run --model:
+      aciklama: Üretici model anahtarı. Verilmezse pricing.yaml > roller > uretici kullanılır.
+      ornek: --model sonnet-5-5
+    run --out:
+      aciklama: >-
+        Kayıtların yazılacağı JSON Lines dosyası. Verilmezse sonuclar/<prompt dosyasının adı>.jsonl kullanılır ve
+        varsa üzerine yazılır.
+      ornek: --out sonuclar/v2_sonnet.jsonl
+    eval eval:
+      aciklama: >-
+        run sonuçlarındaki her README'yi golden case'in beklentilerine karşı altı binary kontrolden geçirir, ardından
+        rubric'e bağlı hakem modele puanlatır. Hakemin yanıtı şemaya bağlı gelir ve rubric boyutlarına karşı yerelde
+        doğrulanır; geçersiz yanıt kayda hata olarak geçer. Sonuçlar eval dosyasına yazılır.
+      ornek: python cozum/readmegen.py eval sonuclar/v1.jsonl
+    eval results:
+      aciklama: run komutunun yazdığı JSON Lines dosyası. Dataset sürümü bugünkü dataset'le aynı olmalı.
+      ornek: sonuclar/v1.jsonl
+    eval --no-judge:
+      aciklama: >-
+        Değer almayan bir açma-kapama seçeneğidir. Verilirse hakem çalışmaz: yalnızca deterministik kontroller
+        yapılır, API'ye gidilmez ve anahtar gerekmez. Composite skor hakem puanı olmadan hesaplanmaz.
+      ornek: --no-judge
+    eval --judge:
+      aciklama: >-
+        Hakem model anahtarı. Verilmezse pricing.yaml > roller > hakem kullanılır. Üreticiyle aynı modeli seçmek
+        mümkündür ama hakemin kendi üslubunu kayırma riskini artırır.
+      ornek: --judge haiku-5-5
+    eval --out:
+      aciklama: >-
+        Eval dosyası. Verilmezse sonuç dosyasının adına .eval eklenir: sonuclar/v1.jsonl → sonuclar/v1.eval.jsonl;
+        varsa üzerine yazılır.
+      ornek: --out sonuclar/v1.kural.jsonl
+    report report:
+      aciklama: >-
+        Eval dosyasından metrik raporu çıkarır: binary kontrollerin geçme oranı, hakem boyutlarının ortalaması,
+        composite skor ve kategori bazında kırılım. API'ye gitmez.
+      ornek: python cozum/readmegen.py report sonuclar/v1.eval.jsonl
+    report results:
+      aciklama: eval komutunun yazdığı JSON Lines dosyası.
+      ornek: sonuclar/v2.eval.jsonl
+    report --case:
+      aciklama: >-
+        Yalnızca bu case'in ayrıntısını gösterir: README'nin tamamı, her kontrolün sonucu ve ayrıntısı, hakemin her
+        boyut için gerekçesi ve puanı, composite skor.
+      ornek: --case vardiya-planlayici
+    compare compare:
+      aciklama: >-
+        İki prompt sürümünün eval dosyalarını case kimliğiyle eşleştirir. Bir kontrolü kaybeden ya da composite'i
+        0,05'ten fazla düşen case GERİLEDİ, kontrol kazanan ya da 0,05'ten fazla yükselen case iyileşti sayılır;
+        altında metrik bazında önce/sonra tablosu. İki dosya aynı dataset ve rubric sürümüyle ölçülmüş olmalı.
+      ornek: python cozum/readmegen.py compare sonuclar/v1.eval.jsonl sonuclar/v2.eval.jsonl
+    compare baseline:
+      aciklama: Karşılaştırmanın referansı olan sürümün eval dosyası.
+      ornek: sonuclar/v1.eval.jsonl
+    compare candidate:
+      aciklama: Değerlendirilen yeni sürümün eval dosyası.
+      ornek: sonuclar/v2.eval.jsonl
+    gate gate:
+      aciklama: >-
+        Aday sürümü gate.yaml'daki eşiklerle sınar: mutlak (composite en az şu kadar), göreli (baseline'ın altına
+        düşmez) ve kritik metrik (composite iyi olsa bile bu metrikler eşiğin altında kalamaz). Karar kabul,
+        revizyon gerekiyor ya da ret olur ve karar kayıtlarına eklenir. Kabulde çıkış kodu 0, diğerlerinde 1'dir.
+      ornek: python cozum/readmegen.py gate sonuclar/v2.eval.jsonl --baseline sonuclar/v1.eval.jsonl
+    gate candidate:
+      aciklama: Kapıdan geçirilecek aday sürümün eval dosyası; hakem puanları olmalı.
+      ornek: sonuclar/v2.eval.jsonl
+    gate --baseline:
+      aciklama: Zorunlu. Adayın karşılaştırılacağı, şu an kullanılan sürümün eval dosyası.
+      ornek: --baseline sonuclar/v1.eval.jsonl
+    gate --config:
+      aciklama: >-
+        Kapı eşikleri. Verilmezse proje klasöründeki gate.yaml kullanılır. Kritik metrik adları report tablosundaki
+        adlardır (ör. sir, bayrak, dogruluk).
+      ornek: --config gate_siki.yaml
+    gate --record:
+      aciklama: >-
+        Karar kayıtlarının dosyası. Her çalıştırma bir satır ekler: aday ve baseline prompt sürümleri, dataset ve
+        rubric sürümleri, skorlar, kontroller, karar ve not. Eski kayıtlar silinmez.
+      ornek: --record kararlar/readme.jsonl
+    gate --note:
+      aciklama: Karar kaydına eklenecek serbest not; neden bu değişikliği denediğini yaz.
+      ornek: --note "Lisans ve Python sürümü kuralları eklendi"

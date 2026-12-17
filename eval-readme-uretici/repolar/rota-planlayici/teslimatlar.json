@@ -1,0 +1,12 @@
+{
+  "depolar": {
+    "IST-01": { "ad": "Hadımköy depo", "enlem": 41.11, "boylam": 28.67 }
+  },
+  "teslimatlar": [
+    { "ad": "Bakırköy", "enlem": 40.98, "boylam": 28.87 },
+    { "ad": "Şişli", "enlem": 41.06, "boylam": 28.99 },
+    { "ad": "Başakşehir", "enlem": 41.09, "boylam": 28.80 },
+    { "ad": "Esenyurt", "enlem": 41.03, "boylam": 28.67 },
+    { "ad": "Beşiktaş", "enlem": 41.04, "boylam": 29.01 }
+  ]
+}

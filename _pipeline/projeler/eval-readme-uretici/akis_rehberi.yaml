@@ -1,0 +1,459 @@
+# Akış kod rehberi (kod-rehberi.html) girdisi.
+# konum: {fn: fonksiyon_adı} fonksiyonun satır aralığını, {capa: metin, uzunluk: n} çapadan başlayan n satırı gösterir.
+# kod alanı öğretici kısaltılmış koddur; birebir kaynak değildir.
+
+baslik: readmegen.py kod rehberi
+giris: Bir komutu terminale yazdığın andan sonucun ekrana basılmasına kadar kodun hangi fonksiyonlardan, hangi sırayla
+  geçtiğini adım adım izle. Üç akış var; run README'leri üretir, eval onları kontrollerden ve hakemden geçirir, gate iki
+  sürümün ölçümünü kapıya sokar. Her adımda kodun ne yaptığını, ilgili kod parçasını ve neden öyle yazıldığını
+  bulacaksın.
+ekstra: akis_ekstra.html
+dipnot: Kod parçaları okumayı kolaylaştırmak için kısaltılmıştır; tam hâli için kod-rehberi-yan-yana.html sayfasına bak.
+bloklar:
+- anahtar: dataset
+  bolum: Golden dataset şeması
+  aciklama: Case, beklentiler ve sürümlenen dataset'in Pydantic modelleri.
+- anahtar: hakemsema
+  bolum: Hakem şeması
+  aciklama: Hakemin boyut başına gerekçe ve puanı; her boyutun bir kez puanlandığı doğrulaması.
+- anahtar: prompt
+  bolum: Prompt'lar
+  aciklama: Üreticinin user mesajı, hakemin system prompt'u ve user mesajı.
+- anahtar: veri
+  bolum: Veri yükleme
+  aciklama: Fiyat, prompt, dataset, rubric, kapı ve kayıt dosyalarını okur ve doğrular.
+- anahtar: depo
+  bolum: Depo okuma
+  aciklama: Deponun dosyalarını seçer ve modele gidecek tek metne paketler.
+- anahtar: api
+  bolum: API çağrısı
+  aciklama: İsteği gönderir; README üretimi.
+- anahtar: kontrol
+  bolum: Deterministik kontroller
+  aciklama: Altı binary kontrol; API'ye dokunmaz.
+- anahtar: hakem
+  bolum: Hakem çağrısı
+  aciklama: Rubric'i metne çevirir, hakemi çağırır ve yanıtını doğrular.
+- anahtar: skor
+  bolum: Skorlama
+  aciklama: Composite skor, metrik değerleri ve kategori kırılımı.
+- anahtar: kars
+  bolum: Karşılaştırma
+  aciklama: İki sürümün case case farkı.
+- anahtar: kapi
+  bolum: Kalite kapısı
+  aciklama: Üç eşik, karar ve karar kaydı.
+- anahtar: hesap
+  bolum: Hesaplamalar
+  aciklama: Çağrı maliyeti.
+- anahtar: bicim
+  bolum: Biçimlendirme
+  aciklama: Türkçe sayılar ve terminal tabloları.
+- anahtar: kayit
+  bolum: Kayıt
+  aciklama: JSON Lines dosyaları ve karar kayıtları.
+- anahtar: komut
+  bolum: Komutlar
+  aciklama: generate, run, eval, report, compare ve gate akışları.
+- anahtar: giris
+  bolum: Giriş noktası
+  aciklama: Komut satırını okur, işi doğru komuta yollar.
+ortak_adimlar:
+- blok: giris
+  etiket: __main__
+  konum:
+    capa: if __name__
+    uzunluk: 2
+  baslik: Komutu yazarsın
+  ne: >-
+    Terminale komutu yazdığında Python dosyayı yukarıdan aşağıya okur; fonksiyonları yalnızca tanımlar, hiçbirini
+    çalıştırmaz. Dosyanın en altındaki iki satıra gelince asıl iş başlar: main() fonksiyonu çağrılır.
+  kod: |-
+    $ python cozum/readmegen.py run --prompt promptlar/v1.md
+
+    if __name__ == "__main__":
+        sys.exit(main())
+  neden: >-
+    Dosya doğrudan çalıştırıldığında main() başlar; testler dosyayı import ettiğinde hiçbir şey kendiliğinden çalışmaz.
+    sys.exit, main()'in döndürdüğü sayıyı terminale çıkış kodu olarak iletir: 0 başarılı, 1 kalite kapısı kapandı,
+    2 kullanıcı hatası. CI bu sayıya bakar.
+- blok: giris
+  etiket: main()
+  konum:
+    fn: main
+  baslik: İşi doğru komuta yolla
+  ne: >-
+    build_parser() komut satırını parçalar. Yalnızca dosya okuyan komutlar (report, compare, gate) hemen çalışır.
+    Diğerleri için fiyat dosyası yüklenir; API istemcisi yalnızca gerçekten çağrı yapılacaksa kurulur.
+  kod: |-
+    args = build_parser().parse_args(argv)
+    offline = {"report": cmd_report, "compare": cmd_compare, "gate": cmd_gate}
+    if args.command in offline:
+        return offline[args.command](args)          # anahtar gerekmez
+
+    pricing = load_pricing(Path(args.pricing))
+    if client is None and not (args.command == "eval" and args.no_judge):
+        client = anthropic.Anthropic()               # anahtar yoksa önce uyarı
+    paid = {"generate": cmd_generate, "run": cmd_run, "eval": cmd_eval}
+    return paid[args.command](args, client, pricing)
+  neden: >-
+    eval --no-judge, report, compare ve gate'in anahtarsız çalışması, kayıtlı bir ölçümün ücretsiz ve istendiği
+    kadar yeniden okunabilmesi demek. Tüm komutlar aynı try bloğunun içinde çalışır; ValueError gibi kullanıcı hataları
+    tek satırlık bir mesaja ve çıkış kodu 2'ye çevrilir, traceback görünmez.
+akislar:
+- ad: run
+  adimlar:
+  - blok: veri
+    etiket: select_model()
+    konum:
+      fn: select_model
+    baslik: Üretici modeli seç
+    ne: >-
+      --model verilmediyse pricing.yaml'daki roller > uretici kullanılır. Model kaydı kimliği, fiyatları ve
+      cagri_ayarlari sözlüğünü taşır.
+    kod: |-
+      key = key or pricing["roller"][role]     # role = "uretici" → "haiku-5-5"
+      model = by_key[key]
+      model["cagri_ayarlari"]   # {"thinking": {"type": "disabled"}, "output_config": {"effort": "medium"}}
+    neden: >-
+      Aynı fonksiyon Adım 4'te role = "hakem" ile çağrılır. Hangi modelin üretip hangisinin puanlayacağı bir veri
+      kararıdır; ikisini ayırmak hakemin kendi üslubunu kayırmasını önler (Ders 2.7 §4).
+  - blok: veri
+    etiket: load_prompt()
+    konum:
+      fn: load_prompt
+    baslik: Prompt'u oku ve sürümle
+    ne: >-
+      Prompt dosyası okunur; sürüm kimliği dosya adı ve içeriğin SHA-256 özetinin ilk yedi karakteridir.
+    kod: |-
+      text = Path(path).read_text(encoding="utf-8").strip()
+      digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:7]
+      version = f"{Path(path).stem}@{digest}"     # "v1@865a6fc"
+    neden: >-
+      Aynı adla içeriği değişen bir prompt farklı sürüm sayılır. Baseline ancak hangi prompt'la alındığı kesin
+      biliniyorsa referans olur (Ders 2.6 §2).
+  - blok: veri
+    etiket: load_dataset()
+    konum:
+      fn: load_dataset
+    baslik: Golden dataset'i doğrula
+    ne: >-
+      YAML okunur ve GoldenDataset modeliyle doğrulanır: kategori dört değerden biri, kimlikler tekrarsız, her case'in
+      deposu var. Hata ilk geçersiz alanın yolunu söyler.
+    kod: |-
+      dataset = GoldenDataset.model_validate(data)
+      # caseler.3.kategori: Input should be 'happy_path', 'edge_case', ...
+      for case in dataset.caseler:
+          if not (PROJECT_DIR / case.repo).is_dir(): raise ValueError(...)
+    neden: >-
+      Geçersiz bir case'i API'ye para ödemeden önce yakalamak gerekir. Pydantic hatası tek satıra indirilir; traceback
+      yerine "hangi case, hangi alan" görünür.
+  - blok: depo
+    etiket: collect_files()
+    konum:
+      fn: collect_files
+    baslik: Depodaki dosyaları seç
+    ne: >-
+      Dosyalar ad sırasıyla okunur. .env hiç okunmaz; UTF-8 olmayan ve çok büyük dosyalar atlanır ve nedeni
+      kaydedilir. Toplam boyut tek çağrının bütçesini aşarsa durulur.
+    kod: |-
+      if path.name in SKIP_FILES:                  # ".env"
+          skipped.append(f"{rel}: gizli değerler taşıyabilir, okunmadı")
+      try:
+          text = path.read_text(encoding="utf-8")
+      except UnicodeDecodeError:
+          skipped.append(f"{rel}: UTF-8 değil, okunmadı")
+    neden: >-
+      Modele gitmeyen bir dosya README'ye sızamaz. Atlanan dosyaların listesi modele de söylenir; böylece model
+      göremediği bir dosyanın içeriğini tahmin etmek yerine yokluğunu bilir.
+  - blok: depo
+    etiket: pack_repo()
+    konum:
+      fn: pack_repo
+    baslik: Dosyaları tek metne paketle
+    ne: >-
+      Her dosya yolunu taşıyan bir etiketin içine konur; atlananlar sonda listelenir.
+    kod: |-
+      <depo ad="desi-hesap">
+      <dosya yol="desi.py">
+      ...
+      </dosya>
+      <atlanan>ornek.csv: UTF-8 değil, okunmadı</atlanan>
+      </depo>
+    neden: >-
+      Etiketler modele dosya sınırlarını ve yollarını kesin olarak verir; README'deki "python desi.py" gibi bir komutun
+      hangi dosyaya dayandığı belirsiz kalmaz. Aynı paket hakeme de gider.
+  - blok: api
+    etiket: generate_readme()
+    konum:
+      fn: generate_readme
+    baslik: README'yi yazdır
+    ne: >-
+      Prompt dosyası system prompt, paketlenmiş depo user mesajı olur; tek bir çağrı yapılır ve metin döner.
+    kod: |-
+      user = README_REQUEST.replace("{repo}", repo["packed"])
+      return call_model(client, model, prompt["text"],
+                        [{"role": "user", "content": user}], MAX_TOKENS)
+    neden: >-
+      README bir insanın okuyacağı serbest metindir; şemaya bağlanmaz (Ders 2.3 §5.1). Kalıcı kurallar system prompt'ta,
+      değişen girdi user mesajında durur (Ders 2.1 §5).
+  - blok: api
+    etiket: call_model()
+    konum:
+      fn: call_model
+    baslik: İsteği gönder
+    ne: >-
+      İstek modelin cagri_ayarlari sözlüğüyle birleştirilir. Şema verilmediği için output_config.format eklenmez;
+      metin, token sayıları ve durma nedeni döner.
+    kod: |-
+      kwargs = {"model": model["id"], "max_tokens": max_tokens, "system": system, "messages": messages}
+      settings = dict(model.get("cagri_ayarlari") or {})
+      if schema:                                    # README'de yok, hakemde var
+          settings["output_config"] = {...,"format": {"type": "json_schema", "schema": schema}}
+      kwargs.update(settings)
+    neden: >-
+      Modele özgü parametreler (düşünme, effort) koda değil pricing.yaml'a yazılır; API değişince yalnızca veri dosyası
+      güncellenir. temperature yok: 5.x modelleri onu reddeder.
+  - blok: komut
+    etiket: cmd_run()
+    konum:
+      fn: cmd_run
+    baslik: Her case için üret ve kaydet
+    ne: >-
+      Dataset'teki her case için depo okunur, README üretilir ve bir kayıt oluşturulur: README, prompt sürümü, dataset
+      sürümü, model, token ve maliyet. Tablo basılır, kayıtlar JSON Lines dosyasına yazılır.
+    kod: |-
+      for case in dataset.caseler:
+          result = generate_readme(client, model, prompt, read_repo(case.repo))
+          records.append({"case": case.id, "prompt_surumu": prompt["version"],
+                          "dataset_surumu": dataset.surum, "readme": result["text"], **usage(...)})
+      save_records(out, records)                    # sonuclar/v1.jsonl
+    neden: >-
+      Bu dosya baseline'dır: prompt, model ve sonuçlar tek kayıtta (Ders 2.6 §2). Sonraki her adım README'leri yeniden
+      üretmeden, yalnızca bu dosyayı okuyarak ölçer.
+- ad: eval
+  adimlar:
+  - blok: veri
+    etiket: load_records()
+    konum:
+      fn: load_records
+    baslik: Çalıştırmayı oku
+    ne: >-
+      run dosyası satır satır okunur; her satırın gerçekten bir run kaydı olduğu denetlenir.
+    kod: |-
+      marker = {"run": "readme", "eval": "kontroller"}[kind]
+      if marker not in record:
+          raise ValueError(f"{path}: {no}. satır {kind} komutunun yazdığı bir kayıt değil.")
+    neden: >-
+      Yanlış dosyayı vermek (ör. eval dosyasını yeniden eval'e) sık bir hata; tek satırlık bir mesaj, kafa karıştıran
+      bir KeyError'dan iyidir.
+  - blok: komut
+    etiket: cmd_eval()
+    konum:
+      fn: cmd_eval
+    baslik: Sürümleri eşleştir
+    ne: >-
+      Kayıttaki dataset sürümü bugünkü dataset'le aynı değilse durulur. Rubric yüklenir, hakem modeli seçilir
+      (--no-judge verilmediyse).
+    kod: |-
+      if runs[0]["dataset_surumu"] != dataset.surum:
+          raise ValueError("... önce run komutunu yeniden çalıştır.")
+      rubric = load_rubric(Path(args.rubric))
+      judge = None if args.no_judge else select_model(pricing, args.judge, "hakem")
+    neden: >-
+      Eski README'leri yeni beklentilerle ölçmek, skordaki farkı prompt'a değil dataset'e bağlar. Sürüm koruması bu
+      karışıklığı daha ölçüm başlamadan önler (Ders 2.7 §1).
+  - blok: kontrol
+    etiket: run_checks()
+    konum:
+      fn: run_checks
+    baslik: Altı kontrolü çalıştır
+    ne: >-
+      README case'in beklentilerine karşı altı kez denetlenir; her kontrol (geçti, ayrıntı) döndürür.
+    kod: |-
+      "bolumler": check_sections(readme, required_sections),
+      "kurulum":  check_install(readme, case.beklenen.kurulum),
+      "zorunlu":  check_required(readme, case.beklenen.zorunlu),
+      "yasak":    check_forbidden(readme, case.beklenen.yasak),
+      "bayrak":   check_flags(readme, case.giris, files),
+      "sir":      check_secrets(readme, case.beklenen.sirlar),
+    neden: >-
+      Kontroller README'yi kendi başına değil case'in beklentisine göre ölçer: aynı "pip install" bir depoda zorunlu,
+      bağımlılık dosyası olmayan bir depoda yasaktır (Ders 2.7 §2).
+  - blok: kontrol
+    etiket: contains()
+    konum:
+      fn: contains
+    baslik: Tam sözcük ara
+    ne: >-
+      İfade büyük/küçük harf ayırmadan aranır; sözcük sınırı yalnızca harf ya da rakamla biten uçta istenir.
+    kod: |-
+      left = r"(?<!\w)" if re.match(r"\w", term) else ""
+      right = r"(?!\w)" if re.search(r"\w$", term) else ""
+      contains("rate limit", "MIT")                      # False
+      contains("curl localhost:8000/saglik", "/saglik")  # True
+    neden: >-
+      Düz alt dize araması "MIT"i "limit" içinde bulur ve yanlış alarm üretir; her iki uçta katı sınır ise "/saglik"i
+      bir URL'nin içinde kaçırır. Kontrolün kendisi de test edilmesi gereken bir koddur.
+  - blok: kontrol
+    etiket: check_flags()
+    konum:
+      fn: check_flags
+    baslik: Seçenekleri koda karşı denetle
+    ne: >-
+      README'de çalıştırma komutunu içeren satırlardaki her --seçenek, deponun Markdown dışı dosyalarında aranır.
+    kod: |-
+      defined = {flag for path, text in files if not path.endswith(".md") for flag in FLAG.findall(text)}
+      lines = [line for line in readme.splitlines() if any(entry in line for entry in entries)]
+      unknown = used - defined - {"--help"}
+    neden: >-
+      Eski README'de geçen bir seçenek kodda tanımlı sayılmamalı; başka bir aracın seçeneği (uvicorn --reload) de
+      kontrole girmemeli. Bu yüzden hem satır hem kaynak sınırlanır.
+  - blok: hakem
+    etiket: judge_readme()
+    konum:
+      fn: judge_readme
+    baslik: Hakemi çağır
+    ne: >-
+      Depo, README ve rubric metni hakemin user mesajına konur; JudgeVerdict'ten üretilen şema output_config.format ile
+      gider.
+    kod: |-
+      user = JUDGE_REQUEST.replace("{repo}", ...).replace("{readme}", ...).replace("{rubric}", rubric_text(rubric))
+      result = call_model(client, model, JUDGE_SYSTEM, [...], JUDGE_MAX_TOKENS,
+                          transform_schema(JudgeVerdict))
+    neden: >-
+      Hakemin çıktısı bir insana değil skoru hesaplayan koda gider; bu yüzden şemaya bağlı (Ders 2.3 §5.2). Rubric
+      user mesajında durduğu için rubric değişince hakemin system prompt'u değişmez.
+  - blok: hakemsema
+    etiket: JudgeVerdict
+    konum:
+      fn: JudgeVerdict
+    baslik: Yanıtı rubric'e karşı doğrula
+    ne: >-
+      Yanıt Pydantic ile yeniden doğrulanır; validator beklenen boyutları doğrulama bağlamından alır ve her birinin
+      tam bir kez puanlandığını denetler.
+    kod: |-
+      verdict = JudgeVerdict.model_validate_json(result["text"],
+                                                 context={"dimensions": ["dogruluk", ...]})
+      # eksik boyut: netlik | bilinmeyen boyut: ... | tekrarlanan boyut: ...
+    neden: >-
+      Şema "bir puan listesi" ister ama hangi boyutların olacağını bilmez; o bilgi rubric'te. Bağlamla doğrulama
+      (Ders 2.4 §4.4) şemanın göremediği kuralı yakalar. Geçersiz yanıt yeniden denenmez, kayda hata olarak geçer.
+  - blok: komut
+    etiket: cmd_eval()
+    konum:
+      fn: cmd_eval
+    baslik: Kaydet
+    ne: >-
+      Her kayıt run kaydının üzerine kontrolleri, hakem puanlarını, rubric sürümünü ve ağırlıkları ekler; tablo basılır
+      ve eval dosyası yazılır.
+    kod: |-
+      record = {**run, "kontroller": ..., "rubrik_surumu": rubric["surum"],
+                "agirliklar": {"dogruluk": 0.4, ...}, "hakem": {"dogruluk": {"puan": 4, "gerekce": "..."}}}
+      save_records(out, records)                    # sonuclar/v1.eval.jsonl
+    neden: >-
+      Eval dosyası kendi başına yeterlidir: report, compare ve gate rubric'i yeniden okumadan, ağırlıkları kayıttan
+      alarak hesap yapar. Ölçüm bir kez, hesap istenen kadar.
+- ad: gate
+  adimlar:
+  - blok: kars
+    etiket: check_comparable()
+    konum:
+      fn: check_comparable
+    baslik: Karşılaştırılabilir mi?
+    ne: >-
+      İki eval dosyasının dataset ve rubric sürümleri ve case listeleri aynı olmalı; değilse durulur.
+    kod: |-
+      for field in ("dataset_surumu", "rubrik_surumu"):
+          if baseline[0].get(field) != candidate[0].get(field):
+              raise ValueError("İki dosya farklı ... sürümüyle ölçülmüş")
+    neden: >-
+      Farklı case kümesine ya da farklı rubric'e karşı alınmış iki skorun farkı prompt'un farkı değildir.
+  - blok: skor
+    etiket: summarize()
+    konum:
+      fn: summarize
+    baslik: İki sürümü özetle
+    ne: >-
+      Her sürüm için metrik değerleri hesaplanır: binary kontrollerde geçme oranı, rubric boyutlarında ortalama puan /
+      5, composite'te case'lerin ortalaması.
+    kod: |-
+      values = {name: mean([1.0 if r["kontroller"][name]["gecti"] else 0.0 for r in records]) for name in CHECKS}
+      values[dimension] = mean([r["hakem"][dimension]["puan"] / 5 for r in judged])
+      values["composite"] = mean([s for s in map(composite, records) if s is not None])
+    neden: >-
+      Tüm metrikler 0–1 aralığında olduğu için eşikler aynı dilde yazılabilir: "sir en az 1,0", "doğruluk en az 0,8".
+  - blok: skor
+    etiket: composite()
+    konum:
+      fn: composite
+    baslik: Composite skor
+    ne: >-
+      Bir binary kontrol kalırsa skor 0; hepsi geçerse hakem puanları ağırlıklarıyla toplanıp 5'e bölünür.
+    kod: |-
+      if not all(c["gecti"] for c in record["kontroller"].values()):
+          return 0.0
+      return sum(w * record["hakem"][d]["puan"] for d, w in record["agirliklar"].items()) / 5
+    neden: >-
+      Binary kontroller asgari geçiş koşuludur: parola sızdıran bir README'yi iyi bir netlik puanı kurtarmamalı
+      (Ders 2.7 §2).
+  - blok: kapi
+    etiket: gate_checks()
+    konum:
+      fn: gate_checks
+    baslik: Üç eşik
+    ne: >-
+      Mutlak (aday composite en az şu kadar), göreli (aday baseline'ın altına düşmez) ve kritik metrik eşikleri
+      gate.yaml'dan okunur; her biri değeri ve eşiğiyle bir kontrol olur.
+    kod: |-
+      checks = [{"ad": "mutlak: composite", "deger": after, "esik": config["mutlak"]["composite"]}]
+      checks.append({"ad": "göreli: ...", "deger": after, "esik": before - tolerans})
+      for name, threshold in config["kritik"].items():
+          checks.append({"ad": f"kritik: {name}", "deger": candidate["metrikler"][name], "esik": threshold})
+    neden: >-
+      Composite her şeyi tek sayıya indirir ve bir düşüşü maskeleyebilir; kritik metrik eşiği bunu önler (Ders 2.7 §5).
+      Eşikler koda değil veri dosyasına yazıldığı için onları değiştirmek de bir karardır ve görünür kalır.
+  - blok: kapi
+    etiket: decide()
+    konum:
+      fn: decide
+    baslik: Karar
+    ne: >-
+      Kapı açıksa kabul. Kapalıysa ama aday baseline'dan iyiyse revizyon gerekiyor, değilse ret.
+    kod: |-
+      if all(c["gecti"] for c in checks):
+          return "accepted"
+      if candidate composite > baseline composite:
+          return "needs_revision"
+      return "rejected"
+    neden: >-
+      Ders 2.6 §4.2'nin üç sorusu: iyileşme var mı, gerileme var mı, kabul edilebilir mi? "Revizyon gerekiyor" aday
+      yönün doğru olduğunu ama henüz yeterince iyi olmadığını söyler.
+  - blok: kapi
+    etiket: decision_record()
+    konum:
+      fn: decision_record
+    baslik: Kararı kayda geçir
+    ne: >-
+      Karar, aday ve baseline prompt sürümleri, dataset ve rubric sürümleri, skorlar ve kontrollerle bir kayda dönüşür;
+      kayıt dosyanın sonuna eklenir.
+    kod: |-
+      {"aday": "v2@...", "baseline": "v1@...", "dataset_surumu": "golden-readme-v1.0",
+       "baseline_skor": ..., "aday_skor": ..., "kontroller": [...], "karar": "accepted", "not": ...}
+    neden: >-
+      Üç ay sonra "bu prompt neden böyle?" sorusunun cevabı burada. Reddedilen kararlar da yazılır; neyin işe
+      yaramadığını bilmek bir sonraki denemeyi kısaltır (Ders 2.6 §5).
+  - blok: komut
+    etiket: cmd_gate()
+    konum:
+      fn: cmd_gate
+    baslik: Çıkış kodu
+    ne: >-
+      Tablo ve karar basılır; kabulde 0, revizyon ve retta 1 döner.
+    kod: |-
+      print_gate(checks, baseline, candidate, decision)
+      append_record(record_path, decision_record(...))
+      return 0 if decision == "accepted" else EXIT_GATE_FAILED   # 1
+    neden: >-
+      Çıkış kodu kapıyı bir CI adımına bağlamanın tek koşulu: 1 dönen adım pipeline'ı durdurur. Tam CI entegrasyonu
+      Ders 8.9'un konusu.

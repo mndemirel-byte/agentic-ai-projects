@@ -1,0 +1,5 @@
+Merhaba,
+
+{{ gonderi_no }} numaralı gönderiniz bugün dağıtıma çıktı.
+
+Kuzey Lojistik

@@ -1,0 +1,8 @@
+# izin_gunleri: haftanın günleri, 0 = pazartesi
+personel:
+  - ad: Ayten Kılıç
+    izin_gunleri: [6]
+  - ad: Murat Şen
+    izin_gunleri: [5, 6]
+  - ad: Elif Arslan
+    izin_gunleri: [0]
